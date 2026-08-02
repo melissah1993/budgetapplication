@@ -1,0 +1,480 @@
+# Mission Control — Architecture
+
+## Architectural goals
+
+The architecture should prioritize:
+
+1. Correctness
+2. Explainability
+3. Privacy
+4. Testability
+5. Iteration speed
+6. Clear domain boundaries
+7. Replaceable infrastructure
+8. Minimal operational burden
+
+## Initial stack
+
+- Next.js App Router
+- TypeScript strict mode
+- Tailwind CSS
+- shadcn/ui
+- Supabase Postgres
+- Supabase Auth
+- Supabase Row Level Security
+- Supabase CLI for local development
+- Zod for validation
+- Vitest for unit and domain tests
+- Playwright for end-to-end tests
+- pnpm
+- GitHub Actions
+- Vercel for deployment
+- CSV import before bank integrations
+
+## Repository strategy
+
+Use one application repository for the initial product.
+
+Suggested layout:
+
+```text
+src/
+  app/
+    (auth)/
+    (protected)/
+      dashboard/
+      transactions/
+      paychecks/
+      debts/
+      budgets/
+      goals/
+      imports/
+      settings/
+    api/
+  components/
+    ui/
+    shared/
+  features/
+    accounts/
+    transactions/
+    imports/
+    budgets/
+    paychecks/
+    debts/
+    goals/
+    dashboard/
+    scenarios/
+  domain/
+    money/
+    cash-flow/
+    paychecks/
+    debt/
+    budgets/
+    reimbursements/
+    goals/
+    scenarios/
+  lib/
+    dates/
+    validation/
+    logging/
+    supabase/
+  server/
+    repositories/
+    services/
+    auth/
+  types/
+
+supabase/
+  migrations/
+  seed.sql
+
+docs/
+  vision.md
+  product.md
+  rules.md
+  architecture.md
+  financial-domain.md
+  data-model.md
+  local-development.md
+
+tests/
+  fixtures/
+  e2e/
+```
+
+## Layer boundaries
+
+### UI layer
+
+Responsibilities:
+
+- rendering,
+- collecting user input,
+- displaying explanations,
+- loading and error states,
+- accessibility,
+- and navigation.
+
+The UI must not contain authoritative financial calculations.
+
+### Application/service layer
+
+Responsibilities:
+
+- orchestration,
+- authorization,
+- transaction boundaries,
+- repository coordination,
+- import workflows,
+- and translating domain outputs for the UI.
+
+### Domain layer
+
+Responsibilities:
+
+- safe-to-spend calculation,
+- debt prioritization,
+- paycheck allocation,
+- budget validation,
+- reimbursement logic,
+- promotion warnings,
+- scenario simulation,
+- and financial summaries.
+
+Domain functions should be pure where practical, framework-independent, deterministic, and heavily tested.
+
+### Persistence layer
+
+Responsibilities:
+
+- database access,
+- query construction,
+- deduplication persistence,
+- audit records,
+- and user-scoped reads and writes.
+
+Components and domain logic must not query Supabase directly.
+
+## Data model principles
+
+1. UUID primary keys.
+2. Every user-owned row has `user_id`.
+3. Monetary fields use bigint cents.
+4. APR uses integer basis points.
+5. Historical financial state should not be overwritten when history matters.
+6. Imports preserve raw source data separately from normalized records.
+7. Transactions are append-oriented.
+8. Corrections are auditable.
+9. Calculated projections are derived, not authoritative source data.
+10. Timezone-aware boundaries are explicit.
+
+## Core entities
+
+- profiles
+- financial_accounts
+- account_balance_snapshots
+- transactions
+- transaction_categories
+- merchant_aliases
+- category_rules
+- recurring_bills
+- paycheck_schedules
+- paychecks
+- paycheck_allocations
+- debts
+- debt_rate_history
+- debt_promotions
+- debt_payments
+- monthly_budgets
+- budget_categories
+- savings_goals
+- goal_contributions
+- reimbursements
+- imported_files
+- import_rows
+- scenarios
+- scenario_results
+- audit_events
+
+## Domain value objects
+
+Create explicit value objects or strongly typed structures for:
+
+- Money
+- Percentage
+- AprBasisPoints
+- DateRange
+- PayPeriod
+- AccountId
+- UserId
+- DebtId
+- TransactionId
+- CategoryId
+- SafeToSpendResult
+- DebtRecommendation
+- ScenarioProjection
+
+Avoid passing raw numbers when domain meaning matters.
+
+## Money
+
+Recommended representation:
+
+```ts
+type MoneyCents = bigint
+```
+
+At API and UI boundaries, serialize safely as strings or validated integers within a safe range.
+
+Never use JavaScript floating-point values for authoritative calculations.
+
+## Financial engine
+
+The financial engine should be isolated under `src/domain`.
+
+Initial modules:
+
+```text
+domain/
+  cash-flow/
+    calculate-safe-to-spend.ts
+    summarize-month.ts
+  paychecks/
+    allocate-paycheck.ts
+    detect-three-paycheck-month.ts
+  debt/
+    rank-debts.ts
+    project-payoff.ts
+    evaluate-promotions.ts
+  reimbursements/
+    calculate-outstanding.ts
+  budgets/
+    calculate-category-status.ts
+  scenarios/
+    simulate-purchase.ts
+    simulate-payment.ts
+```
+
+Each function should return result, explanation, warnings, assumptions, and traceable inputs where appropriate.
+
+## Safe-to-spend calculation
+
+The safe-to-spend engine must use a dated horizon.
+
+Inputs:
+
+- user timezone,
+- current time,
+- next paycheck date,
+- spendable account balances,
+- pending transactions,
+- confirmed income,
+- bills due,
+- debt payments due,
+- committed allocations,
+- required buffer,
+- and user overrides.
+
+Output:
+
+```ts
+type SafeToSpendResult = {
+  amountCents: bigint
+  horizonStart: string
+  horizonEnd: string
+  spendableCashCents: bigint
+  reservedCents: bigint
+  lineItems: Array<{
+    type: string
+    label: string
+    amountCents: bigint
+    dueDate?: string
+  }>
+  warnings: string[]
+  assumptions: string[]
+}
+```
+
+## Debt recommendation engine
+
+The recommendation engine should support strategies through policy objects.
+
+```ts
+interface DebtStrategy {
+  rank(input: DebtStrategyInput): DebtRecommendation[]
+}
+```
+
+Strategies:
+
+- avalanche,
+- snowball,
+- hybrid,
+- promotion-first,
+- cash-flow-first,
+- user-defined.
+
+Do not hard-code one strategy into the debt feature.
+
+## Import pipeline
+
+The CSV import workflow should be staged:
+
+1. Upload
+2. Store metadata
+3. Parse raw rows
+4. Normalize fields
+5. Detect duplicates
+6. Suggest account
+7. Suggest transaction type
+8. Suggest category
+9. Suggest transfers
+10. Preview
+11. User confirms
+12. Commit
+13. Reconcile
+
+Raw rows and normalized rows should be stored separately.
+
+Start with a generic CSV parser and add bank-specific adapters later.
+
+## Authentication and authorization
+
+- Use Supabase Auth.
+- Retrieve users server-side.
+- Protect routes at the layout or middleware boundary.
+- Enforce authorization in service functions.
+- Enable RLS for every user-owned table.
+- Never trust user-provided `user_id`.
+- Derive user identity from the authenticated session.
+
+## Security
+
+### Browser
+
+Only expose the Supabase anonymous key.
+
+### Server
+
+Use service-role credentials only in trusted server environments and only when required.
+
+### Logging
+
+Do not log:
+
+- transaction descriptions,
+- balances,
+- account identifiers,
+- uploaded CSV contents,
+- or scenario details containing private financial data.
+
+Use structured event names and opaque IDs.
+
+### Audit
+
+Audit sensitive events:
+
+- imports,
+- deletes,
+- category changes,
+- account changes,
+- balance corrections,
+- debt payoff status changes,
+- and scenario commits.
+
+## Testing strategy
+
+### Unit tests
+
+Required for:
+
+- all money calculations,
+- safe-to-spend,
+- paycheck allocation,
+- debt ranking,
+- payoff projection,
+- promotion deadlines,
+- reimbursement handling,
+- net debt change,
+- and scenario simulation.
+
+### Integration tests
+
+Use local Supabase for:
+
+- RLS,
+- migrations,
+- repository methods,
+- imports,
+- and transaction commit workflows.
+
+### End-to-end tests
+
+Initial critical flows:
+
+1. Sign in
+2. Add account
+3. Add paycheck
+4. Add recurring bill
+5. Allocate paycheck
+6. Import CSV
+7. Confirm transactions
+8. View safe to spend
+9. Add debt promotion
+10. Simulate purchase
+
+## CI pipeline
+
+Every pull request should run:
+
+1. install
+2. formatting check
+3. lint
+4. typecheck
+5. unit tests
+6. production build
+7. optional integration tests with local Supabase
+8. optional Playwright tests
+
+## Environments
+
+- local
+- preview
+- production
+
+Each environment must use separate Supabase projects or local instances.
+
+No production data in previews.
+
+## Deployment
+
+Initial deployment:
+
+- Vercel application
+- managed Supabase
+- GitHub integration
+- environment variables managed outside source control
+
+Do not self-host initially. Home infrastructure adds operational work without validating product value.
+
+## AI-agent guidance
+
+Agents must read all files in `docs/` before implementation.
+
+Agents should:
+
+- propose a plan before large changes,
+- preserve domain boundaries,
+- add tests for calculation changes,
+- update documentation when rules change,
+- avoid real financial data,
+- and report assumptions.
+
+Agents must not:
+
+- place financial logic in UI components,
+- bypass RLS,
+- use floating-point money,
+- log sensitive information,
+- add external financial integrations without approval,
+- or silently change product rules.

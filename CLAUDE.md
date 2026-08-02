@@ -1,0 +1,88 @@
+# CLAUDE.md — Mission Control
+
+Before planning or modifying code, read all files in `docs/`.
+
+Treat `docs/rules.md` and `docs/financial-domain.md` as authoritative for financial calculations and product behavior.
+
+Do not silently change a documented rule. When implementation requires a rule change, propose the change first and update the relevant documentation in the same pull request.
+
+## Product purpose
+
+Mission Control is a personal finance decision-support app. It helps users project:
+
+1. Safe-to-spend before the next paycheck
+2. Next debt payment priorities
+3. Purchase impact on debt, savings, and cash flow
+4. Monthly spending breakdown
+5. Whether credit-card balances are declining without new charges
+
+Users are paid biweekly (typically twice per month, occasionally three times).
+
+## Financial rules (mandatory)
+
+- Money: integer cents only
+- APR: basis points
+- Transfers between own accounts ≠ income/spending
+- Credit-card purchases and payments are separate types
+- Reimbursements ≠ available cash until received
+- Emergency savings excluded from safe-to-spend
+- Committed bills excluded from safe-to-spend
+- Promotional balances require expiration dates
+- Deferred-interest promos must be flagged before expiration
+- Recurring bills assignable to paychecks
+- Support three-paycheck months
+- Debt optimizer separate from UI (`src/lib/money/debt-optimizer.ts`)
+- Calculations are pure functions with unit tests
+- Use projections and labeled assumptions — never certainty language
+- UTC storage, user timezone at boundaries
+- **Never use real personal financial data** in prompts, logs, fixtures, screenshots, or source control
+
+## Architecture conventions
+
+- Next.js App Router under `src/app/`
+- Feature modules under `src/features/`
+- Pure domain logic under `src/lib/money/` and `src/lib/dates/`
+- Supabase clients under `src/lib/supabase/`
+- SQL migrations in `supabase/migrations/` (source of truth)
+- Generated DB types in `src/types/database.ts`
+
+## Commands
+
+```bash
+pnpm dev
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm test:e2e
+pnpm build
+pnpm supabase:start
+pnpm supabase:stop
+pnpm db:reset
+pnpm db:types
+pnpm seed:demo   # requires DEMO_USER_ID
+```
+
+## Security constraints
+
+- Never expose Supabase service-role key to the browser
+- No secrets in source control
+- Validate inputs with Zod
+- Enforce authorization server-side and via RLS
+- Do not log transaction descriptions, account numbers, balances, or CSV contents in production
+- Mask account identifiers in UI
+
+## Definition of done (infrastructure)
+
+- Migrations apply via `supabase db reset`
+- Auth protects placeholder routes
+- Domain calculations tested
+- CSV import interfaces + generic parser tested
+- CI passes lint/typecheck/test/build
+- Documentation complete
+
+## Out of scope
+
+- Polished dashboard UI
+- Plaid/bank integration
+- AI API integration
+- Production deployment

@@ -1,0 +1,181 @@
+# Mission Control — Product and Calculation Rules
+
+## General
+
+1. All money values are stored as integer cents.
+2. APRs are stored in basis points.
+3. Percentages used in calculations must use decimal-safe arithmetic.
+4. Dates are stored in UTC and interpreted using the user’s timezone.
+5. Financial calculations must be deterministic, explainable, and unit tested.
+6. UI components must not contain authoritative financial logic.
+7. Every calculated result must expose its inputs and assumptions.
+8. Pending, projected, and confirmed values must be visually distinct.
+
+## Accounts
+
+1. An account belongs to exactly one user.
+2. Account types include checking, savings, HYSA, credit card, loan, mortgage, investment, retirement, cash, and other.
+3. An emergency-fund account is not spendable by default.
+4. Closed accounts remain in history.
+5. Account numbers must be masked.
+6. Available credit is not an asset.
+7. Credit limits are used for utilization, not net-worth calculations.
+
+## Transactions
+
+1. Purchases, payments, transfers, refunds, income, fees, interest, and reimbursements are distinct transaction types.
+2. Internal transfers are not income or spending.
+3. Credit-card payments are not spending.
+4. Credit-card purchases are spending.
+5. Refunds reduce the related spending category when a match exists.
+6. Cash withdrawals are spending only after categorized or reconciled.
+7. Imported transactions remain uncommitted until approved.
+8. Duplicate transactions must not affect calculations.
+9. Reversed or voided transactions must not affect final reporting.
+10. Merchant aliases may normalize to one merchant identity.
+11. Every transaction must retain its original imported description.
+12. Editing a transaction must create an audit trail.
+
+## Reimbursements
+
+1. Expected reimbursements are not available cash.
+2. A reimbursement becomes available only when received and reconciled.
+3. Partial reimbursements must be supported.
+4. Outstanding reimbursement equals expected minus received.
+5. The original expense remains visible.
+6. Net personal cost equals expense minus received reimbursement.
+7. Reimbursements must not be treated as earned income.
+8. Overdue expected reimbursements should be surfaced but not assumed recoverable.
+
+## Bills
+
+1. Every recurring bill must have amount or amount rule, frequency, due date, account, essential/discretionary classification, and paycheck assignment strategy.
+2. A bill may be split across multiple paychecks.
+3. Bills due before the next paycheck must be reserved.
+4. Annual and irregular bills must support sinking-fund allocation.
+5. Estimated variable bills must use a conservative estimate.
+6. Autopay status does not mean funded status.
+7. Funded, scheduled, paid, and overdue are distinct states.
+
+## Paychecks
+
+1. Paycheck schedules may be biweekly, semimonthly, monthly, irregular, or manual.
+2. Biweekly schedules naturally produce occasional three-paycheck months.
+3. Three-paycheck months must be detected from actual dates, not hard-coded.
+4. A paycheck is not fully available until received.
+5. Each paycheck may allocate to bills, minimum debt payments, extra debt payments, savings, goals, spending, and buffer.
+6. Allocations cannot exceed paycheck net income unless explicitly funded from existing cash.
+7. Unallocated paycheck money must remain visible.
+8. A planned allocation is not complete until transferred or paid.
+
+## Safe to spend
+
+Safe to spend must exclude:
+
+- bills due before the next paycheck,
+- minimum debt payments due before the next paycheck,
+- planned extra debt payments already committed,
+- savings allocations already committed,
+- emergency-fund balances,
+- expected reimbursements not yet received,
+- uncleared deposits,
+- pending transactions,
+- known annual obligations due before funding is available,
+- and required account minimums.
+
+Baseline formula:
+
+```text
+safe_to_spend =
+  spendable_cash
+  + confirmed_income_before_next_paycheck
+  - committed_bills
+  - committed_minimum_debt_payments
+  - committed_extra_debt_payments
+  - committed_savings
+  - committed_goal_contributions
+  - required_cash_buffer
+  - pending_authorizations
+```
+
+Rules:
+
+1. Safe to spend may never include available credit.
+2. Safe to spend may be negative.
+3. A negative value must show the shortfall and affected obligation.
+4. The user must be able to inspect every included item.
+5. Conservative assumptions are preferred when values are uncertain.
+6. Emergency savings may only be included if the user explicitly models an emergency withdrawal.
+7. Safe to spend should be calculated to the next paycheck and optionally to month end.
+
+## Budgets
+
+1. Minimum debt payments count as required obligations.
+2. Extra debt payments are financial goals, not essentials.
+3. A fun budget is valid and should be explicit.
+4. Unused discretionary budget may roll over, move to debt, move to savings, or expire based on user preference.
+5. Overspending must not automatically pull from savings.
+6. Category overages should show corrective options rather than shame.
+7. Family gifts should be separable from personal entertainment.
+8. Groceries and restaurants must remain separate categories.
+9. Debt payments must never inflate spending totals.
+
+## Debt
+
+1. Debt types include revolving credit, deferred-interest promotional debt, installment loan, tax debt, auto loan, student loan, mortgage, PACE assessment, and other.
+2. Minimum payments and extra payments are distinct.
+3. APR changes must retain history.
+4. Recommendations must use current APR, balance, promo terms, and cash-flow impact.
+5. The system must support avalanche, snowball, hybrid, promo-deadline-first, cash-flow-first, and user-defined ordering.
+6. Deferred-interest expiration may override APR ordering.
+7. A debt with nearly identical APR but much smaller balance may be recommended earlier in hybrid mode.
+8. Tax debt may be prioritized for cash-flow relief or compliance, but reasoning must be shown.
+9. No debt should be marked paid until the confirmed balance is zero.
+10. Closed paid cards must remain in history.
+11. Paying off a card must not imply closing it.
+12. New purchases after payoff must be tracked as regression.
+13. “Payments made” is not equivalent to “debt reduced.”
+
+## Promotional financing
+
+1. Each promotional balance must track original amount, remaining amount, start date, expiration date, deferred-interest flag, estimated retroactive interest, and payment allocation rules.
+2. Deferred-interest promotions are treated as hard deadlines.
+3. The system should warn at 90, 60, 30, 14, and 7 days.
+4. A payment plan must verify full payoff before expiration.
+5. If payment allocation is ambiguous, the product must warn the user to confirm issuer allocation.
+6. Promo balances must be distinct from the card’s non-promo balance.
+
+## Savings and goals
+
+1. Emergency savings and goal savings are separate.
+2. Emergency savings must have current balance, target, floor, and months of essential expenses.
+3. Savings targets should use essential monthly expenses, not gross income.
+4. Withdrawals must state purpose, category, and replenishment plan.
+5. A future purchase is not funded until the goal balance is sufficient.
+6. Goals may have priority and deadline.
+7. Retirement balances are not emergency cash.
+8. Home equity is not spendable cash.
+9. Credit availability is not savings.
+
+## Scenario simulation
+
+1. Scenarios never alter production data unless explicitly committed.
+2. Each scenario must show baseline, changed inputs, projected result, and assumptions.
+3. Purchase scenarios must show immediate cash impact, debt impact, savings impact, safe-to-spend impact, payoff-date impact, and alternative timing.
+4. A scenario must distinguish cash purchase, financed purchase, and credit-card purchase.
+5. A recommendation should be one of safe now, safe with adjustment, wait, high risk, or insufficient data.
+6. Recommendations must include uncertainty.
+7. A projection is not a guarantee.
+
+## Security and privacy
+
+1. No real financial data in source control.
+2. No real account numbers in fixtures.
+3. No secrets in prompts or logs.
+4. Service-role credentials never reach the browser.
+5. Row-level security must protect every user-owned table.
+6. Server authorization is required in addition to RLS.
+7. Imported descriptions, balances, and account identifiers must not appear in production logs.
+8. Exports must be user-initiated.
+9. Destructive actions require confirmation.
+10. Data deletion must be auditable.
