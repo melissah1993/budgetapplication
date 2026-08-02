@@ -4,676 +4,869 @@ export type Json =
   | boolean
   | null
   | { [key: string]: Json | undefined }
-  | Json[];
+  | Json[]
 
 export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "14.15"
+  }
+  graphql_public: {
+    Tables: {
+      [_ in never]: never
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      graphql: {
+        Args: {
+          extensions?: Json
+          operationName?: string
+          query?: string
+          variables?: Json
+        }
+        Returns: Json
+      }
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
   public: {
     Tables: {
-      profiles: {
-        Row: {
-          id: string;
-          display_name: string | null;
-          timezone: string;
-          created_at: string;
-          updated_at: string;
-        };
-        Insert: {
-          id: string;
-          display_name?: string | null;
-          timezone?: string;
-          created_at?: string;
-          updated_at?: string;
-        };
-        Update: {
-          id?: string;
-          display_name?: string | null;
-          timezone?: string;
-          created_at?: string;
-          updated_at?: string;
-        };
-        Relationships: [];
-      };
-      financial_accounts: {
-        Row: {
-          id: string;
-          user_id: string;
-          name: string;
-          account_type: Database["public"]["Enums"]["account_type"];
-          masked_identifier: string | null;
-          current_balance_cents: number;
-          is_emergency_savings: boolean;
-          is_active: boolean;
-          created_at: string;
-          updated_at: string;
-        };
-        Insert: {
-          id?: string;
-          user_id: string;
-          name: string;
-          account_type: Database["public"]["Enums"]["account_type"];
-          masked_identifier?: string | null;
-          current_balance_cents?: number;
-          is_emergency_savings?: boolean;
-          is_active?: boolean;
-          created_at?: string;
-          updated_at?: string;
-        };
-        Update: {
-          id?: string;
-          user_id?: string;
-          name?: string;
-          account_type?: Database["public"]["Enums"]["account_type"];
-          masked_identifier?: string | null;
-          current_balance_cents?: number;
-          is_emergency_savings?: boolean;
-          is_active?: boolean;
-          created_at?: string;
-          updated_at?: string;
-        };
-        Relationships: [];
-      };
-      transaction_categories: {
-        Row: {
-          id: string;
-          user_id: string;
-          name: string;
-          parent_id: string | null;
-          is_system: boolean;
-          created_at: string;
-          updated_at: string;
-        };
-        Insert: {
-          id?: string;
-          user_id: string;
-          name: string;
-          parent_id?: string | null;
-          is_system?: boolean;
-          created_at?: string;
-          updated_at?: string;
-        };
-        Update: {
-          id?: string;
-          user_id?: string;
-          name?: string;
-          parent_id?: string | null;
-          is_system?: boolean;
-          created_at?: string;
-          updated_at?: string;
-        };
-        Relationships: [];
-      };
-      category_rules: {
-        Row: {
-          id: string;
-          user_id: string;
-          category_id: string;
-          match_pattern: string;
-          priority: number;
-          created_at: string;
-          updated_at: string;
-        };
-        Insert: {
-          id?: string;
-          user_id: string;
-          category_id: string;
-          match_pattern: string;
-          priority?: number;
-          created_at?: string;
-          updated_at?: string;
-        };
-        Update: {
-          id?: string;
-          user_id?: string;
-          category_id?: string;
-          match_pattern?: string;
-          priority?: number;
-          created_at?: string;
-          updated_at?: string;
-        };
-        Relationships: [];
-      };
-      transactions: {
-        Row: {
-          id: string;
-          user_id: string;
-          account_id: string;
-          category_id: string | null;
-          transaction_type: Database["public"]["Enums"]["transaction_type"];
-          amount_cents: number;
-          occurred_at: string;
-          description: string | null;
-          transfer_pair_id: string | null;
-          import_row_id: string | null;
-          dedup_hash: string | null;
-          created_at: string;
-          updated_at: string;
-        };
-        Insert: {
-          id?: string;
-          user_id: string;
-          account_id: string;
-          category_id?: string | null;
-          transaction_type: Database["public"]["Enums"]["transaction_type"];
-          amount_cents: number;
-          occurred_at: string;
-          description?: string | null;
-          transfer_pair_id?: string | null;
-          import_row_id?: string | null;
-          dedup_hash?: string | null;
-          created_at?: string;
-          updated_at?: string;
-        };
-        Update: {
-          id?: string;
-          user_id?: string;
-          account_id?: string;
-          category_id?: string | null;
-          transaction_type?: Database["public"]["Enums"]["transaction_type"];
-          amount_cents?: number;
-          occurred_at?: string;
-          description?: string | null;
-          transfer_pair_id?: string | null;
-          import_row_id?: string | null;
-          dedup_hash?: string | null;
-          created_at?: string;
-          updated_at?: string;
-        };
-        Relationships: [];
-      };
-      recurring_bills: {
-        Row: {
-          id: string;
-          user_id: string;
-          name: string;
-          amount_cents: number;
-          due_day_of_month: number | null;
-          is_committed: boolean;
-          is_active: boolean;
-          default_category_id: string | null;
-          created_at: string;
-          updated_at: string;
-        };
-        Insert: {
-          id?: string;
-          user_id: string;
-          name: string;
-          amount_cents: number;
-          due_day_of_month?: number | null;
-          is_committed?: boolean;
-          is_active?: boolean;
-          default_category_id?: string | null;
-          created_at?: string;
-          updated_at?: string;
-        };
-        Update: {
-          id?: string;
-          user_id?: string;
-          name?: string;
-          amount_cents?: number;
-          due_day_of_month?: number | null;
-          is_committed?: boolean;
-          is_active?: boolean;
-          default_category_id?: string | null;
-          created_at?: string;
-          updated_at?: string;
-        };
-        Relationships: [];
-      };
-      paycheck_schedules: {
-        Row: {
-          id: string;
-          user_id: string;
-          name: string;
-          anchor_date: string;
-          amount_cents: number;
-          is_active: boolean;
-          created_at: string;
-          updated_at: string;
-        };
-        Insert: {
-          id?: string;
-          user_id: string;
-          name?: string;
-          anchor_date: string;
-          amount_cents: number;
-          is_active?: boolean;
-          created_at?: string;
-          updated_at?: string;
-        };
-        Update: {
-          id?: string;
-          user_id?: string;
-          name?: string;
-          anchor_date?: string;
-          amount_cents?: number;
-          is_active?: boolean;
-          created_at?: string;
-          updated_at?: string;
-        };
-        Relationships: [];
-      };
-      paychecks: {
-        Row: {
-          id: string;
-          user_id: string;
-          schedule_id: string;
-          expected_on: string;
-          received_on: string | null;
-          amount_cents: number;
-          is_third_paycheck: boolean;
-          created_at: string;
-          updated_at: string;
-        };
-        Insert: {
-          id?: string;
-          user_id: string;
-          schedule_id: string;
-          expected_on: string;
-          received_on?: string | null;
-          amount_cents: number;
-          is_third_paycheck?: boolean;
-          created_at?: string;
-          updated_at?: string;
-        };
-        Update: {
-          id?: string;
-          user_id?: string;
-          schedule_id?: string;
-          expected_on?: string;
-          received_on?: string | null;
-          amount_cents?: number;
-          is_third_paycheck?: boolean;
-          created_at?: string;
-          updated_at?: string;
-        };
-        Relationships: [];
-      };
-      paycheck_allocations: {
-        Row: {
-          id: string;
-          user_id: string;
-          paycheck_id: string;
-          recurring_bill_id: string | null;
-          label: string;
-          amount_cents: number;
-          created_at: string;
-          updated_at: string;
-        };
-        Insert: {
-          id?: string;
-          user_id: string;
-          paycheck_id: string;
-          recurring_bill_id?: string | null;
-          label: string;
-          amount_cents: number;
-          created_at?: string;
-          updated_at?: string;
-        };
-        Update: {
-          id?: string;
-          user_id?: string;
-          paycheck_id?: string;
-          recurring_bill_id?: string | null;
-          label?: string;
-          amount_cents?: number;
-          created_at?: string;
-          updated_at?: string;
-        };
-        Relationships: [];
-      };
-      debts: {
-        Row: {
-          id: string;
-          user_id: string;
-          account_id: string | null;
-          name: string;
-          balance_cents: number;
-          apr_basis_points: number;
-          minimum_payment_cents: number;
-          is_active: boolean;
-          created_at: string;
-          updated_at: string;
-        };
-        Insert: {
-          id?: string;
-          user_id: string;
-          account_id?: string | null;
-          name: string;
-          balance_cents: number;
-          apr_basis_points: number;
-          minimum_payment_cents: number;
-          is_active?: boolean;
-          created_at?: string;
-          updated_at?: string;
-        };
-        Update: {
-          id?: string;
-          user_id?: string;
-          account_id?: string | null;
-          name?: string;
-          balance_cents?: number;
-          apr_basis_points?: number;
-          minimum_payment_cents?: number;
-          is_active?: boolean;
-          created_at?: string;
-          updated_at?: string;
-        };
-        Relationships: [];
-      };
-      debt_promotions: {
-        Row: {
-          id: string;
-          user_id: string;
-          debt_id: string;
-          balance_cents: number;
-          promo_apr_basis_points: number;
-          expires_on: string;
-          is_deferred_interest: boolean;
-          description: string | null;
-          created_at: string;
-          updated_at: string;
-        };
-        Insert: {
-          id?: string;
-          user_id: string;
-          debt_id: string;
-          balance_cents: number;
-          promo_apr_basis_points?: number;
-          expires_on: string;
-          is_deferred_interest?: boolean;
-          description?: string | null;
-          created_at?: string;
-          updated_at?: string;
-        };
-        Update: {
-          id?: string;
-          user_id?: string;
-          debt_id?: string;
-          balance_cents?: number;
-          promo_apr_basis_points?: number;
-          expires_on?: string;
-          is_deferred_interest?: boolean;
-          description?: string | null;
-          created_at?: string;
-          updated_at?: string;
-        };
-        Relationships: [];
-      };
-      debt_payments: {
-        Row: {
-          id: string;
-          user_id: string;
-          debt_id: string;
-          transaction_id: string | null;
-          amount_cents: number;
-          payment_type: Database["public"]["Enums"]["debt_payment_type"];
-          paid_on: string;
-          created_at: string;
-          updated_at: string;
-        };
-        Insert: {
-          id?: string;
-          user_id: string;
-          debt_id: string;
-          transaction_id?: string | null;
-          amount_cents: number;
-          payment_type: Database["public"]["Enums"]["debt_payment_type"];
-          paid_on: string;
-          created_at?: string;
-          updated_at?: string;
-        };
-        Update: {
-          id?: string;
-          user_id?: string;
-          debt_id?: string;
-          transaction_id?: string | null;
-          amount_cents?: number;
-          payment_type?: Database["public"]["Enums"]["debt_payment_type"];
-          paid_on?: string;
-          created_at?: string;
-          updated_at?: string;
-        };
-        Relationships: [];
-      };
-      monthly_budgets: {
-        Row: {
-          id: string;
-          user_id: string;
-          year: number;
-          month: number;
-          created_at: string;
-          updated_at: string;
-        };
-        Insert: {
-          id?: string;
-          user_id: string;
-          year: number;
-          month: number;
-          created_at?: string;
-          updated_at?: string;
-        };
-        Update: {
-          id?: string;
-          user_id?: string;
-          year?: number;
-          month?: number;
-          created_at?: string;
-          updated_at?: string;
-        };
-        Relationships: [];
-      };
       budget_categories: {
         Row: {
-          id: string;
-          user_id: string;
-          budget_id: string;
-          category_id: string;
-          allocated_cents: number;
-          created_at: string;
-          updated_at: string;
-        };
+          allocated_cents: number
+          budget_id: string
+          category_id: string
+          created_at: string
+          id: string
+          updated_at: string
+          user_id: string
+        }
         Insert: {
-          id?: string;
-          user_id: string;
-          budget_id: string;
-          category_id: string;
-          allocated_cents?: number;
-          created_at?: string;
-          updated_at?: string;
-        };
+          allocated_cents?: number
+          budget_id: string
+          category_id: string
+          created_at?: string
+          id?: string
+          updated_at?: string
+          user_id: string
+        }
         Update: {
-          id?: string;
-          user_id?: string;
-          budget_id?: string;
-          category_id?: string;
-          allocated_cents?: number;
-          created_at?: string;
-          updated_at?: string;
-        };
-        Relationships: [];
-      };
-      savings_goals: {
+          allocated_cents?: number
+          budget_id?: string
+          category_id?: string
+          created_at?: string
+          id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "budget_categories_budget_id_fkey"
+            columns: ["budget_id"]
+            isOneToOne: false
+            referencedRelation: "monthly_budgets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "budget_categories_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "transaction_categories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      category_rules: {
         Row: {
-          id: string;
-          user_id: string;
-          name: string;
-          target_cents: number;
-          current_cents: number;
-          is_emergency: boolean;
-          target_date: string | null;
-          created_at: string;
-          updated_at: string;
-        };
+          category_id: string
+          created_at: string
+          id: string
+          match_pattern: string
+          priority: number
+          updated_at: string
+          user_id: string
+        }
         Insert: {
-          id?: string;
-          user_id: string;
-          name: string;
-          target_cents: number;
-          current_cents?: number;
-          is_emergency?: boolean;
-          target_date?: string | null;
-          created_at?: string;
-          updated_at?: string;
-        };
+          category_id: string
+          created_at?: string
+          id?: string
+          match_pattern: string
+          priority?: number
+          updated_at?: string
+          user_id: string
+        }
         Update: {
-          id?: string;
-          user_id?: string;
-          name?: string;
-          target_cents?: number;
-          current_cents?: number;
-          is_emergency?: boolean;
-          target_date?: string | null;
-          created_at?: string;
-          updated_at?: string;
-        };
-        Relationships: [];
-      };
+          category_id?: string
+          created_at?: string
+          id?: string
+          match_pattern?: string
+          priority?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "category_rules_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "transaction_categories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      debt_payments: {
+        Row: {
+          amount_cents: number
+          created_at: string
+          debt_id: string
+          id: string
+          paid_on: string
+          payment_type: Database["public"]["Enums"]["debt_payment_type"]
+          transaction_id: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          amount_cents: number
+          created_at?: string
+          debt_id: string
+          id?: string
+          paid_on: string
+          payment_type: Database["public"]["Enums"]["debt_payment_type"]
+          transaction_id?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount_cents?: number
+          created_at?: string
+          debt_id?: string
+          id?: string
+          paid_on?: string
+          payment_type?: Database["public"]["Enums"]["debt_payment_type"]
+          transaction_id?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "debt_payments_debt_id_fkey"
+            columns: ["debt_id"]
+            isOneToOne: false
+            referencedRelation: "debts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "debt_payments_transaction_id_fkey"
+            columns: ["transaction_id"]
+            isOneToOne: false
+            referencedRelation: "transactions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      debt_promotions: {
+        Row: {
+          balance_cents: number
+          created_at: string
+          debt_id: string
+          description: string | null
+          expires_on: string
+          id: string
+          is_deferred_interest: boolean
+          promo_apr_basis_points: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          balance_cents: number
+          created_at?: string
+          debt_id: string
+          description?: string | null
+          expires_on: string
+          id?: string
+          is_deferred_interest?: boolean
+          promo_apr_basis_points?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          balance_cents?: number
+          created_at?: string
+          debt_id?: string
+          description?: string | null
+          expires_on?: string
+          id?: string
+          is_deferred_interest?: boolean
+          promo_apr_basis_points?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "debt_promotions_debt_id_fkey"
+            columns: ["debt_id"]
+            isOneToOne: false
+            referencedRelation: "debts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      debts: {
+        Row: {
+          account_id: string | null
+          apr_basis_points: number
+          balance_cents: number
+          created_at: string
+          id: string
+          is_active: boolean
+          minimum_payment_cents: number
+          name: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          account_id?: string | null
+          apr_basis_points: number
+          balance_cents: number
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          minimum_payment_cents: number
+          name: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          account_id?: string | null
+          apr_basis_points?: number
+          balance_cents?: number
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          minimum_payment_cents?: number
+          name?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "debts_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "financial_accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      financial_accounts: {
+        Row: {
+          account_type: Database["public"]["Enums"]["account_type"]
+          created_at: string
+          current_balance_cents: number
+          id: string
+          is_active: boolean
+          is_emergency_savings: boolean
+          masked_identifier: string | null
+          name: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          account_type: Database["public"]["Enums"]["account_type"]
+          created_at?: string
+          current_balance_cents?: number
+          id?: string
+          is_active?: boolean
+          is_emergency_savings?: boolean
+          masked_identifier?: string | null
+          name: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          account_type?: Database["public"]["Enums"]["account_type"]
+          created_at?: string
+          current_balance_cents?: number
+          id?: string
+          is_active?: boolean
+          is_emergency_savings?: boolean
+          masked_identifier?: string | null
+          name?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       goal_contributions: {
         Row: {
-          id: string;
-          user_id: string;
-          goal_id: string;
-          amount_cents: number;
-          contributed_on: string;
-          created_at: string;
-        };
+          amount_cents: number
+          contributed_on: string
+          created_at: string
+          goal_id: string
+          id: string
+          user_id: string
+        }
         Insert: {
-          id?: string;
-          user_id: string;
-          goal_id: string;
-          amount_cents: number;
-          contributed_on: string;
-          created_at?: string;
-        };
+          amount_cents: number
+          contributed_on: string
+          created_at?: string
+          goal_id: string
+          id?: string
+          user_id: string
+        }
         Update: {
-          id?: string;
-          user_id?: string;
-          goal_id?: string;
-          amount_cents?: number;
-          contributed_on?: string;
-          created_at?: string;
-        };
-        Relationships: [];
-      };
-      reimbursements: {
-        Row: {
-          id: string;
-          user_id: string;
-          description: string | null;
-          amount_cents: number;
-          status: Database["public"]["Enums"]["reimbursement_status"];
-          expected_on: string | null;
-          received_on: string | null;
-          created_at: string;
-          updated_at: string;
-        };
-        Insert: {
-          id?: string;
-          user_id: string;
-          description?: string | null;
-          amount_cents: number;
-          status?: Database["public"]["Enums"]["reimbursement_status"];
-          expected_on?: string | null;
-          received_on?: string | null;
-          created_at?: string;
-          updated_at?: string;
-        };
-        Update: {
-          id?: string;
-          user_id?: string;
-          description?: string | null;
-          amount_cents?: number;
-          status?: Database["public"]["Enums"]["reimbursement_status"];
-          expected_on?: string | null;
-          received_on?: string | null;
-          created_at?: string;
-          updated_at?: string;
-        };
-        Relationships: [];
-      };
-      imported_files: {
-        Row: {
-          id: string;
-          user_id: string;
-          filename: string;
-          content_type: string | null;
-          row_count: number;
-          status: Database["public"]["Enums"]["import_file_status"];
-          error_message: string | null;
-          created_at: string;
-          updated_at: string;
-        };
-        Insert: {
-          id?: string;
-          user_id: string;
-          filename: string;
-          content_type?: string | null;
-          row_count?: number;
-          status?: Database["public"]["Enums"]["import_file_status"];
-          error_message?: string | null;
-          created_at?: string;
-          updated_at?: string;
-        };
-        Update: {
-          id?: string;
-          user_id?: string;
-          filename?: string;
-          content_type?: string | null;
-          row_count?: number;
-          status?: Database["public"]["Enums"]["import_file_status"];
-          error_message?: string | null;
-          created_at?: string;
-          updated_at?: string;
-        };
-        Relationships: [];
-      };
+          amount_cents?: number
+          contributed_on?: string
+          created_at?: string
+          goal_id?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "goal_contributions_goal_id_fkey"
+            columns: ["goal_id"]
+            isOneToOne: false
+            referencedRelation: "savings_goals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       import_rows: {
         Row: {
-          id: string;
-          user_id: string;
-          file_id: string;
-          row_number: number;
-          raw_data: Json;
-          normalized_data: Json | null;
-          dedup_hash: string | null;
-          status: Database["public"]["Enums"]["import_row_status"];
-          transaction_id: string | null;
-          created_at: string;
-          updated_at: string;
-        };
+          created_at: string
+          dedup_hash: string | null
+          file_id: string
+          id: string
+          normalized_data: Json | null
+          raw_data: Json
+          row_number: number
+          status: Database["public"]["Enums"]["import_row_status"]
+          transaction_id: string | null
+          updated_at: string
+          user_id: string
+        }
         Insert: {
-          id?: string;
-          user_id: string;
-          file_id: string;
-          row_number: number;
-          raw_data: Json;
-          normalized_data?: Json | null;
-          dedup_hash?: string | null;
-          status?: Database["public"]["Enums"]["import_row_status"];
-          transaction_id?: string | null;
-          created_at?: string;
-          updated_at?: string;
-        };
+          created_at?: string
+          dedup_hash?: string | null
+          file_id: string
+          id?: string
+          normalized_data?: Json | null
+          raw_data: Json
+          row_number: number
+          status?: Database["public"]["Enums"]["import_row_status"]
+          transaction_id?: string | null
+          updated_at?: string
+          user_id: string
+        }
         Update: {
-          id?: string;
-          user_id?: string;
-          file_id?: string;
-          row_number?: number;
-          raw_data?: Json;
-          normalized_data?: Json | null;
-          dedup_hash?: string | null;
-          status?: Database["public"]["Enums"]["import_row_status"];
-          transaction_id?: string | null;
-          created_at?: string;
-          updated_at?: string;
-        };
-        Relationships: [];
-      };
-    };
-    Views: Record<string, never>;
-    Functions: Record<string, never>;
+          created_at?: string
+          dedup_hash?: string | null
+          file_id?: string
+          id?: string
+          normalized_data?: Json | null
+          raw_data?: Json
+          row_number?: number
+          status?: Database["public"]["Enums"]["import_row_status"]
+          transaction_id?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "import_rows_file_id_fkey"
+            columns: ["file_id"]
+            isOneToOne: false
+            referencedRelation: "imported_files"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "import_rows_transaction_id_fkey"
+            columns: ["transaction_id"]
+            isOneToOne: false
+            referencedRelation: "transactions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      imported_files: {
+        Row: {
+          content_type: string | null
+          created_at: string
+          error_message: string | null
+          filename: string
+          id: string
+          row_count: number
+          status: Database["public"]["Enums"]["import_file_status"]
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          content_type?: string | null
+          created_at?: string
+          error_message?: string | null
+          filename: string
+          id?: string
+          row_count?: number
+          status?: Database["public"]["Enums"]["import_file_status"]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          content_type?: string | null
+          created_at?: string
+          error_message?: string | null
+          filename?: string
+          id?: string
+          row_count?: number
+          status?: Database["public"]["Enums"]["import_file_status"]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      monthly_budgets: {
+        Row: {
+          created_at: string
+          id: string
+          month: number
+          updated_at: string
+          user_id: string
+          year: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          month: number
+          updated_at?: string
+          user_id: string
+          year: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          month?: number
+          updated_at?: string
+          user_id?: string
+          year?: number
+        }
+        Relationships: []
+      }
+      paycheck_allocations: {
+        Row: {
+          amount_cents: number
+          created_at: string
+          id: string
+          label: string
+          paycheck_id: string
+          recurring_bill_id: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          amount_cents: number
+          created_at?: string
+          id?: string
+          label: string
+          paycheck_id: string
+          recurring_bill_id?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount_cents?: number
+          created_at?: string
+          id?: string
+          label?: string
+          paycheck_id?: string
+          recurring_bill_id?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "paycheck_allocations_paycheck_id_fkey"
+            columns: ["paycheck_id"]
+            isOneToOne: false
+            referencedRelation: "paychecks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "paycheck_allocations_recurring_bill_id_fkey"
+            columns: ["recurring_bill_id"]
+            isOneToOne: false
+            referencedRelation: "recurring_bills"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      paycheck_schedules: {
+        Row: {
+          amount_cents: number
+          anchor_date: string
+          created_at: string
+          id: string
+          is_active: boolean
+          name: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          amount_cents: number
+          anchor_date: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount_cents?: number
+          anchor_date?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      paychecks: {
+        Row: {
+          amount_cents: number
+          created_at: string
+          expected_on: string
+          id: string
+          is_third_paycheck: boolean
+          received_on: string | null
+          schedule_id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          amount_cents: number
+          created_at?: string
+          expected_on: string
+          id?: string
+          is_third_paycheck?: boolean
+          received_on?: string | null
+          schedule_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount_cents?: number
+          created_at?: string
+          expected_on?: string
+          id?: string
+          is_third_paycheck?: boolean
+          received_on?: string | null
+          schedule_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "paychecks_schedule_id_fkey"
+            columns: ["schedule_id"]
+            isOneToOne: false
+            referencedRelation: "paycheck_schedules"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          display_name: string | null
+          id: string
+          timezone: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          display_name?: string | null
+          id: string
+          timezone?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          display_name?: string | null
+          id?: string
+          timezone?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      recurring_bills: {
+        Row: {
+          amount_cents: number
+          created_at: string
+          default_category_id: string | null
+          due_day_of_month: number | null
+          id: string
+          is_active: boolean
+          is_committed: boolean
+          name: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          amount_cents: number
+          created_at?: string
+          default_category_id?: string | null
+          due_day_of_month?: number | null
+          id?: string
+          is_active?: boolean
+          is_committed?: boolean
+          name: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount_cents?: number
+          created_at?: string
+          default_category_id?: string | null
+          due_day_of_month?: number | null
+          id?: string
+          is_active?: boolean
+          is_committed?: boolean
+          name?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recurring_bills_default_category_id_fkey"
+            columns: ["default_category_id"]
+            isOneToOne: false
+            referencedRelation: "transaction_categories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      reimbursements: {
+        Row: {
+          amount_cents: number
+          created_at: string
+          description: string | null
+          expected_on: string | null
+          id: string
+          received_on: string | null
+          status: Database["public"]["Enums"]["reimbursement_status"]
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          amount_cents: number
+          created_at?: string
+          description?: string | null
+          expected_on?: string | null
+          id?: string
+          received_on?: string | null
+          status?: Database["public"]["Enums"]["reimbursement_status"]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount_cents?: number
+          created_at?: string
+          description?: string | null
+          expected_on?: string | null
+          id?: string
+          received_on?: string | null
+          status?: Database["public"]["Enums"]["reimbursement_status"]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      savings_goals: {
+        Row: {
+          created_at: string
+          current_cents: number
+          id: string
+          is_emergency: boolean
+          name: string
+          target_cents: number
+          target_date: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          current_cents?: number
+          id?: string
+          is_emergency?: boolean
+          name: string
+          target_cents: number
+          target_date?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          current_cents?: number
+          id?: string
+          is_emergency?: boolean
+          name?: string
+          target_cents?: number
+          target_date?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      transaction_categories: {
+        Row: {
+          created_at: string
+          id: string
+          is_system: boolean
+          name: string
+          parent_id: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_system?: boolean
+          name: string
+          parent_id?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_system?: boolean
+          name?: string
+          parent_id?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "transaction_categories_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "transaction_categories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      transactions: {
+        Row: {
+          account_id: string
+          amount_cents: number
+          category_id: string | null
+          created_at: string
+          dedup_hash: string | null
+          description: string | null
+          id: string
+          import_row_id: string | null
+          occurred_at: string
+          transaction_type: Database["public"]["Enums"]["transaction_type"]
+          transfer_pair_id: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          account_id: string
+          amount_cents: number
+          category_id?: string | null
+          created_at?: string
+          dedup_hash?: string | null
+          description?: string | null
+          id?: string
+          import_row_id?: string | null
+          occurred_at: string
+          transaction_type: Database["public"]["Enums"]["transaction_type"]
+          transfer_pair_id?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          account_id?: string
+          amount_cents?: number
+          category_id?: string | null
+          created_at?: string
+          dedup_hash?: string | null
+          description?: string | null
+          id?: string
+          import_row_id?: string | null
+          occurred_at?: string
+          transaction_type?: Database["public"]["Enums"]["transaction_type"]
+          transfer_pair_id?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "transactions_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "financial_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "transactions_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "transaction_categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "transactions_import_row_id_fkey"
+            columns: ["import_row_id"]
+            isOneToOne: false
+            referencedRelation: "import_rows"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "transactions_transfer_pair_id_fkey"
+            columns: ["transfer_pair_id"]
+            isOneToOne: false
+            referencedRelation: "transactions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      [_ in never]: never
+    }
     Enums: {
-      account_type: "checking" | "savings" | "credit_card" | "cash" | "other";
+      account_type: "checking" | "savings" | "credit_card" | "cash" | "other"
+      debt_payment_type: "minimum" | "extra"
+      import_file_status:
+        | "uploaded"
+        | "processing"
+        | "preview"
+        | "committed"
+        | "failed"
+      import_row_status:
+        | "pending"
+        | "duplicate"
+        | "committed"
+        | "rejected"
+        | "skipped"
+      reimbursement_status: "pending" | "received" | "cancelled"
       transaction_type:
         | "income"
         | "expense"
@@ -681,28 +874,163 @@ export type Database = {
         | "transfer_in"
         | "credit_card_purchase"
         | "credit_card_payment"
-        | "reimbursement";
-      reimbursement_status: "pending" | "received" | "cancelled";
-      import_file_status:
-        | "uploaded"
-        | "processing"
-        | "preview"
-        | "committed"
-        | "failed";
-      import_row_status:
-        | "pending"
-        | "duplicate"
-        | "committed"
-        | "rejected"
-        | "skipped";
-      debt_payment_type: "minimum" | "extra";
-    };
-    CompositeTypes: Record<string, never>;
-  };
-};
+        | "reimbursement"
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+}
 
-export type Tables<T extends keyof Database["public"]["Tables"]> =
-  Database["public"]["Tables"][T]["Row"];
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
 
-export type Enums<T extends keyof Database["public"]["Enums"]> =
-  Database["public"]["Enums"][T];
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
+      }
+      ? R
+      : never
+    : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
+    : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
+    : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never
+
+export const Constants = {
+  graphql_public: {
+    Enums: {},
+  },
+  public: {
+    Enums: {
+      account_type: ["checking", "savings", "credit_card", "cash", "other"],
+      debt_payment_type: ["minimum", "extra"],
+      import_file_status: [
+        "uploaded",
+        "processing",
+        "preview",
+        "committed",
+        "failed",
+      ],
+      import_row_status: [
+        "pending",
+        "duplicate",
+        "committed",
+        "rejected",
+        "skipped",
+      ],
+      reimbursement_status: ["pending", "received", "cancelled"],
+      transaction_type: [
+        "income",
+        "expense",
+        "transfer_out",
+        "transfer_in",
+        "credit_card_purchase",
+        "credit_card_payment",
+        "reimbursement",
+      ],
+    },
+  },
+} as const
