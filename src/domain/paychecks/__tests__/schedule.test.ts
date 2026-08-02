@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { detectThreePaycheckMonth } from "@/lib/dates/paychecks";
+import { detectThreePaycheckMonth } from "@/domain/paychecks/schedule";
 
 describe("detectThreePaycheckMonth", () => {
   it("detects three paychecks in a month for biweekly schedules", () => {

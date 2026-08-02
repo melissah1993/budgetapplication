@@ -9,57 +9,57 @@ export type TransactionType =
 
 export interface AccountBalance {
   accountId: string;
-  balanceCents: number;
+  balanceCents: bigint;
   isEmergencySavings: boolean;
   accountType: "checking" | "savings" | "credit_card" | "cash" | "other";
 }
 
-export interface CommittedBill {
+export interface SafeToSpendObligation {
   id: string;
-  name: string;
-  amountCents: number;
-  isCommitted: boolean;
+  label: string;
+  amountCents: bigint;
+  dueDate?: string;
 }
 
 export interface ReimbursementRecord {
   id: string;
-  amountCents: number;
+  amountCents: bigint;
   status: "pending" | "received" | "cancelled";
 }
 
 export interface TransactionRecord {
   id: string;
   transactionType: TransactionType;
-  amountCents: number;
+  amountCents: bigint;
   occurredAt: string;
   accountId: string;
 }
 
 export interface PaycheckAllocationInput {
   paycheckId: string;
-  paycheckAmountCents: number;
+  paycheckAmountCents: bigint;
   allocations: Array<{
     label: string;
-    amountCents: number;
+    amountCents: bigint;
     recurringBillId?: string;
   }>;
 }
 
 export interface DebtPaymentInput {
-  totalPaymentCents: number;
-  minimumPaymentCents: number;
+  totalPaymentCents: bigint;
+  minimumPaymentCents: bigint;
 }
 
 export interface DebtPaymentSplit {
-  minimumCents: number;
-  extraCents: number;
+  minimumCents: bigint;
+  extraCents: bigint;
 }
 
 export interface PromotionalBalance {
   id: string;
   debtId: string;
   debtName: string;
-  balanceCents: number;
+  balanceCents: bigint;
   expiresOn: string;
   isDeferredInterest: boolean;
 }
@@ -70,31 +70,73 @@ export interface PromotionalBalanceWarning extends PromotionalBalance {
 }
 
 export interface RevolvingDebtSnapshot {
-  openingBalanceCents: number;
-  closingBalanceCents: number;
-  purchasesCents: number;
-  paymentsCents: number;
+  openingBalanceCents: bigint;
+  closingBalanceCents: bigint;
+  purchasesCents: bigint;
+  paymentsCents: bigint;
 }
 
 export interface MonthlyCashFlowSummary {
-  incomeCents: number;
-  spendingCents: number;
-  netCashFlowCents: number;
-  transferVolumeCents: number;
+  incomeCents: bigint;
+  spendingCents: bigint;
+  netCashFlowCents: bigint;
+  transferVolumeCents: bigint;
+}
+
+export type SafeToSpendLineItemType =
+  | "spendable_cash"
+  | "confirmed_income"
+  | "committed_bill"
+  | "minimum_debt_payment"
+  | "extra_debt_payment"
+  | "committed_savings"
+  | "goal_contribution"
+  | "cash_buffer"
+  | "pending_authorization"
+  | "emergency_withdrawal";
+
+export interface SafeToSpendLineItem {
+  type: SafeToSpendLineItemType;
+  label: string;
+  // Signed: positive contributes to safe-to-spend, negative reserves against it.
+  // Summing every lineItem's amountCents reproduces `amountCents` exactly, so
+  // every dollar in the result is traceable to a specific input (rules.md: "the
+  // user must be able to inspect every included item").
+  amountCents: bigint;
+  dueDate?: string;
+}
+
+export interface SafeToSpendInput {
+  horizonStart: string;
+  horizonEnd: string;
+  accounts: AccountBalance[];
+  confirmedIncomeCents: bigint;
+  committedBills: SafeToSpendObligation[];
+  committedMinimumDebtPayments: SafeToSpendObligation[];
+  committedExtraDebtPayments: SafeToSpendObligation[];
+  committedSavings: SafeToSpendObligation[];
+  committedGoalContributions: SafeToSpendObligation[];
+  requiredCashBufferCents: bigint;
+  pendingAuthorizationsCents: bigint;
+  // Only set when the user explicitly models an emergency withdrawal (rules.md #6).
+  // Emergency balances are otherwise excluded from safe-to-spend entirely.
+  emergencyWithdrawalCents?: bigint;
 }
 
 export interface SafeToSpendResult {
-  liquidCashCents: number;
-  emergencySavingsCents: number;
-  committedBillsCents: number;
-  pendingReimbursementsCents: number;
-  safeToSpendCents: number;
+  amountCents: bigint;
+  horizonStart: string;
+  horizonEnd: string;
+  spendableCashCents: bigint;
+  reservedCents: bigint;
+  lineItems: SafeToSpendLineItem[];
+  warnings: string[];
   assumptions: string[];
 }
 
 export interface SavingsRateResult {
-  savingsCents: number;
-  incomeCents: number;
+  savingsCents: bigint;
+  incomeCents: bigint;
   rateBasisPoints: number;
   projectionLabel: string;
 }

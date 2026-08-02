@@ -30,7 +30,7 @@ export interface NormalizedImportRow {
   rowNumber: number;
   occurredAt: string;
   description: string;
-  amountCents: number;
+  amountCents: bigint;
   transactionType:
     | "income"
     | "expense"

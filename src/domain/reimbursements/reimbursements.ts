@@ -1,17 +1,17 @@
 import type { ReimbursementRecord } from "@/types/finance";
 
 export interface ReimbursementStatusSummary {
-  pendingCents: number;
-  receivedCents: number;
-  availableCashImpactCents: number;
+  pendingCents: bigint;
+  receivedCents: bigint;
+  availableCashImpactCents: bigint;
   pendingCount: number;
 }
 
 export function getReimbursementStatus(
   reimbursements: ReimbursementRecord[],
 ): ReimbursementStatusSummary {
-  let pendingCents = 0;
-  let receivedCents = 0;
+  let pendingCents = 0n;
+  let receivedCents = 0n;
   let pendingCount = 0;
 
   for (const reimbursement of reimbursements) {

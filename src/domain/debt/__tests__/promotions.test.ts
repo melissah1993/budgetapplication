@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getPromotionalBalanceWarnings } from "@/lib/money/promotions";
+import { getPromotionalBalanceWarnings } from "@/domain/debt/promotions";
 
 describe("getPromotionalBalanceWarnings", () => {
   it("flags deferred-interest promotions nearing expiration", () => {
@@ -9,7 +9,7 @@ describe("getPromotionalBalanceWarnings", () => {
           id: "1",
           debtId: "d1",
           debtName: "Store Card",
-          balanceCents: 30_000,
+          balanceCents: 30_000n,
           expiresOn: "2026-08-10",
           isDeferredInterest: true,
         },

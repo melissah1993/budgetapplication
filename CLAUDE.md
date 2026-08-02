@@ -20,7 +20,7 @@ Users are paid biweekly (typically twice per month, occasionally three times).
 
 ## Financial rules (mandatory)
 
-- Money: integer cents only
+- Money: integer cents as `bigint` in domain code (per docs/architecture.md); serialize to string/number only at UI/API boundaries
 - APR: basis points
 - Transfers between own accounts ≠ income/spending
 - Credit-card purchases and payments are separate types
@@ -31,7 +31,7 @@ Users are paid biweekly (typically twice per month, occasionally three times).
 - Deferred-interest promos must be flagged before expiration
 - Recurring bills assignable to paychecks
 - Support three-paycheck months
-- Debt optimizer separate from UI (`src/lib/money/debt-optimizer.ts`)
+- Debt optimizer separate from UI (`src/domain/debt/debt-optimizer.ts`)
 - Calculations are pure functions with unit tests
 - Use projections and labeled assumptions — never certainty language
 - UTC storage, user timezone at boundaries
@@ -40,9 +40,10 @@ Users are paid biweekly (typically twice per month, occasionally three times).
 ## Architecture conventions
 
 - Next.js App Router under `src/app/`
-- Feature modules under `src/features/`
-- Pure domain logic under `src/lib/money/` and `src/lib/dates/`
-- Supabase clients under `src/lib/supabase/`
+- Feature modules (UI-facing types and orchestration) under `src/features/`
+- Pure, framework-independent domain/financial logic under `src/domain/`, organized by subdomain (`cash-flow/`, `paychecks/`, `debt/`, `reimbursements/`, `scenarios/`, and — as they're built — `budgets/`, `goals/`). Domain functions must not import from `src/app`, `src/features`, `src/server`, or `src/lib/supabase`, and must not read the wall clock — take dates/times as explicit inputs.
+- Generic, non-financial infrastructure helpers under `src/lib/`: `src/lib/dates/` (UTC/date primitives), `src/lib/supabase/` (DB clients), `src/lib/validation/` (Zod schemas), `src/lib/money/format.ts` (display formatting and account masking — presentation only, not calculations)
+- Components must not query Supabase directly; route through `src/server/repositories/` (persistence + DB-type-to-domain-type mapping) and `src/server/services/` (composes repositories with `src/domain/` pure functions)
 - SQL migrations in `supabase/migrations/` (source of truth)
 - Generated DB types in `src/types/database.ts`
 

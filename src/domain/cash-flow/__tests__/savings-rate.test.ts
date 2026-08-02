@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { calculateSavingsRate } from "@/lib/money/savings-rate";
+import { calculateSavingsRate } from "@/domain/cash-flow/savings-rate";
 
 describe("calculateSavingsRate", () => {
   it("returns basis points projection", () => {
     const result = calculateSavingsRate({
-      savingsCents: 20_000,
-      incomeCents: 200_000,
+      savingsCents: 20_000n,
+      incomeCents: 200_000n,
     });
 
     expect(result.rateBasisPoints).toBe(1000);

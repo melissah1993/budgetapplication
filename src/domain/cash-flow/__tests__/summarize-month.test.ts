@@ -3,7 +3,7 @@ import {
   calculateNetRevolvingDebtChange,
   reportCreditCardActivity,
   summarizeMonthlyCashFlow,
-} from "@/lib/money/cash-flow";
+} from "@/domain/cash-flow/summarize-month";
 
 describe("summarizeMonthlyCashFlow", () => {
   it("excludes transfers from income and spending", () => {
@@ -11,30 +11,30 @@ describe("summarizeMonthlyCashFlow", () => {
       {
         id: "1",
         transactionType: "income",
-        amountCents: 200_000,
+        amountCents: 200_000n,
         occurredAt: "2026-08-01T12:00:00.000Z",
         accountId: "a",
       },
       {
         id: "2",
         transactionType: "expense",
-        amountCents: 50_000,
+        amountCents: 50_000n,
         occurredAt: "2026-08-02T12:00:00.000Z",
         accountId: "a",
       },
       {
         id: "3",
         transactionType: "transfer_out",
-        amountCents: 10_000,
+        amountCents: 10_000n,
         occurredAt: "2026-08-03T12:00:00.000Z",
         accountId: "a",
       },
     ]);
 
-    expect(summary.incomeCents).toBe(200_000);
-    expect(summary.spendingCents).toBe(50_000);
-    expect(summary.transferVolumeCents).toBe(10_000);
-    expect(summary.netCashFlowCents).toBe(150_000);
+    expect(summary.incomeCents).toBe(200_000n);
+    expect(summary.spendingCents).toBe(50_000n);
+    expect(summary.transferVolumeCents).toBe(10_000n);
+    expect(summary.netCashFlowCents).toBe(150_000n);
   });
 });
 
@@ -44,35 +44,35 @@ describe("reportCreditCardActivity", () => {
       {
         id: "1",
         transactionType: "credit_card_purchase",
-        amountCents: 8_000,
+        amountCents: 8_000n,
         occurredAt: "2026-08-01T12:00:00.000Z",
         accountId: "cc",
       },
       {
         id: "2",
         transactionType: "credit_card_payment",
-        amountCents: 12_000,
+        amountCents: 12_000n,
         occurredAt: "2026-08-02T12:00:00.000Z",
         accountId: "cc",
       },
     ]);
 
-    expect(activity.purchasesCents).toBe(8_000);
-    expect(activity.paymentsCents).toBe(12_000);
-    expect(activity.netChangeCents).toBe(-4_000);
+    expect(activity.purchasesCents).toBe(8_000n);
+    expect(activity.paymentsCents).toBe(12_000n);
+    expect(activity.netChangeCents).toBe(-4_000n);
   });
 });
 
 describe("calculateNetRevolvingDebtChange", () => {
   it("detects declining balance without new charges", () => {
     const result = calculateNetRevolvingDebtChange({
-      openingBalanceCents: 50_000,
-      closingBalanceCents: 40_000,
-      purchasesCents: 0,
-      paymentsCents: 10_000,
+      openingBalanceCents: 50_000n,
+      closingBalanceCents: 40_000n,
+      purchasesCents: 0n,
+      paymentsCents: 10_000n,
     });
 
     expect(result.isDecliningWithoutNewCharges).toBe(true);
-    expect(result.reportedChangeCents).toBe(-10_000);
+    expect(result.reportedChangeCents).toBe(-10_000n);
   });
 });

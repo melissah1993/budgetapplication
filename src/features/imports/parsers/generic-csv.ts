@@ -36,7 +36,7 @@ export const genericCsvParser: CsvParser = {
 
 export function normalizeGenericRow(row: RawImportRow): NormalizedImportRow {
   const amount = Number.parseFloat(row.rawData.amount ?? "0");
-  const amountCents = Math.round(Math.abs(amount) * 100);
+  const amountCents = BigInt(Math.round(Math.abs(amount) * 100));
   const direction = (row.rawData.direction ?? "debit").toLowerCase();
   const transactionType: NormalizedImportRow["transactionType"] =
     direction === "credit" ? "income" : "expense";

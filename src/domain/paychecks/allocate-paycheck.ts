@@ -3,8 +3,8 @@ import { paycheckAllocationInputSchema } from "@/lib/validation/finance";
 
 export interface PaycheckAllocationValidation {
   isValid: boolean;
-  totalAllocatedCents: number;
-  remainingCents: number;
+  totalAllocatedCents: bigint;
+  remainingCents: bigint;
   errors: string[];
 }
 
@@ -15,7 +15,7 @@ export function validatePaycheckAllocations(
 
   const totalAllocatedCents = input.allocations.reduce(
     (sum, allocation) => sum + allocation.amountCents,
-    0,
+    0n,
   );
   const remainingCents = input.paycheckAmountCents - totalAllocatedCents;
   const errors: string[] = [];

@@ -1,29 +1,12 @@
 import type { PaycheckInMonth, PaycheckScheduleInput } from "@/types/finance";
-import { isoDateSchema } from "@/lib/validation/finance";
+import {
+  addDays,
+  formatUtcDate,
+  monthBounds,
+  parseUtcDate,
+} from "@/lib/dates/utc";
 
-const MS_PER_DAY = 1000 * 60 * 60 * 24;
 const BIWEEKLY_DAYS = 14;
-
-function parseUtcDate(isoDate: string): Date {
-  isoDateSchema.parse(isoDate);
-  return new Date(`${isoDate}T00:00:00.000Z`);
-}
-
-function formatUtcDate(date: Date): string {
-  return date.toISOString().slice(0, 10);
-}
-
-function addDays(date: Date, days: number): Date {
-  const next = new Date(date);
-  next.setUTCDate(next.getUTCDate() + days);
-  return next;
-}
-
-function monthBounds(year: number, month: number): { start: Date; end: Date } {
-  const start = new Date(Date.UTC(year, month - 1, 1));
-  const end = new Date(Date.UTC(year, month, 0));
-  return { start, end };
-}
 
 export function detectThreePaycheckMonth(
   input: PaycheckScheduleInput,
@@ -73,5 +56,7 @@ export function daysUntilNextPaycheck(
     next = addDays(next, BIWEEKLY_DAYS);
   }
 
-  return Math.round((next.getTime() - asOf.getTime()) / MS_PER_DAY);
+  return Math.round(
+    (next.getTime() - asOf.getTime()) / (1000 * 60 * 60 * 24),
+  );
 }

@@ -7,9 +7,9 @@ const TRANSFER_TYPES = new Set(["transfer_in", "transfer_out"]);
 export function summarizeMonthlyCashFlow(
   transactions: TransactionRecord[],
 ): MonthlyCashFlowSummary {
-  let incomeCents = 0;
-  let spendingCents = 0;
-  let transferVolumeCents = 0;
+  let incomeCents = 0n;
+  let spendingCents = 0n;
+  let transferVolumeCents = 0n;
 
   for (const transaction of transactions) {
     if (INCOME_TYPES.has(transaction.transactionType)) {
@@ -30,12 +30,12 @@ export function summarizeMonthlyCashFlow(
 }
 
 export function reportCreditCardActivity(transactions: TransactionRecord[]): {
-  purchasesCents: number;
-  paymentsCents: number;
-  netChangeCents: number;
+  purchasesCents: bigint;
+  paymentsCents: bigint;
+  netChangeCents: bigint;
 } {
-  let purchasesCents = 0;
-  let paymentsCents = 0;
+  let purchasesCents = 0n;
+  let paymentsCents = 0n;
 
   for (const transaction of transactions) {
     if (transaction.transactionType === "credit_card_purchase") {
@@ -54,20 +54,20 @@ export function reportCreditCardActivity(transactions: TransactionRecord[]): {
 }
 
 export function calculateNetRevolvingDebtChange(snapshot: {
-  openingBalanceCents: number;
-  closingBalanceCents: number;
-  purchasesCents: number;
-  paymentsCents: number;
+  openingBalanceCents: bigint;
+  closingBalanceCents: bigint;
+  purchasesCents: bigint;
+  paymentsCents: bigint;
 }): {
-  reportedChangeCents: number;
-  impliedChangeCents: number;
+  reportedChangeCents: bigint;
+  impliedChangeCents: bigint;
   isDecliningWithoutNewCharges: boolean;
 } {
   const reportedChangeCents =
     snapshot.closingBalanceCents - snapshot.openingBalanceCents;
   const impliedChangeCents = snapshot.purchasesCents - snapshot.paymentsCents;
   const isDecliningWithoutNewCharges =
-    snapshot.purchasesCents === 0 && snapshot.closingBalanceCents < snapshot.openingBalanceCents;
+    snapshot.purchasesCents === 0n && snapshot.closingBalanceCents < snapshot.openingBalanceCents;
 
   return {
     reportedChangeCents,

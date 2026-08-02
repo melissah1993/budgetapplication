@@ -20,7 +20,7 @@ describe("genericCsvParser", () => {
   it("normalizes rows with integer cents", () => {
     const rows = genericCsvParser.parse(SYNTHETIC_CSV);
     const normalized = normalizeGenericRow(rows[0]);
-    expect(normalized.amountCents).toBe(4215);
+    expect(normalized.amountCents).toBe(4215n);
   });
 });
 

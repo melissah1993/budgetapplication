@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-export const centsSchema = z.number().int().nonnegative();
-export const signedCentsSchema = z.number().int();
+export const centsSchema = z.bigint().nonnegative();
+export const signedCentsSchema = z.bigint();
 export const basisPointsSchema = z.number().int().nonnegative();
 export const isoDateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 export const isoDateTimeSchema = z.string().datetime({ offset: true });
@@ -13,23 +13,26 @@ export const accountBalanceSchema = z.object({
   accountType: z.enum(["checking", "savings", "credit_card", "cash", "other"]),
 });
 
+export const safeToSpendObligationSchema = z.object({
+  id: z.string().uuid(),
+  label: z.string().min(1),
+  amountCents: centsSchema,
+  dueDate: isoDateSchema.optional(),
+});
+
 export const safeToSpendInputSchema = z.object({
+  horizonStart: isoDateTimeSchema,
+  horizonEnd: isoDateTimeSchema,
   accounts: z.array(accountBalanceSchema),
-  committedBills: z.array(
-    z.object({
-      id: z.string().uuid(),
-      name: z.string(),
-      amountCents: centsSchema,
-      isCommitted: z.boolean(),
-    }),
-  ),
-  reimbursements: z.array(
-    z.object({
-      id: z.string().uuid(),
-      amountCents: centsSchema,
-      status: z.enum(["pending", "received", "cancelled"]),
-    }),
-  ),
+  confirmedIncomeCents: centsSchema,
+  committedBills: z.array(safeToSpendObligationSchema),
+  committedMinimumDebtPayments: z.array(safeToSpendObligationSchema),
+  committedExtraDebtPayments: z.array(safeToSpendObligationSchema),
+  committedSavings: z.array(safeToSpendObligationSchema),
+  committedGoalContributions: z.array(safeToSpendObligationSchema),
+  requiredCashBufferCents: centsSchema,
+  pendingAuthorizationsCents: centsSchema,
+  emergencyWithdrawalCents: centsSchema.optional(),
 });
 
 export const paycheckAllocationInputSchema = z.object({
