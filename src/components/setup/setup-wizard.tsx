@@ -1,10 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Text, Label } from "@primer/react";
 import { RocketIcon } from "@primer/octicons-react";
 import { SpaceBackdrop } from "@/components/shell/space-backdrop";
+import { saveSetupPlan, type SetupPlanInput } from "@/server/actions/setup";
 import { SetupStepper } from "./setup-stepper";
 import { WelcomeStep } from "./welcome-step";
 import { BucketsStep } from "./buckets-step";
@@ -31,8 +32,8 @@ export function SetupWizard() {
   const [state, setState] = useState<SetupState>(() => buildInitialState());
   const [step, setStep] = useState(0);
   const [launching, setLaunching] = useState(false);
+  const [launchError, setLaunchError] = useState<string | null>(null);
   const [hydrated, setHydrated] = useState(false);
-  const launchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Restore persisted progress on mount (survives refresh in the prototype).
   useEffect(() => {
@@ -63,12 +64,6 @@ export function SetupWizard() {
     }
   }, [state, step, hydrated]);
 
-  useEffect(() => {
-    return () => {
-      if (launchTimer.current) clearTimeout(launchTimer.current);
-    };
-  }, []);
-
   const goTo = useCallback((next: number) => {
     setState((prev) => ({
       ...prev,
@@ -98,13 +93,49 @@ export function SetupWizard() {
     router.push("/dashboard");
   }, [router]);
 
-  const launch = useCallback(() => {
+  const launch = useCallback(async () => {
+    setLaunchError(null);
     setLaunching(true);
-    launchTimer.current = setTimeout(() => {
+
+    const selected = state.buckets.filter((b) => b.selected);
+    const plan: SetupPlanInput = {
+      buckets: selected.map((b) => ({
+        name: b.name,
+        monthlyTarget: b.monthlyTarget,
+        type: b.type,
+        limitMode: b.limitMode,
+      })),
+      goals: state.goals.map((g) => ({
+        name: g.name,
+        type: g.type,
+        targetAmount: g.targetAmount,
+        currentAmount: g.currentAmount,
+        targetDate: g.targetDate,
+        priority: g.priority,
+      })),
+    };
+
+    try {
+      const result = await saveSetupPlan(plan);
+      if (!result.ok) {
+        setLaunchError(result.error);
+        setLaunching(false);
+        return;
+      }
+      try {
+        sessionStorage.removeItem(STORAGE_KEY);
+      } catch {
+        // no-op
+      }
       setLaunching(false);
       goTo(4);
-    }, 1600);
-  }, [goTo]);
+    } catch {
+      setLaunchError(
+        "Something went wrong saving your plan. Please try again.",
+      );
+      setLaunching(false);
+    }
+  }, [state.buckets, state.goals, goTo]);
 
   const selectedBuckets = state.buckets.filter((b) => b.selected);
   const monthlyTotal = selectedBuckets.reduce(
@@ -171,6 +202,7 @@ export function SetupWizard() {
             onBack={() => goTo(2)}
             onLaunch={launch}
             launching={launching}
+            error={launchError}
           />
         ) : null}
 

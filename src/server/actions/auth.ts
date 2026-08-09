@@ -29,7 +29,8 @@ export async function signup(formData: FormData) {
     redirect(`/login?error=${encodeURIComponent(error.message)}&mode=signup`);
   }
 
-  redirect("/dashboard");
+  // New commanders start with the first-run financial setup ("flight plan").
+  redirect("/setup");
 }
 
 export async function logout() {

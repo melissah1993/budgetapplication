@@ -1,7 +1,15 @@
 "use client";
 
 import { useMemo } from "react";
-import { Button, Heading, Text, Label, Link, ProgressBar } from "@primer/react";
+import {
+  Button,
+  Heading,
+  Text,
+  Label,
+  Link,
+  ProgressBar,
+  Flash,
+} from "@primer/react";
 import {
   MeterIcon,
   GoalIcon,
@@ -40,6 +48,7 @@ interface ReviewStepProps {
   onBack: () => void;
   onLaunch: () => void;
   launching: boolean;
+  error?: string | null;
 }
 
 export function ReviewStep({
@@ -50,6 +59,7 @@ export function ReviewStep({
   onBack,
   onLaunch,
   launching,
+  error,
 }: ReviewStepProps) {
   const selected = useMemo(
     () => buckets.filter((b) => b.selected),
@@ -253,6 +263,12 @@ export function ReviewStep({
           )}
         </section>
       </div>
+
+      {error ? (
+        <Flash variant="danger" style={{ marginTop: "1.25rem" }}>
+          {error}
+        </Flash>
+      ) : null}
 
       <div className={styles.summaryBar}>
         <div className={styles.summaryStats}>
