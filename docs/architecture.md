@@ -474,15 +474,18 @@ Do not self-host initially. Home infrastructure adds operational work without va
 
 `.github/workflows/db-migrate.yml` runs `supabase db push` against the linked
 Supabase project whenever a change under `supabase/migrations/` merges to
-`main`. It requires three GitHub Actions secrets, set outside source control:
+`main`. The job targets the `production` GitHub Environment and requires
+three secrets scoped to that environment, set outside source control:
 
 - `SUPABASE_ACCESS_TOKEN` — personal access token from `supabase login`
 - `SUPABASE_PROJECT_ID` — the target project's ref
 - `SUPABASE_DB_PASSWORD` — the target project's database password
 
-Because this applies schema changes directly to the real database on merge,
-migrations should be reviewed with the same care as any other schema change
-before merging to `main`.
+Environment secrets (rather than repository secrets) let required reviewers
+be configured on the `production` environment, gating schema pushes behind
+manual approval. Because this applies schema changes directly to the real
+database on merge, migrations should be reviewed with the same care as any
+other schema change before merging to `main`.
 
 ## AI-agent guidance
 
