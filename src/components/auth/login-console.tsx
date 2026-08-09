@@ -61,7 +61,7 @@ export function LoginConsole({ isSignup, error, redirect }: LoginConsoleProps) {
                 <Text
                   size="small"
                   weight="semibold"
-                  sx={{
+                  style={{
                     color: "var(--fgColor-muted)",
                     letterSpacing: "0.14em",
                     textTransform: "uppercase",
@@ -79,13 +79,13 @@ export function LoginConsole({ isSignup, error, redirect }: LoginConsoleProps) {
             <Text
               as="p"
               size="large"
-              sx={{ color: "var(--fgColor-default)", marginBottom: "0.5rem" }}
+              style={{ color: "var(--fgColor-default)", marginBottom: "0.5rem" }}
             >
               Rocket your money management to reach your mission.
             </Text>
             <Text
               as="p"
-              sx={{ color: "var(--fgColor-muted)", marginBottom: "1.75rem" }}
+              style={{ color: "var(--fgColor-muted)", marginBottom: "1.75rem" }}
             >
               Strap in, commander. Your budget is the fuel &mdash; let&apos;s
               reach orbit.
@@ -124,12 +124,12 @@ export function LoginConsole({ isSignup, error, redirect }: LoginConsoleProps) {
 
         {/* Login console */}
         <section className={`${styles.panel} ${styles.consolePanel}`}>
-          <Heading as="h2" variant="small" sx={{ marginBottom: "0.25rem" }}>
+          <Heading as="h2" variant="small" style={{ marginBottom: "0.25rem" }}>
             {isSignup ? "Register your crew" : "Pre-flight sign in"}
           </Heading>
           <Text
             as="p"
-            sx={{ color: "var(--fgColor-muted)", marginBottom: "1.5rem" }}
+            style={{ color: "var(--fgColor-muted)", marginBottom: "1.5rem" }}
           >
             {isSignup
               ? "Create your commander credentials to begin the mission."
@@ -137,7 +137,7 @@ export function LoginConsole({ isSignup, error, redirect }: LoginConsoleProps) {
           </Text>
 
           {error ? (
-            <Flash variant="danger" sx={{ marginBottom: "1rem" }}>
+            <Flash variant="danger" style={{ marginBottom: "1rem" }}>
               {error}
             </Flash>
           ) : null}
@@ -197,7 +197,7 @@ export function LoginConsole({ isSignup, error, redirect }: LoginConsoleProps) {
               textAlign: "center",
             }}
           >
-            <Text size="small" sx={{ color: "var(--fgColor-muted)" }}>
+            <Text size="small" style={{ color: "var(--fgColor-muted)" }}>
               {isSignup ? "Already have clearance? " : "New to the crew? "}
             </Text>
             <Text
@@ -205,7 +205,7 @@ export function LoginConsole({ isSignup, error, redirect }: LoginConsoleProps) {
               size="small"
               weight="semibold"
               href={isSignup ? "/login" : "/login?mode=signup"}
-              sx={{ color: "var(--fgColor-accent)", textDecoration: "none" }}
+              style={{ color: "var(--fgColor-accent)", textDecoration: "none" }}
             >
               {isSignup ? "Sign in" : "Request clearance"}
             </Text>
