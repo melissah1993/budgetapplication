@@ -44,7 +44,11 @@ export default async function ProtectedLayout({
         </div>
         <nav className="mx-auto flex max-w-5xl gap-4 overflow-x-auto px-4 pb-3 text-sm">
           {navItems.map((item) => (
-            <Link key={item.href} href={item.href} className="whitespace-nowrap">
+            <Link
+              key={item.href}
+              href={item.href}
+              className="whitespace-nowrap"
+            >
               {item.label}
             </Link>
           ))}

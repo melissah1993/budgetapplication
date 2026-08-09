@@ -170,31 +170,35 @@ Components and domain logic must not query Supabase directly.
 
 ## Core entities
 
-- profiles
+See [data-model.md](data-model.md) for the authoritative catalog. Sprint 1 entities:
+
+- profiles (includes `required_cash_buffer_cents`)
 - financial_accounts
 - account_balance_snapshots
-- transactions
-- transaction_categories
+- budget_buckets
+- budget_periods
+- budget_bucket_targets
+- merchants
 - merchant_aliases
-- category_rules
+- categorization_rules
+- transactions
 - recurring_bills
 - paycheck_schedules
 - paychecks
 - paycheck_allocations
 - debts
-- debt_rate_history
 - debt_promotions
 - debt_payments
-- monthly_budgets
-- budget_categories
-- savings_goals
+- goals
 - goal_contributions
 - reimbursements
 - imported_files
 - import_rows
-- scenarios
-- scenario_results
 - audit_events
+
+Deferred persistence (not Sprint 1): `debt_rate_history`, `scenarios`, `scenario_results`.
+
+Legacy tables (`transaction_categories`, `monthly_budgets`, `budget_categories`, `category_rules`) were migrated into the bucket/period/rule model and are not used by application code paths.
 
 ## Domain value objects
 
@@ -221,7 +225,7 @@ Avoid passing raw numbers when domain meaning matters.
 Recommended representation:
 
 ```ts
-type MoneyCents = bigint
+type MoneyCents = bigint;
 ```
 
 At API and UI boundaries, serialize safely as strings or validated integers within a safe range.
@@ -237,23 +241,29 @@ Initial modules:
 ```text
 domain/
   cash-flow/
-    calculate-safe-to-spend.ts
+    safe-to-spend.ts
     summarize-month.ts
   paychecks/
     allocate-paycheck.ts
-    detect-three-paycheck-month.ts
+    schedule.ts
   debt/
     rank-debts.ts
-    project-payoff.ts
-    evaluate-promotions.ts
+    debt-optimizer.ts
+    promotions.ts
   reimbursements/
-    calculate-outstanding.ts
+    reimbursements.ts
   budgets/
-    calculate-category-status.ts
+    calculate-budget-remaining.ts
+  categorization/
+    apply-rules.ts
+  reconciliation/
+    variances.ts
   scenarios/
     simulate-purchase.ts
     simulate-payment.ts
 ```
+
+Presentation formatting and account masking live in `src/lib/money/` (not domain calculations). Goal-Safe Spend engine is deferred; goals are persisted and surfaced in safe-to-spend commitments only.
 
 Each function should return result, explanation, warnings, assumptions, and traceable inputs where appropriate.
 
@@ -279,20 +289,23 @@ Output:
 
 ```ts
 type SafeToSpendResult = {
-  amountCents: bigint
-  horizonStart: string
-  horizonEnd: string
-  spendableCashCents: bigint
-  reservedCents: bigint
+  amountCents: bigint;
+  horizonStart: string;
+  horizonEnd: string;
+  spendableCashCents: bigint;
+  reservedCents: bigint;
   lineItems: Array<{
-    type: string
-    label: string
-    amountCents: bigint
-    dueDate?: string
-  }>
-  warnings: string[]
-  assumptions: string[]
-}
+    type: string;
+    label: string;
+    amountCents: bigint;
+    dueDate?: string;
+  }>;
+  warnings: string[];
+  assumptions: string[];
+  // Product-language aliases used by the UI (see sprint_1.md); duplicate amountCents/horizonEnd.
+  safeToSpendCents?: bigint;
+  nextPaycheckDate?: string;
+};
 ```
 
 ## Debt recommendation engine
@@ -301,7 +314,7 @@ The recommendation engine should support strategies through policy objects.
 
 ```ts
 interface DebtStrategy {
-  rank(input: DebtStrategyInput): DebtRecommendation[]
+  rank(input: DebtStrategyInput): DebtRecommendation[];
 }
 ```
 
@@ -456,6 +469,20 @@ Initial deployment:
 - environment variables managed outside source control
 
 Do not self-host initially. Home infrastructure adds operational work without validating product value.
+
+### Database migrations
+
+`.github/workflows/db-migrate.yml` runs `supabase db push` against the linked
+Supabase project whenever a change under `supabase/migrations/` merges to
+`main`. It requires three GitHub Actions secrets, set outside source control:
+
+- `SUPABASE_ACCESS_TOKEN` — personal access token from `supabase login`
+- `SUPABASE_PROJECT_ID` — the target project's ref
+- `SUPABASE_DB_PASSWORD` — the target project's database password
+
+Because this applies schema changes directly to the real database on merge,
+migrations should be reviewed with the same care as any other schema change
+before merging to `main`.
 
 ## AI-agent guidance
 

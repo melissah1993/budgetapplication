@@ -62,7 +62,7 @@ async function seedDemoData() {
     {
       user_id: userId,
       account_id: checking.data.id,
-      transaction_type: "expense",
+      transaction_type: "purchase",
       amount_cents: 45_00,
       occurred_at: "2026-08-02T12:00:00.000Z",
       description: "Synthetic groceries",

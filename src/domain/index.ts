@@ -23,5 +23,14 @@ export {
   createUserDefinedStrategy,
 } from "./debt/rank-debts";
 export { getReimbursementStatus } from "./reimbursements/reimbursements";
+export { calculateBudgetRemaining } from "./budgets/calculate-budget-remaining";
+export {
+  applyCategorizationRules,
+  suggestTransactionTypeFromDirection,
+} from "./categorization/apply-rules";
+export {
+  buildReconciliationVariance,
+  summarizeUnexplained,
+} from "./reconciliation/variances";
 export { simulatePurchase } from "./scenarios/simulate-purchase";
 export { simulatePayment } from "./scenarios/simulate-payment";

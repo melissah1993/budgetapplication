@@ -1,0 +1,24 @@
+import type { MoneyCents } from "@/types/finance";
+import type { AppSupabaseClient } from "@/server/supabase-client";
+
+export interface ProfilesRepository {
+  getRequiredCashBufferCents(userId: string): Promise<MoneyCents>;
+}
+
+export class SupabaseProfilesRepository implements ProfilesRepository {
+  constructor(private readonly client: AppSupabaseClient) {}
+
+  async getRequiredCashBufferCents(userId: string): Promise<MoneyCents> {
+    const { data, error } = await this.client
+      .from("profiles")
+      .select("required_cash_buffer_cents")
+      .eq("id", userId)
+      .maybeSingle();
+
+    if (error) {
+      throw new Error("Failed to load profile cash buffer.");
+    }
+
+    return BigInt(data?.required_cash_buffer_cents ?? 0);
+  }
+}

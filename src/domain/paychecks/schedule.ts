@@ -8,9 +8,7 @@ import {
 
 const BIWEEKLY_DAYS = 14;
 
-export function detectThreePaycheckMonth(
-  input: PaycheckScheduleInput,
-): {
+export function detectThreePaycheckMonth(input: PaycheckScheduleInput): {
   paychecks: PaycheckInMonth[];
   isThreePaycheckMonth: boolean;
 } {
@@ -56,7 +54,5 @@ export function daysUntilNextPaycheck(
     next = addDays(next, BIWEEKLY_DAYS);
   }
 
-  return Math.round(
-    (next.getTime() - asOf.getTime()) / (1000 * 60 * 60 * 24),
-  );
+  return Math.round((next.getTime() - asOf.getTime()) / (1000 * 60 * 60 * 24));
 }

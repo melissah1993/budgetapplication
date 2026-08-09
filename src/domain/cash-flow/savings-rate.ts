@@ -9,7 +9,8 @@ export function calculateSavingsRate(input: {
       savingsCents: input.savingsCents,
       incomeCents: input.incomeCents,
       rateBasisPoints: 0,
-      projectionLabel: "Insufficient income data for a savings-rate projection.",
+      projectionLabel:
+        "Insufficient income data for a savings-rate projection.",
     };
   }
 

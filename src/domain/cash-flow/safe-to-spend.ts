@@ -132,6 +132,8 @@ export function calculateSafeToSpend(
 
   return {
     amountCents,
+    safeToSpendCents: amountCents,
+    nextPaycheckDate: input.horizonEnd.slice(0, 10),
     horizonStart: input.horizonStart,
     horizonEnd: input.horizonEnd,
     spendableCashCents,
