@@ -39,8 +39,14 @@ export function LoginConsole({ isSignup, error, redirect }: LoginConsoleProps) {
   return (
     <main className={styles.scene}>
       <Starfield />
-      <span className={`${styles.orbit} ${styles.orbitOne}`} aria-hidden="true" />
-      <span className={`${styles.orbit} ${styles.orbitTwo}`} aria-hidden="true" />
+      <span
+        className={`${styles.orbit} ${styles.orbitOne}`}
+        aria-hidden="true"
+      />
+      <span
+        className={`${styles.orbit} ${styles.orbitTwo}`}
+        aria-hidden="true"
+      />
 
       <div className={styles.console}>
         {/* Mission briefing */}
@@ -79,7 +85,10 @@ export function LoginConsole({ isSignup, error, redirect }: LoginConsoleProps) {
             <Text
               as="p"
               size="large"
-              style={{ color: "var(--fgColor-default)", marginBottom: "0.5rem" }}
+              style={{
+                color: "var(--fgColor-default)",
+                marginBottom: "0.5rem",
+              }}
             >
               Rocket your money management to reach your mission.
             </Text>

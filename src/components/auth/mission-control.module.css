@@ -49,11 +49,7 @@
   width: 140px;
   height: 2px;
   border-radius: 999px;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    var(--fgColor-default)
-  );
+  background: linear-gradient(90deg, transparent, var(--fgColor-default));
   opacity: 0;
   filter: drop-shadow(0 0 6px var(--fgColor-default));
   animation: shoot 9s ease-in infinite;
@@ -63,7 +59,8 @@
 .orbit {
   position: absolute;
   z-index: -1;
-  border: 1px solid color-mix(in srgb, var(--borderColor-default) 70%, transparent);
+  border: 1px solid
+    color-mix(in srgb, var(--borderColor-default) 70%, transparent);
   border-radius: 50%;
   left: -160px;
   top: -160px;
@@ -136,7 +133,8 @@
   border-radius: 50%;
   color: var(--fgColor-onEmphasis);
   background: var(--bgColor-accent-emphasis);
-  box-shadow: 0 0 0 6px color-mix(in srgb, var(--bgColor-accent-emphasis) 22%, transparent);
+  box-shadow: 0 0 0 6px
+    color-mix(in srgb, var(--bgColor-accent-emphasis) 22%, transparent);
   animation: float 5s ease-in-out infinite;
 }
 
@@ -145,10 +143,7 @@
   height: 22px;
   margin-top: 4px;
   border-radius: 999px;
-  background: linear-gradient(
-    var(--bgColor-attention-emphasis),
-    transparent
-  );
+  background: linear-gradient(var(--bgColor-attention-emphasis), transparent);
   animation: flicker 0.35s ease-in-out infinite alternate;
 }
 
