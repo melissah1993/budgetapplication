@@ -1,0 +1,113 @@
+/* Authenticated app chrome. Tokens only; this file owns layout + the
+   glassy header treatment and the rocket badge motion. */
+
+.shell {
+  position: relative;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  border-bottom: 1px solid var(--borderColor-muted);
+  background: color-mix(in srgb, var(--bgColor-inset) 82%, transparent);
+  backdrop-filter: blur(10px);
+}
+
+.headerRow {
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.875rem 1.5rem;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.rocket {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  color: var(--fgColor-onEmphasis);
+  background: var(--bgColor-accent-emphasis);
+  box-shadow: 0 0 0 5px
+    color-mix(in srgb, var(--bgColor-accent-emphasis) 20%, transparent);
+  animation: float 5s ease-in-out infinite;
+}
+
+.brandText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.crew {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.email {
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.navBar {
+  border-bottom: 1px solid var(--borderColor-muted);
+  background: color-mix(in srgb, var(--bgColor-inset) 55%, transparent);
+  backdrop-filter: blur(10px);
+}
+
+.navRow {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0 1rem;
+  overflow-x: auto;
+}
+
+.main {
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 2rem 1.5rem 4rem;
+  flex: 1;
+}
+
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-2deg);
+  }
+  50% {
+    transform: translateY(-4px) rotate(2deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rocket {
+    animation: none;
+  }
+}
+
+@media (max-width: 543px) {
+  .email {
+    display: none;
+  }
+}
