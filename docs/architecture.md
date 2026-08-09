@@ -481,11 +481,14 @@ three secrets scoped to that environment, set outside source control:
 - `SUPABASE_PROJECT_ID` — the target project's ref
 - `SUPABASE_DB_PASSWORD` — the target project's database password
 
-Environment secrets (rather than repository secrets) let required reviewers
-be configured on the `production` environment, gating schema pushes behind
-manual approval. Because this applies schema changes directly to the real
-database on merge, migrations should be reviewed with the same care as any
-other schema change before merging to `main`.
+Required-reviewer environment protection rules need a paid GitHub plan for
+private repos, so this currently runs unattended on merge without a manual
+approval gate. That's an accepted tradeoff pre-launch (no real user data
+at risk yet); revisit adding a review gate — either an upgraded plan's
+required reviewers, or switching to `workflow_dispatch` — before this
+points at a database with real users. Because this applies schema changes
+directly to the real database on merge, migrations should be reviewed with
+the same care as any other schema change before merging to `main`.
 
 ## AI-agent guidance
 
