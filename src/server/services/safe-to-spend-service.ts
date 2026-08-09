@@ -1,51 +1,109 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/types/database";
 import type { SafeToSpendResult } from "@/types/finance";
 import { calculateSafeToSpend } from "@/domain/cash-flow/safe-to-spend";
 import {
   SupabaseAccountsRepository,
   type AccountsRepository,
 } from "@/server/repositories/accounts-repository";
+import {
+  SupabaseBillsRepository,
+  type BillsRepository,
+} from "@/server/repositories/bills-repository";
+import {
+  SupabaseDebtsRepository,
+  type DebtsRepository,
+} from "@/server/repositories/debts-repository";
+import {
+  SupabasePaychecksRepository,
+  type PaychecksRepository,
+} from "@/server/repositories/paychecks-repository";
+import {
+  SupabaseProfilesRepository,
+  type ProfilesRepository,
+} from "@/server/repositories/profiles-repository";
+import {
+  SupabaseGoalsRepository,
+  type GoalsRepository,
+} from "@/server/repositories/goals-repository";
+import type { AppSupabaseClient } from "@/server/supabase-client";
 
 export interface SafeToSpendHorizon {
   horizonStart: string;
+  /** ISO date YYYY-MM-DD for next paycheck / horizon end date portion */
   horizonEnd: string;
 }
 
 /**
  * Composes repository reads with the pure safe-to-spend domain calculation.
- * Only account balances are wired to real data so far — committed bills,
- * debt payments, savings, goal contributions, buffer, and pending
- * authorizations still need their own repositories and are passed as
- * zero/empty until then, so this service is honest about what it actually
- * knows rather than fabricating obligations it can't yet read.
  */
 export class SafeToSpendService {
-  constructor(private readonly accounts: AccountsRepository) {}
+  constructor(
+    private readonly accounts: AccountsRepository,
+    private readonly profiles: ProfilesRepository,
+    private readonly bills: BillsRepository,
+    private readonly debts: DebtsRepository,
+    private readonly paychecks: PaychecksRepository,
+    private readonly goals: GoalsRepository,
+  ) {}
 
-  static withSupabaseClient(
-    client: SupabaseClient<Database>,
-  ): SafeToSpendService {
-    return new SafeToSpendService(new SupabaseAccountsRepository(client));
+  static withSupabaseClient(client: AppSupabaseClient): SafeToSpendService {
+    return new SafeToSpendService(
+      new SupabaseAccountsRepository(client),
+      new SupabaseProfilesRepository(client),
+      new SupabaseBillsRepository(client),
+      new SupabaseDebtsRepository(client),
+      new SupabasePaychecksRepository(client),
+      new SupabaseGoalsRepository(client),
+    );
   }
 
   async calculate(
     userId: string,
     horizon: SafeToSpendHorizon,
   ): Promise<SafeToSpendResult> {
-    const accounts = await this.accounts.listSpendableBalances(userId);
+    const asOfDate = horizon.horizonStart.slice(0, 10);
+    const horizonEndDate = horizon.horizonEnd.slice(0, 10);
+
+    const nextPaycheck = await this.paychecks.getNextPaycheck(userId, asOfDate);
+    const effectiveHorizonEnd = nextPaycheck?.expectedOn ?? horizonEndDate;
+
+    const [
+      accounts,
+      requiredCashBufferCents,
+      committedBills,
+      committedMinimumDebtPayments,
+      allocationBundle,
+      goalContributions,
+    ] = await Promise.all([
+      this.accounts.listSpendableBalances(userId),
+      this.profiles.getRequiredCashBufferCents(userId),
+      this.bills.listCommittedDueBefore(userId, effectiveHorizonEnd),
+      this.debts.listMinimumPaymentsDue(userId),
+      this.paychecks.listCommittedAllocationsInHorizon(
+        userId,
+        effectiveHorizonEnd,
+      ),
+      this.goals.listCommittedContributions(userId),
+    ]);
+
+    const committedGoalContributions = [
+      ...allocationBundle.goals,
+      ...goalContributions.filter(
+        (item) =>
+          !allocationBundle.goals.some((allocation) => allocation.id === item.id),
+      ),
+    ];
 
     return calculateSafeToSpend({
       horizonStart: horizon.horizonStart,
-      horizonEnd: horizon.horizonEnd,
+      horizonEnd: `${effectiveHorizonEnd}T23:59:59.000Z`,
       accounts,
-      confirmedIncomeCents: 0n,
-      committedBills: [],
-      committedMinimumDebtPayments: [],
-      committedExtraDebtPayments: [],
-      committedSavings: [],
-      committedGoalContributions: [],
-      requiredCashBufferCents: 0n,
+      confirmedIncomeCents: allocationBundle.confirmedIncomeCents,
+      committedBills,
+      committedMinimumDebtPayments,
+      committedExtraDebtPayments: allocationBundle.extraDebt,
+      committedSavings: allocationBundle.savings,
+      committedGoalContributions,
+      requiredCashBufferCents,
       pendingAuthorizationsCents: 0n,
     });
   }

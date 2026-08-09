@@ -10,7 +10,18 @@ export const accountBalanceSchema = z.object({
   accountId: z.string().uuid(),
   balanceCents: centsSchema,
   isEmergencySavings: z.boolean(),
-  accountType: z.enum(["checking", "savings", "credit_card", "cash", "other"]),
+  accountType: z.enum([
+    "checking",
+    "savings",
+    "hysa",
+    "credit_card",
+    "loan",
+    "mortgage",
+    "investment",
+    "retirement",
+    "cash",
+    "other",
+  ]),
 });
 
 export const safeToSpendObligationSchema = z.object({

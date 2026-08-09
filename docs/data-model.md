@@ -1,50 +1,167 @@
 # Data Model
 
-All tables use UUID primary keys and user ownership via `user_id` (except `profiles`, keyed by `id = auth.users.id`).
+Authoritative entity catalog for Mission Control (Sprint 1).  
+SQL migrations under `supabase/migrations/` are the source of truth for Postgres; this document describes the intended model for application code.
+
+## Principles
+
+1. UUID primary keys.
+2. Every user-owned row has `user_id` (except `profiles`, keyed by `id = auth.users.id`).
+3. Monetary fields use `bigint` cents.
+4. APR uses integer basis points.
+5. Timestamps stored as UTC (`timestamptz`); user timezone from `profiles.timezone` at boundaries.
+6. Transactions are append-oriented; corrections are auditable.
+7. Imports preserve raw source data separately from committed ledger rows.
+8. Postgres is the only writable source of truth.
+9. Calculated projections are derived, never stored as authoritative money.
 
 ## Core entities
 
 | Table | Purpose |
 |---|---|
-| `profiles` | User settings (timezone) |
-| `financial_accounts` | Checking, savings, credit cards |
-| `transactions` | Ledger entries with typed semantics |
-| `transaction_categories` | User categories |
-| `category_rules` | Auto-categorization patterns |
-| `recurring_bills` | Committed obligations |
-| `paycheck_schedules` | Biweekly anchor |
-| `paychecks` | Expected/received paycheck instances |
-| `paycheck_allocations` | Bill funding per paycheck |
-| `debts` | Non-mortgage revolving/installment debts |
-| `debt_promotions` | Promotional balances with expiration |
-| `debt_payments` | Minimum vs extra payment tracking |
-| `monthly_budgets` | Monthly budget header |
-| `budget_categories` | Per-category allocations |
-| `savings_goals` | Target savings buckets |
-| `goal_contributions` | Contributions toward goals |
-| `reimbursements` | Pending/received reimbursements |
+| `profiles` | User settings: timezone, `required_cash_buffer_cents` |
+| `financial_accounts` | Asset/liability accounts; `current_balance_cents` is a **cache** |
+| `account_balance_snapshots` | Point-in-time balances for reconciliation / as-of reads |
+| `budget_buckets` | Purpose buckets (essential / discretionary / debt / savings / goal) |
+| `budget_periods` | Monthly or paycheck budget headers |
+| `budget_bucket_targets` | Planned amount, cap, rollover per bucket per period |
+| `merchants` | Normalized merchant identity per user |
+| `merchant_aliases` | Raw description patterns → merchant |
+| `categorization_rules` | Deterministic type / merchant / bucket suggestions |
+| `transactions` | Typed ledger entries (committed) |
+| `recurring_bills` | Recurring obligations with estimates and paycheck strategy |
+| `paycheck_schedules` | Cadence + anchor for expected pay |
+| `paychecks` | Expected vs actual paycheck instances |
+| `paycheck_allocations` | Funding lines to bill / bucket / goal / debt |
+| `debts` | Revolving and installment balances |
+| `debt_promotions` | Promo balances with expiration |
+| `debt_payments` | Minimum vs extra payment records |
+| `goals` | Savings / payoff / sinking targets (evolved from `savings_goals`) |
+| `goal_contributions` | Explicit funding toward goals |
+| `reimbursements` | Expected vs received (partial supported) |
 | `imported_files` | CSV upload metadata |
-| `import_rows` | Raw/normalized import rows |
+| `import_rows` | Staged raw/normalized rows before commit |
+| `audit_events` | Import commits, corrections, deletes (opaque IDs) |
 
-## Key relationships
+### Legacy (migrated, not used by app paths)
 
-- `financial_accounts` → `transactions`
-- `transactions.transfer_pair_id` links internal transfers
-- `debts.account_id` optionally links to credit card account
-- `paycheck_allocations.recurring_bill_id` assigns bills to paychecks
-- `import_rows.transaction_id` links committed imports
+- `transaction_categories` → migrated into `budget_buckets`
+- `monthly_budgets` / `budget_categories` → `budget_periods` / `budget_bucket_targets`
+- `category_rules` → copied into `categorization_rules`
 
-## Constraints
+## Enums (Sprint 1)
 
-- Money columns: non-negative where applicable, stored as cents
-- APR: `apr_basis_points >= 0`
-- Import dedup: unique `(user_id, dedup_hash)` for non-rejected rows
+| Enum | Values |
+|---|---|
+| `account_type` | checking, savings, hysa, credit_card, loan, mortgage, investment, retirement, cash, other |
+| `transaction_type` | purchase, income, transfer_in, transfer_out, credit_card_payment, debt_payment, refund, fee, interest, reimbursement, cash_withdrawal, other |
+| `transaction_status` | pending, settled, void, pending_categorization |
+| `bucket_type` | essential, discretionary, debt, savings, goal |
+| `budget_period_type` | monthly, paycheck |
+| `cap_type` | none, soft, hard |
+| `rollover_policy` | expire, roll, to_debt, to_savings |
+| `paycheck_cadence` | biweekly, semimonthly, monthly, irregular, manual |
+| `paycheck_status` | expected, received, skipped |
+| `allocation_type` | bill, minimum_debt, extra_debt, savings, goal, spending, buffer |
+| `allocation_status` | planned, reserved, transferred, paid, reconciled |
+| `goal_type` | emergency_fund, debt_payoff, promo_payoff, sinking_fund, future_purchase, retirement, investment, travel, home_maintenance, custom |
+| `goal_status` | active, paused, completed, cancelled |
+| `categorization_match_type` | contains, regex, exact |
+| `debt_payment_type` | minimum, extra |
+| `reimbursement_status` | pending, received, cancelled |
+| `import_file_status` | uploaded, processing, preview, committed, failed |
+| `import_row_status` | pending, duplicate, committed, rejected, skipped |
+
+## Relationships
+
+```mermaid
+erDiagram
+  profiles ||--o{ financial_accounts : owns
+  profiles ||--o{ budget_buckets : owns
+  profiles ||--o{ goals : owns
+  profiles ||--o{ paycheck_schedules : owns
+  profiles ||--o{ merchants : owns
+
+  financial_accounts ||--o{ account_balance_snapshots : snapshots
+  financial_accounts ||--o{ transactions : posts
+
+  budget_buckets ||--o{ budget_bucket_targets : planned_in
+  budget_periods ||--o{ budget_bucket_targets : contains
+  budget_buckets ||--o{ transactions : categorizes
+  budget_buckets }o--o| goals : may_fund
+
+  merchants ||--o{ merchant_aliases : aliases
+  merchants ||--o{ transactions : normalizes
+  categorization_rules }o--|| budget_buckets : suggests
+  categorization_rules }o--o| merchants : creates
+
+  paycheck_schedules ||--o{ paychecks : generates
+  paychecks ||--o{ paycheck_allocations : allocates
+  recurring_bills ||--o{ paycheck_allocations : funded_by
+  paycheck_allocations }o--o| budget_buckets : may_target
+  paycheck_allocations }o--o| goals : may_target
+  paycheck_allocations }o--o| debts : may_target
+
+  goals ||--o{ goal_contributions : receives
+  debts ||--o{ debt_promotions : has
+  debts ||--o{ debt_payments : receives
+  transactions ||--o| debt_payments : may_link
+  reimbursements }o--|| transactions : original_expense
+
+  imported_files ||--o{ import_rows : contains
+  import_rows ||--o| transactions : commits_to
+```
+
+## Combine vs separate
+
+| Decision | Rationale |
+|---|---|
+| Buckets ≠ merchants ≠ goals | Purpose vs counterparty vs outcome |
+| `import_rows` ≠ `transactions` | Staging vs committed ledger |
+| `debt_payments` linked to, not replacing, transactions | Min vs extra semantics |
+| Reimbursements ≠ income | Not earned; partial receive supported |
+| Monthly + paycheck budgets in `budget_periods` | One budget system, two period types |
+| `current_balance_cents` + snapshots | Cache for UX; history for reconciliation |
+
+## Product defaults (Sprint 1)
+
+- Discretionary rollover policy default: **expire**
+- Required cash buffer: **profile-level** (`profiles.required_cash_buffer_cents`)
+- Goal progress: **explicit contributions only** (bucket spend does not reduce goal funding)
+- Cash withdrawals: type `cash_withdrawal`, status `pending_categorization` until categorized
+- Budget periods: **auto monthly** primary; optional paycheck-scoped targets
+
+## Constraints and indexes
+
+- Money columns non-negative where applicable
+- `apr_basis_points >= 0`
+- Import dedup: unique `(user_id, dedup_hash)` on `import_rows` where not rejected
 - Promotion expiration indexed by `(debt_id, expires_on)`
+- `paycheck_allocations`: at most one of `recurring_bill_id`, `bucket_id`, `goal_id`, `debt_id`
+- Transactions indexed by `(user_id, occurred_at)`, `(account_id, occurred_at)`, `(user_id, status)`
 
 ## RLS
 
-Every table has SELECT/INSERT/UPDATE/DELETE policies scoped to `auth.uid()`.
+Every user-owned table has SELECT/INSERT/UPDATE/DELETE policies scoped to `auth.uid()` (`profiles` uses `id = auth.uid()`).  
+Server services must also derive `userId` from the session and never trust client-supplied ownership fields.
 
-## Known simplification
+## Safe-to-spend vs budget-remaining
 
-`financial_accounts.current_balance_cents` is stored for scaffold convenience. Long-term, balances should be derived from transactions.
+These are **separate** derived calculations (not stored tables):
+
+- **Safe to spend** — cash after obligations through next paycheck (may be negative)
+- **Budget remaining** — planned vs actual inside discretionary/lifestyle buckets for a period
+
+Goal-Safe Spend is a future concept; schema supports `funded_goal_id` on buckets and contribution linkage without implementing that engine yet.
+
+## Deferred (not in Sprint 1 schema)
+
+- `debt_rate_history`
+- `scenarios` / `scenario_results` persistence
+- Multi-currency columns
+- Full Goal-Safe Spend optimizer
+- AI categorization
+
+## Signup seeding
+
+`handle_new_user` creates a `profiles` row and default **budget buckets** (system names for convenience only). Domain logic must not hard-code bucket names.

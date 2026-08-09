@@ -1,3 +1,5 @@
+import type { TransactionType } from "@/types/finance";
+
 export type ImportFileStatus =
   | "uploaded"
   | "processing"
@@ -31,15 +33,10 @@ export interface NormalizedImportRow {
   occurredAt: string;
   description: string;
   amountCents: bigint;
-  transactionType:
-    | "income"
-    | "expense"
-    | "transfer_out"
-    | "transfer_in"
-    | "credit_card_purchase"
-    | "credit_card_payment"
-    | "reimbursement";
+  transactionType: TransactionType;
   dedupHash: string;
+  bucketId?: string;
+  merchantId?: string;
 }
 
 export interface DuplicateCandidate {
@@ -76,3 +73,5 @@ export interface ImportRepository {
   ): Promise<DuplicateCandidate[]>;
   commitPreview(fileId: string, rowNumbers: number[]): Promise<void>;
 }
+
+export type { CategorizationRule } from "@/types/finance";

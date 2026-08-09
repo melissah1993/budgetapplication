@@ -1,6 +1,5 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/types/database";
 import type { AccountBalance } from "@/types/finance";
+import type { AppSupabaseClient } from "@/server/supabase-client";
 
 /**
  * Persistence boundary for financial accounts. Domain logic and components
@@ -12,7 +11,7 @@ export interface AccountsRepository {
 }
 
 export class SupabaseAccountsRepository implements AccountsRepository {
-  constructor(private readonly client: SupabaseClient<Database>) {}
+  constructor(private readonly client: AppSupabaseClient) {}
 
   async listSpendableBalances(userId: string): Promise<AccountBalance[]> {
     const { data, error } = await this.client

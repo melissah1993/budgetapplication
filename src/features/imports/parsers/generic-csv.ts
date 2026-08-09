@@ -39,7 +39,7 @@ export function normalizeGenericRow(row: RawImportRow): NormalizedImportRow {
   const amountCents = BigInt(Math.round(Math.abs(amount) * 100));
   const direction = (row.rawData.direction ?? "debit").toLowerCase();
   const transactionType: NormalizedImportRow["transactionType"] =
-    direction === "credit" ? "income" : "expense";
+    direction === "credit" ? "income" : "purchase";
 
   const dedupHash = createHash("sha256")
     .update(

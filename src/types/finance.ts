@@ -1,65 +1,102 @@
+export type MoneyCents = bigint;
+
 export type TransactionType =
+  | "purchase"
   | "income"
-  | "expense"
-  | "transfer_out"
   | "transfer_in"
-  | "credit_card_purchase"
+  | "transfer_out"
   | "credit_card_payment"
-  | "reimbursement";
+  | "debt_payment"
+  | "refund"
+  | "fee"
+  | "interest"
+  | "reimbursement"
+  | "cash_withdrawal"
+  | "other";
+
+export type AccountType =
+  | "checking"
+  | "savings"
+  | "hysa"
+  | "credit_card"
+  | "loan"
+  | "mortgage"
+  | "investment"
+  | "retirement"
+  | "cash"
+  | "other";
+
+export type BucketType =
+  | "essential"
+  | "discretionary"
+  | "debt"
+  | "savings"
+  | "goal";
+
+export type TransactionStatus =
+  | "pending"
+  | "settled"
+  | "void"
+  | "pending_categorization";
 
 export interface AccountBalance {
   accountId: string;
-  balanceCents: bigint;
+  balanceCents: MoneyCents;
   isEmergencySavings: boolean;
-  accountType: "checking" | "savings" | "credit_card" | "cash" | "other";
+  accountType: AccountType;
 }
 
 export interface SafeToSpendObligation {
   id: string;
   label: string;
-  amountCents: bigint;
+  amountCents: MoneyCents;
   dueDate?: string;
 }
 
 export interface ReimbursementRecord {
   id: string;
-  amountCents: bigint;
+  amountCents: MoneyCents;
   status: "pending" | "received" | "cancelled";
+  expectedCents?: MoneyCents;
+  receivedCents?: MoneyCents;
 }
 
 export interface TransactionRecord {
   id: string;
   transactionType: TransactionType;
-  amountCents: bigint;
+  amountCents: MoneyCents;
   occurredAt: string;
   accountId: string;
+  bucketId?: string | null;
+  status?: TransactionStatus;
+  isExcludedFromSpending?: boolean;
 }
 
 export interface PaycheckAllocationInput {
   paycheckId: string;
-  paycheckAmountCents: bigint;
+  paycheckAmountCents: MoneyCents;
   allocations: Array<{
     label: string;
-    amountCents: bigint;
+    amountCents: MoneyCents;
     recurringBillId?: string;
   }>;
 }
 
 export interface DebtPaymentInput {
-  totalPaymentCents: bigint;
-  minimumPaymentCents: bigint;
+  totalPaymentCents: MoneyCents;
+  minimumPaymentCents: MoneyCents;
 }
 
 export interface DebtPaymentSplit {
-  minimumCents: bigint;
-  extraCents: bigint;
+  minimumCents: MoneyCents;
+  extraCents: MoneyCents;
 }
 
 export interface PromotionalBalance {
   id: string;
   debtId: string;
   debtName: string;
-  balanceCents: bigint;
+  balanceCents: MoneyCents;
   expiresOn: string;
   isDeferredInterest: boolean;
 }
@@ -70,17 +107,17 @@ export interface PromotionalBalanceWarning extends PromotionalBalance {
 }
 
 export interface RevolvingDebtSnapshot {
-  openingBalanceCents: bigint;
-  closingBalanceCents: bigint;
-  purchasesCents: bigint;
-  paymentsCents: bigint;
+  openingBalanceCents: MoneyCents;
+  closingBalanceCents: MoneyCents;
+  purchasesCents: MoneyCents;
+  paymentsCents: MoneyCents;
 }
 
 export interface MonthlyCashFlowSummary {
-  incomeCents: bigint;
-  spendingCents: bigint;
-  netCashFlowCents: bigint;
-  transferVolumeCents: bigint;
+  incomeCents: MoneyCents;
+  spendingCents: MoneyCents;
+  netCashFlowCents: MoneyCents;
+  transferVolumeCents: MoneyCents;
 }
 
 export type SafeToSpendLineItemType =
@@ -98,11 +135,7 @@ export type SafeToSpendLineItemType =
 export interface SafeToSpendLineItem {
   type: SafeToSpendLineItemType;
   label: string;
-  // Signed: positive contributes to safe-to-spend, negative reserves against it.
-  // Summing every lineItem's amountCents reproduces `amountCents` exactly, so
-  // every dollar in the result is traceable to a specific input (rules.md: "the
-  // user must be able to inspect every included item").
-  amountCents: bigint;
+  amountCents: MoneyCents;
   dueDate?: string;
 }
 
@@ -110,33 +143,34 @@ export interface SafeToSpendInput {
   horizonStart: string;
   horizonEnd: string;
   accounts: AccountBalance[];
-  confirmedIncomeCents: bigint;
+  confirmedIncomeCents: MoneyCents;
   committedBills: SafeToSpendObligation[];
   committedMinimumDebtPayments: SafeToSpendObligation[];
   committedExtraDebtPayments: SafeToSpendObligation[];
   committedSavings: SafeToSpendObligation[];
   committedGoalContributions: SafeToSpendObligation[];
-  requiredCashBufferCents: bigint;
-  pendingAuthorizationsCents: bigint;
-  // Only set when the user explicitly models an emergency withdrawal (rules.md #6).
-  // Emergency balances are otherwise excluded from safe-to-spend entirely.
-  emergencyWithdrawalCents?: bigint;
+  requiredCashBufferCents: MoneyCents;
+  pendingAuthorizationsCents: MoneyCents;
+  emergencyWithdrawalCents?: MoneyCents;
 }
 
 export interface SafeToSpendResult {
-  amountCents: bigint;
+  amountCents: MoneyCents;
   horizonStart: string;
   horizonEnd: string;
-  spendableCashCents: bigint;
-  reservedCents: bigint;
+  spendableCashCents: MoneyCents;
+  reservedCents: MoneyCents;
   lineItems: SafeToSpendLineItem[];
   warnings: string[];
   assumptions: string[];
+  /** Alias for product language in sprint_1.md */
+  safeToSpendCents?: MoneyCents;
+  nextPaycheckDate?: string;
 }
 
 export interface SavingsRateResult {
-  savingsCents: bigint;
-  incomeCents: bigint;
+  savingsCents: MoneyCents;
+  incomeCents: MoneyCents;
   rateBasisPoints: number;
   projectionLabel: string;
 }
@@ -150,4 +184,81 @@ export interface PaycheckScheduleInput {
 export interface PaycheckInMonth {
   expectedOn: string;
   isThirdPaycheck: boolean;
+}
+
+export interface BudgetBucketTargetInput {
+  bucketId: string;
+  bucketType: BucketType;
+  name: string;
+  plannedCents: MoneyCents;
+  rolloverAppliedCents?: MoneyCents;
+}
+
+export interface BudgetSpendEntry {
+  bucketId: string;
+  amountCents: MoneyCents;
+  transactionType: TransactionType;
+  status: TransactionStatus;
+  isExcludedFromSpending?: boolean;
+}
+
+export interface BudgetRemainingBucketResult {
+  bucketId: string;
+  name: string;
+  bucketType: BucketType;
+  plannedCents: MoneyCents;
+  committedSpendCents: MoneyCents;
+  settledSpendCents: MoneyCents;
+  remainingCents: MoneyCents;
+  overageCents: MoneyCents;
+  rolloverAppliedCents: MoneyCents;
+}
+
+export interface BudgetRemainingResult {
+  periodId: string;
+  buckets: BudgetRemainingBucketResult[];
+  discretionaryRemainingCents: MoneyCents;
+  assumptions: string[];
+}
+
+export interface CategorizationRule {
+  id: string;
+  matchType: "contains" | "regex" | "exact";
+  matchPattern: string;
+  priority: number;
+  transactionType?: TransactionType | null;
+  bucketId?: string | null;
+  merchantId?: string | null;
+  isActive: boolean;
+}
+
+export interface CategorizationSuggestion {
+  transactionType?: TransactionType;
+  bucketId?: string;
+  merchantId?: string;
+  matchedRuleId?: string;
+}
+
+export interface ReconciliationVariance {
+  kind:
+    | "paycheck"
+    | "bill"
+    | "allocation"
+    | "month_end_cash"
+    | "import_vs_bill";
+  expectedCents: MoneyCents;
+  actualCents: MoneyCents;
+  varianceCents: MoneyCents;
+  unexplained: boolean;
+  references: Record<string, string>;
+}
+
+export interface GoalSummary {
+  id: string;
+  name: string;
+  targetCents: MoneyCents;
+  currentCents: MoneyCents;
+  status: "active" | "paused" | "completed" | "cancelled";
+  priority: number;
+  targetDate?: string | null;
 }

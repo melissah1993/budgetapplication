@@ -1,7 +1,7 @@
 import type { MonthlyCashFlowSummary, TransactionRecord } from "@/types/finance";
 
 const INCOME_TYPES = new Set(["income"]);
-const SPENDING_TYPES = new Set(["expense", "credit_card_purchase"]);
+const SPENDING_TYPES = new Set(["purchase", "fee"]);
 const TRANSFER_TYPES = new Set(["transfer_in", "transfer_out"]);
 
 export function summarizeMonthlyCashFlow(
@@ -38,7 +38,9 @@ export function reportCreditCardActivity(transactions: TransactionRecord[]): {
   let paymentsCents = 0n;
 
   for (const transaction of transactions) {
-    if (transaction.transactionType === "credit_card_purchase") {
+    // Callers should pass credit-card account transactions only.
+    // Legacy credit_card_purchase type was migrated to purchase.
+    if (transaction.transactionType === "purchase") {
       purchasesCents += transaction.amountCents;
     }
     if (transaction.transactionType === "credit_card_payment") {

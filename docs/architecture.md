@@ -170,31 +170,35 @@ Components and domain logic must not query Supabase directly.
 
 ## Core entities
 
-- profiles
+See [data-model.md](data-model.md) for the authoritative catalog. Sprint 1 entities:
+
+- profiles (includes `required_cash_buffer_cents`)
 - financial_accounts
 - account_balance_snapshots
-- transactions
-- transaction_categories
+- budget_buckets
+- budget_periods
+- budget_bucket_targets
+- merchants
 - merchant_aliases
-- category_rules
+- categorization_rules
+- transactions
 - recurring_bills
 - paycheck_schedules
 - paychecks
 - paycheck_allocations
 - debts
-- debt_rate_history
 - debt_promotions
 - debt_payments
-- monthly_budgets
-- budget_categories
-- savings_goals
+- goals
 - goal_contributions
 - reimbursements
 - imported_files
 - import_rows
-- scenarios
-- scenario_results
 - audit_events
+
+Deferred persistence (not Sprint 1): `debt_rate_history`, `scenarios`, `scenario_results`.
+
+Legacy tables (`transaction_categories`, `monthly_budgets`, `budget_categories`, `category_rules`) were migrated into the bucket/period/rule model and are not used by application code paths.
 
 ## Domain value objects
 
@@ -237,23 +241,29 @@ Initial modules:
 ```text
 domain/
   cash-flow/
-    calculate-safe-to-spend.ts
+    safe-to-spend.ts
     summarize-month.ts
   paychecks/
     allocate-paycheck.ts
-    detect-three-paycheck-month.ts
+    schedule.ts
   debt/
     rank-debts.ts
-    project-payoff.ts
-    evaluate-promotions.ts
+    debt-optimizer.ts
+    promotions.ts
   reimbursements/
-    calculate-outstanding.ts
+    reimbursements.ts
   budgets/
-    calculate-category-status.ts
+    calculate-budget-remaining.ts
+  categorization/
+    apply-rules.ts
+  reconciliation/
+    variances.ts
   scenarios/
     simulate-purchase.ts
     simulate-payment.ts
 ```
+
+Presentation formatting and account masking live in `src/lib/money/` (not domain calculations). Goal-Safe Spend engine is deferred; goals are persisted and surfaced in safe-to-spend commitments only.
 
 Each function should return result, explanation, warnings, assumptions, and traceable inputs where appropriate.
 

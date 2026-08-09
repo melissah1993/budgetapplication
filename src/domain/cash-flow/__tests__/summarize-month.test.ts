@@ -17,7 +17,7 @@ describe("summarizeMonthlyCashFlow", () => {
       },
       {
         id: "2",
-        transactionType: "expense",
+        transactionType: "purchase",
         amountCents: 50_000n,
         occurredAt: "2026-08-02T12:00:00.000Z",
         accountId: "a",
@@ -43,7 +43,7 @@ describe("reportCreditCardActivity", () => {
     const activity = reportCreditCardActivity([
       {
         id: "1",
-        transactionType: "credit_card_purchase",
+        transactionType: "purchase",
         amountCents: 8_000n,
         occurredAt: "2026-08-01T12:00:00.000Z",
         accountId: "cc",

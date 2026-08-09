@@ -39,6 +39,185 @@ export type Database = {
   }
   public: {
     Tables: {
+      account_balance_snapshots: {
+        Row: {
+          account_id: string
+          balance_cents: number
+          captured_at: string
+          created_at: string
+          id: string
+          source: string
+          user_id: string
+        }
+        Insert: {
+          account_id: string
+          balance_cents: number
+          captured_at?: string
+          created_at?: string
+          id?: string
+          source?: string
+          user_id: string
+        }
+        Update: {
+          account_id?: string
+          balance_cents?: number
+          captured_at?: string
+          created_at?: string
+          id?: string
+          source?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "account_balance_snapshots_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "financial_accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      audit_events: {
+        Row: {
+          created_at: string
+          entity_id: string | null
+          entity_type: string
+          event_type: string
+          id: string
+          metadata: Json
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          entity_id?: string | null
+          entity_type: string
+          event_type: string
+          id?: string
+          metadata?: Json
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          entity_id?: string | null
+          entity_type?: string
+          event_type?: string
+          id?: string
+          metadata?: Json
+          user_id?: string
+        }
+        Relationships: []
+      }
+      budget_bucket_targets: {
+        Row: {
+          bucket_id: string
+          cap_type: Database["public"]["Enums"]["cap_type"]
+          created_at: string
+          id: string
+          paycheck_target_cents: number | null
+          period_id: string
+          planned_cents: number
+          rollover_policy: Database["public"]["Enums"]["rollover_policy"]
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          bucket_id: string
+          cap_type?: Database["public"]["Enums"]["cap_type"]
+          created_at?: string
+          id?: string
+          paycheck_target_cents?: number | null
+          period_id: string
+          planned_cents?: number
+          rollover_policy?: Database["public"]["Enums"]["rollover_policy"]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          bucket_id?: string
+          cap_type?: Database["public"]["Enums"]["cap_type"]
+          created_at?: string
+          id?: string
+          paycheck_target_cents?: number | null
+          period_id?: string
+          planned_cents?: number
+          rollover_policy?: Database["public"]["Enums"]["rollover_policy"]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "budget_bucket_targets_bucket_id_fkey"
+            columns: ["bucket_id"]
+            isOneToOne: false
+            referencedRelation: "budget_buckets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "budget_bucket_targets_period_id_fkey"
+            columns: ["period_id"]
+            isOneToOne: false
+            referencedRelation: "budget_periods"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      budget_buckets: {
+        Row: {
+          bucket_type: Database["public"]["Enums"]["bucket_type"]
+          created_at: string
+          funded_goal_id: string | null
+          id: string
+          include_in_reports: boolean
+          is_active: boolean
+          is_system: boolean
+          name: string
+          parent_id: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          bucket_type: Database["public"]["Enums"]["bucket_type"]
+          created_at?: string
+          funded_goal_id?: string | null
+          id?: string
+          include_in_reports?: boolean
+          is_active?: boolean
+          is_system?: boolean
+          name: string
+          parent_id?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          bucket_type?: Database["public"]["Enums"]["bucket_type"]
+          created_at?: string
+          funded_goal_id?: string | null
+          id?: string
+          include_in_reports?: boolean
+          is_active?: boolean
+          is_system?: boolean
+          name?: string
+          parent_id?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "budget_buckets_funded_goal_id_fkey"
+            columns: ["funded_goal_id"]
+            isOneToOne: false
+            referencedRelation: "goals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "budget_buckets_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "budget_buckets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       budget_categories: {
         Row: {
           allocated_cents: number
@@ -80,6 +259,110 @@ export type Database = {
             columns: ["category_id"]
             isOneToOne: false
             referencedRelation: "transaction_categories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      budget_periods: {
+        Row: {
+          created_at: string
+          ends_on: string
+          id: string
+          month: number | null
+          paycheck_id: string | null
+          period_type: Database["public"]["Enums"]["budget_period_type"]
+          starts_on: string
+          updated_at: string
+          user_id: string
+          year: number
+        }
+        Insert: {
+          created_at?: string
+          ends_on: string
+          id?: string
+          month?: number | null
+          paycheck_id?: string | null
+          period_type?: Database["public"]["Enums"]["budget_period_type"]
+          starts_on: string
+          updated_at?: string
+          user_id: string
+          year: number
+        }
+        Update: {
+          created_at?: string
+          ends_on?: string
+          id?: string
+          month?: number | null
+          paycheck_id?: string | null
+          period_type?: Database["public"]["Enums"]["budget_period_type"]
+          starts_on?: string
+          updated_at?: string
+          user_id?: string
+          year?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "budget_periods_paycheck_id_fkey"
+            columns: ["paycheck_id"]
+            isOneToOne: false
+            referencedRelation: "paychecks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      categorization_rules: {
+        Row: {
+          bucket_id: string | null
+          created_at: string
+          id: string
+          is_active: boolean
+          match_pattern: string
+          match_type: Database["public"]["Enums"]["categorization_match_type"]
+          merchant_id: string | null
+          priority: number
+          transaction_type: Database["public"]["Enums"]["transaction_type"] | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          bucket_id?: string | null
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          match_pattern: string
+          match_type?: Database["public"]["Enums"]["categorization_match_type"]
+          merchant_id?: string | null
+          priority?: number
+          transaction_type?: Database["public"]["Enums"]["transaction_type"] | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          bucket_id?: string | null
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          match_pattern?: string
+          match_type?: Database["public"]["Enums"]["categorization_match_type"]
+          merchant_id?: string | null
+          priority?: number
+          transaction_type?: Database["public"]["Enums"]["transaction_type"] | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "categorization_rules_bucket_id_fkey"
+            columns: ["bucket_id"]
+            isOneToOne: false
+            referencedRelation: "budget_buckets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "categorization_rules_merchant_id_fkey"
+            columns: ["merchant_id"]
+            isOneToOne: false
+            referencedRelation: "merchants"
             referencedColumns: ["id"]
           },
         ]
@@ -313,6 +596,8 @@ export type Database = {
           created_at: string
           goal_id: string
           id: string
+          source_allocation_id: string | null
+          source_transaction_id: string | null
           user_id: string
         }
         Insert: {
@@ -321,6 +606,8 @@ export type Database = {
           created_at?: string
           goal_id: string
           id?: string
+          source_allocation_id?: string | null
+          source_transaction_id?: string | null
           user_id: string
         }
         Update: {
@@ -329,6 +616,8 @@ export type Database = {
           created_at?: string
           goal_id?: string
           id?: string
+          source_allocation_id?: string | null
+          source_transaction_id?: string | null
           user_id?: string
         }
         Relationships: [
@@ -336,7 +625,93 @@ export type Database = {
             foreignKeyName: "goal_contributions_goal_id_fkey"
             columns: ["goal_id"]
             isOneToOne: false
-            referencedRelation: "savings_goals"
+            referencedRelation: "goals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "goal_contributions_source_allocation_id_fkey"
+            columns: ["source_allocation_id"]
+            isOneToOne: false
+            referencedRelation: "paycheck_allocations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "goal_contributions_source_transaction_id_fkey"
+            columns: ["source_transaction_id"]
+            isOneToOne: false
+            referencedRelation: "transactions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      goals: {
+        Row: {
+          created_at: string
+          current_cents: number
+          funding_strategy: string
+          goal_type: Database["public"]["Enums"]["goal_type"]
+          id: string
+          is_emergency: boolean
+          linked_account_id: string | null
+          linked_debt_id: string | null
+          name: string
+          priority: number
+          required_minimum_contribution_cents: number | null
+          status: Database["public"]["Enums"]["goal_status"]
+          target_cents: number
+          target_date: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          current_cents?: number
+          funding_strategy?: string
+          goal_type?: Database["public"]["Enums"]["goal_type"]
+          id?: string
+          is_emergency?: boolean
+          linked_account_id?: string | null
+          linked_debt_id?: string | null
+          name: string
+          priority?: number
+          required_minimum_contribution_cents?: number | null
+          status?: Database["public"]["Enums"]["goal_status"]
+          target_cents: number
+          target_date?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          current_cents?: number
+          funding_strategy?: string
+          goal_type?: Database["public"]["Enums"]["goal_type"]
+          id?: string
+          is_emergency?: boolean
+          linked_account_id?: string | null
+          linked_debt_id?: string | null
+          name?: string
+          priority?: number
+          required_minimum_contribution_cents?: number | null
+          status?: Database["public"]["Enums"]["goal_status"]
+          target_cents?: number
+          target_date?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "goals_linked_account_id_fkey"
+            columns: ["linked_account_id"]
+            isOneToOne: false
+            referencedRelation: "financial_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "goals_linked_debt_id_fkey"
+            columns: ["linked_debt_id"]
+            isOneToOne: false
+            referencedRelation: "debts"
             referencedColumns: ["id"]
           },
         ]
@@ -434,6 +809,62 @@ export type Database = {
         }
         Relationships: []
       }
+      merchant_aliases: {
+        Row: {
+          alias_pattern: string
+          created_at: string
+          id: string
+          merchant_id: string
+          user_id: string
+        }
+        Insert: {
+          alias_pattern: string
+          created_at?: string
+          id?: string
+          merchant_id: string
+          user_id: string
+        }
+        Update: {
+          alias_pattern?: string
+          created_at?: string
+          id?: string
+          merchant_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "merchant_aliases_merchant_id_fkey"
+            columns: ["merchant_id"]
+            isOneToOne: false
+            referencedRelation: "merchants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      merchants: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       monthly_budgets: {
         Row: {
           created_at: string
@@ -463,36 +894,72 @@ export type Database = {
       }
       paycheck_allocations: {
         Row: {
+          allocation_type: Database["public"]["Enums"]["allocation_type"]
           amount_cents: number
+          bucket_id: string | null
           created_at: string
+          debt_id: string | null
+          goal_id: string | null
           id: string
           label: string
           paycheck_id: string
           recurring_bill_id: string | null
+          status: Database["public"]["Enums"]["allocation_status"]
           updated_at: string
           user_id: string
         }
         Insert: {
+          allocation_type?: Database["public"]["Enums"]["allocation_type"]
           amount_cents: number
+          bucket_id?: string | null
           created_at?: string
+          debt_id?: string | null
+          goal_id?: string | null
           id?: string
           label: string
           paycheck_id: string
           recurring_bill_id?: string | null
+          status?: Database["public"]["Enums"]["allocation_status"]
           updated_at?: string
           user_id: string
         }
         Update: {
+          allocation_type?: Database["public"]["Enums"]["allocation_type"]
           amount_cents?: number
+          bucket_id?: string | null
           created_at?: string
+          debt_id?: string | null
+          goal_id?: string | null
           id?: string
           label?: string
           paycheck_id?: string
           recurring_bill_id?: string | null
+          status?: Database["public"]["Enums"]["allocation_status"]
           updated_at?: string
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "paycheck_allocations_bucket_id_fkey"
+            columns: ["bucket_id"]
+            isOneToOne: false
+            referencedRelation: "budget_buckets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "paycheck_allocations_debt_id_fkey"
+            columns: ["debt_id"]
+            isOneToOne: false
+            referencedRelation: "debts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "paycheck_allocations_goal_id_fkey"
+            columns: ["goal_id"]
+            isOneToOne: false
+            referencedRelation: "goals"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "paycheck_allocations_paycheck_id_fkey"
             columns: ["paycheck_id"]
@@ -513,6 +980,7 @@ export type Database = {
         Row: {
           amount_cents: number
           anchor_date: string
+          cadence: Database["public"]["Enums"]["paycheck_cadence"]
           created_at: string
           id: string
           is_active: boolean
@@ -523,6 +991,7 @@ export type Database = {
         Insert: {
           amount_cents: number
           anchor_date: string
+          cadence?: Database["public"]["Enums"]["paycheck_cadence"]
           created_at?: string
           id?: string
           is_active?: boolean
@@ -533,6 +1002,7 @@ export type Database = {
         Update: {
           amount_cents?: number
           anchor_date?: string
+          cadence?: Database["public"]["Enums"]["paycheck_cadence"]
           created_at?: string
           id?: string
           is_active?: boolean
@@ -544,35 +1014,44 @@ export type Database = {
       }
       paychecks: {
         Row: {
+          actual_amount_cents: number | null
           amount_cents: number
           created_at: string
+          expected_amount_cents: number
           expected_on: string
           id: string
           is_third_paycheck: boolean
           received_on: string | null
           schedule_id: string
+          status: Database["public"]["Enums"]["paycheck_status"]
           updated_at: string
           user_id: string
         }
         Insert: {
+          actual_amount_cents?: number | null
           amount_cents: number
           created_at?: string
+          expected_amount_cents?: number
           expected_on: string
           id?: string
           is_third_paycheck?: boolean
           received_on?: string | null
           schedule_id: string
+          status?: Database["public"]["Enums"]["paycheck_status"]
           updated_at?: string
           user_id: string
         }
         Update: {
+          actual_amount_cents?: number | null
           amount_cents?: number
           created_at?: string
+          expected_amount_cents?: number
           expected_on?: string
           id?: string
           is_third_paycheck?: boolean
           received_on?: string | null
           schedule_id?: string
+          status?: Database["public"]["Enums"]["paycheck_status"]
           updated_at?: string
           user_id?: string
         }
@@ -591,6 +1070,7 @@ export type Database = {
           created_at: string
           display_name: string | null
           id: string
+          required_cash_buffer_cents: number
           timezone: string
           updated_at: string
         }
@@ -598,6 +1078,7 @@ export type Database = {
           created_at?: string
           display_name?: string | null
           id: string
+          required_cash_buffer_cents?: number
           timezone?: string
           updated_at?: string
         }
@@ -605,6 +1086,7 @@ export type Database = {
           created_at?: string
           display_name?: string | null
           id?: string
+          required_cash_buffer_cents?: number
           timezone?: string
           updated_at?: string
         }
@@ -613,46 +1095,78 @@ export type Database = {
       recurring_bills: {
         Row: {
           amount_cents: number
+          assignment_strategy: string
+          bucket_id: string | null
           created_at: string
           default_category_id: string | null
           due_day_of_month: number | null
+          estimated_cents: number | null
+          frequency: string
           id: string
           is_active: boolean
           is_committed: boolean
+          is_essential: boolean
           name: string
+          payment_account_id: string | null
           updated_at: string
           user_id: string
         }
         Insert: {
           amount_cents: number
+          assignment_strategy?: string
+          bucket_id?: string | null
           created_at?: string
           default_category_id?: string | null
           due_day_of_month?: number | null
+          estimated_cents?: number | null
+          frequency?: string
           id?: string
           is_active?: boolean
           is_committed?: boolean
+          is_essential?: boolean
           name: string
+          payment_account_id?: string | null
           updated_at?: string
           user_id: string
         }
         Update: {
           amount_cents?: number
+          assignment_strategy?: string
+          bucket_id?: string | null
           created_at?: string
           default_category_id?: string | null
           due_day_of_month?: number | null
+          estimated_cents?: number | null
+          frequency?: string
           id?: string
           is_active?: boolean
           is_committed?: boolean
+          is_essential?: boolean
           name?: string
+          payment_account_id?: string | null
           updated_at?: string
           user_id?: string
         }
         Relationships: [
           {
+            foreignKeyName: "recurring_bills_bucket_id_fkey"
+            columns: ["bucket_id"]
+            isOneToOne: false
+            referencedRelation: "budget_buckets"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "recurring_bills_default_category_id_fkey"
             columns: ["default_category_id"]
             isOneToOne: false
             referencedRelation: "transaction_categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recurring_bills_payment_account_id_fkey"
+            columns: ["payment_account_id"]
+            isOneToOne: false
+            referencedRelation: "financial_accounts"
             referencedColumns: ["id"]
           },
         ]
@@ -662,8 +1176,11 @@ export type Database = {
           amount_cents: number
           created_at: string
           description: string | null
+          expected_cents: number
           expected_on: string | null
           id: string
+          original_transaction_id: string | null
+          received_cents: number
           received_on: string | null
           status: Database["public"]["Enums"]["reimbursement_status"]
           updated_at: string
@@ -673,8 +1190,11 @@ export type Database = {
           amount_cents: number
           created_at?: string
           description?: string | null
+          expected_cents: number
           expected_on?: string | null
           id?: string
+          original_transaction_id?: string | null
+          received_cents?: number
           received_on?: string | null
           status?: Database["public"]["Enums"]["reimbursement_status"]
           updated_at?: string
@@ -684,50 +1204,25 @@ export type Database = {
           amount_cents?: number
           created_at?: string
           description?: string | null
+          expected_cents?: number
           expected_on?: string | null
           id?: string
+          original_transaction_id?: string | null
+          received_cents?: number
           received_on?: string | null
           status?: Database["public"]["Enums"]["reimbursement_status"]
           updated_at?: string
           user_id?: string
         }
-        Relationships: []
-      }
-      savings_goals: {
-        Row: {
-          created_at: string
-          current_cents: number
-          id: string
-          is_emergency: boolean
-          name: string
-          target_cents: number
-          target_date: string | null
-          updated_at: string
-          user_id: string
-        }
-        Insert: {
-          created_at?: string
-          current_cents?: number
-          id?: string
-          is_emergency?: boolean
-          name: string
-          target_cents: number
-          target_date?: string | null
-          updated_at?: string
-          user_id: string
-        }
-        Update: {
-          created_at?: string
-          current_cents?: number
-          id?: string
-          is_emergency?: boolean
-          name?: string
-          target_cents?: number
-          target_date?: string | null
-          updated_at?: string
-          user_id?: string
-        }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "reimbursements_original_transaction_id_fkey"
+            columns: ["original_transaction_id"]
+            isOneToOne: false
+            referencedRelation: "transactions"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       transaction_categories: {
         Row: {
@@ -771,13 +1266,18 @@ export type Database = {
         Row: {
           account_id: string
           amount_cents: number
+          bucket_id: string | null
           category_id: string | null
           created_at: string
           dedup_hash: string | null
           description: string | null
           id: string
           import_row_id: string | null
+          is_excluded_from_spending: boolean
+          merchant_id: string | null
           occurred_at: string
+          raw_description: string | null
+          status: Database["public"]["Enums"]["transaction_status"]
           transaction_type: Database["public"]["Enums"]["transaction_type"]
           transfer_pair_id: string | null
           updated_at: string
@@ -786,13 +1286,18 @@ export type Database = {
         Insert: {
           account_id: string
           amount_cents: number
+          bucket_id?: string | null
           category_id?: string | null
           created_at?: string
           dedup_hash?: string | null
           description?: string | null
           id?: string
           import_row_id?: string | null
+          is_excluded_from_spending?: boolean
+          merchant_id?: string | null
           occurred_at: string
+          raw_description?: string | null
+          status?: Database["public"]["Enums"]["transaction_status"]
           transaction_type: Database["public"]["Enums"]["transaction_type"]
           transfer_pair_id?: string | null
           updated_at?: string
@@ -801,13 +1306,18 @@ export type Database = {
         Update: {
           account_id?: string
           amount_cents?: number
+          bucket_id?: string | null
           category_id?: string | null
           created_at?: string
           dedup_hash?: string | null
           description?: string | null
           id?: string
           import_row_id?: string | null
+          is_excluded_from_spending?: boolean
+          merchant_id?: string | null
           occurred_at?: string
+          raw_description?: string | null
+          status?: Database["public"]["Enums"]["transaction_status"]
           transaction_type?: Database["public"]["Enums"]["transaction_type"]
           transfer_pair_id?: string | null
           updated_at?: string
@@ -822,10 +1332,10 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "transactions_category_id_fkey"
-            columns: ["category_id"]
+            foreignKeyName: "transactions_bucket_id_fkey"
+            columns: ["bucket_id"]
             isOneToOne: false
-            referencedRelation: "transaction_categories"
+            referencedRelation: "budget_buckets"
             referencedColumns: ["id"]
           },
           {
@@ -833,6 +1343,13 @@ export type Database = {
             columns: ["import_row_id"]
             isOneToOne: false
             referencedRelation: "import_rows"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "transactions_merchant_id_fkey"
+            columns: ["merchant_id"]
+            isOneToOne: false
+            referencedRelation: "merchants"
             referencedColumns: ["id"]
           },
           {
@@ -852,8 +1369,48 @@ export type Database = {
       [_ in never]: never
     }
     Enums: {
-      account_type: "checking" | "savings" | "credit_card" | "cash" | "other"
+      account_type:
+        | "checking"
+        | "savings"
+        | "hysa"
+        | "credit_card"
+        | "loan"
+        | "mortgage"
+        | "investment"
+        | "retirement"
+        | "cash"
+        | "other"
+      allocation_status:
+        | "planned"
+        | "reserved"
+        | "transferred"
+        | "paid"
+        | "reconciled"
+      allocation_type:
+        | "bill"
+        | "minimum_debt"
+        | "extra_debt"
+        | "savings"
+        | "goal"
+        | "spending"
+        | "buffer"
+      bucket_type: "essential" | "discretionary" | "debt" | "savings" | "goal"
+      budget_period_type: "monthly" | "paycheck"
+      cap_type: "none" | "soft" | "hard"
+      categorization_match_type: "contains" | "regex" | "exact"
       debt_payment_type: "minimum" | "extra"
+      goal_status: "active" | "paused" | "completed" | "cancelled"
+      goal_type:
+        | "emergency_fund"
+        | "debt_payoff"
+        | "promo_payoff"
+        | "sinking_fund"
+        | "future_purchase"
+        | "retirement"
+        | "investment"
+        | "travel"
+        | "home_maintenance"
+        | "custom"
       import_file_status:
         | "uploaded"
         | "processing"
@@ -866,15 +1423,29 @@ export type Database = {
         | "committed"
         | "rejected"
         | "skipped"
+      paycheck_cadence:
+        | "biweekly"
+        | "semimonthly"
+        | "monthly"
+        | "irregular"
+        | "manual"
+      paycheck_status: "expected" | "received" | "skipped"
       reimbursement_status: "pending" | "received" | "cancelled"
+      rollover_policy: "expire" | "roll" | "to_debt" | "to_savings"
+      transaction_status: "pending" | "settled" | "void" | "pending_categorization"
       transaction_type:
+        | "purchase"
         | "income"
-        | "expense"
-        | "transfer_out"
         | "transfer_in"
-        | "credit_card_purchase"
+        | "transfer_out"
         | "credit_card_payment"
+        | "debt_payment"
+        | "refund"
+        | "fee"
+        | "interest"
         | "reimbursement"
+        | "cash_withdrawal"
+        | "other"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -1005,8 +1576,52 @@ export const Constants = {
   },
   public: {
     Enums: {
-      account_type: ["checking", "savings", "credit_card", "cash", "other"],
+      account_type: [
+        "checking",
+        "savings",
+        "hysa",
+        "credit_card",
+        "loan",
+        "mortgage",
+        "investment",
+        "retirement",
+        "cash",
+        "other",
+      ],
+      allocation_status: [
+        "planned",
+        "reserved",
+        "transferred",
+        "paid",
+        "reconciled",
+      ],
+      allocation_type: [
+        "bill",
+        "minimum_debt",
+        "extra_debt",
+        "savings",
+        "goal",
+        "spending",
+        "buffer",
+      ],
+      bucket_type: ["essential", "discretionary", "debt", "savings", "goal"],
+      budget_period_type: ["monthly", "paycheck"],
+      cap_type: ["none", "soft", "hard"],
+      categorization_match_type: ["contains", "regex", "exact"],
       debt_payment_type: ["minimum", "extra"],
+      goal_status: ["active", "paused", "completed", "cancelled"],
+      goal_type: [
+        "emergency_fund",
+        "debt_payoff",
+        "promo_payoff",
+        "sinking_fund",
+        "future_purchase",
+        "retirement",
+        "investment",
+        "travel",
+        "home_maintenance",
+        "custom",
+      ],
       import_file_status: [
         "uploaded",
         "processing",
@@ -1021,15 +1636,35 @@ export const Constants = {
         "rejected",
         "skipped",
       ],
+      paycheck_cadence: [
+        "biweekly",
+        "semimonthly",
+        "monthly",
+        "irregular",
+        "manual",
+      ],
+      paycheck_status: ["expected", "received", "skipped"],
       reimbursement_status: ["pending", "received", "cancelled"],
+      rollover_policy: ["expire", "roll", "to_debt", "to_savings"],
+      transaction_status: [
+        "pending",
+        "settled",
+        "void",
+        "pending_categorization",
+      ],
       transaction_type: [
+        "purchase",
         "income",
-        "expense",
-        "transfer_out",
         "transfer_in",
-        "credit_card_purchase",
+        "transfer_out",
         "credit_card_payment",
+        "debt_payment",
+        "refund",
+        "fee",
+        "interest",
         "reimbursement",
+        "cash_withdrawal",
+        "other",
       ],
     },
   },
