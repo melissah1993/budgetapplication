@@ -302,6 +302,9 @@ type SafeToSpendResult = {
   }>
   warnings: string[]
   assumptions: string[]
+  // Product-language aliases used by the UI (see sprint_1.md); duplicate amountCents/horizonEnd.
+  safeToSpendCents?: bigint
+  nextPaycheckDate?: string
 }
 ```
 
@@ -466,6 +469,20 @@ Initial deployment:
 - environment variables managed outside source control
 
 Do not self-host initially. Home infrastructure adds operational work without validating product value.
+
+### Database migrations
+
+`.github/workflows/db-migrate.yml` runs `supabase db push` against the linked
+Supabase project whenever a change under `supabase/migrations/` merges to
+`main`. It requires three GitHub Actions secrets, set outside source control:
+
+- `SUPABASE_ACCESS_TOKEN` — personal access token from `supabase login`
+- `SUPABASE_PROJECT_ID` — the target project's ref
+- `SUPABASE_DB_PASSWORD` — the target project's database password
+
+Because this applies schema changes directly to the real database on merge,
+migrations should be reviewed with the same care as any other schema change
+before merging to `main`.
 
 ## AI-agent guidance
 
