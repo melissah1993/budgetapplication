@@ -32,10 +32,16 @@ const objectives = [
 interface LoginConsoleProps {
   isSignup: boolean;
   error?: string;
+  notice?: string;
   redirect?: string;
 }
 
-export function LoginConsole({ isSignup, error, redirect }: LoginConsoleProps) {
+export function LoginConsole({
+  isSignup,
+  error,
+  notice,
+  redirect,
+}: LoginConsoleProps) {
   return (
     <main className={styles.scene}>
       <Starfield />
@@ -148,6 +154,12 @@ export function LoginConsole({ isSignup, error, redirect }: LoginConsoleProps) {
           {error ? (
             <Flash variant="danger" style={{ marginBottom: "1rem" }}>
               {error}
+            </Flash>
+          ) : null}
+
+          {notice ? (
+            <Flash variant="success" style={{ marginBottom: "1rem" }}>
+              {notice}
             </Flash>
           ) : null}
 
