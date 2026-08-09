@@ -204,9 +204,7 @@ export function createUserDefinedStrategy(
       );
       const listed = input.debts
         .filter((debt) => priorityIndex.has(debt.id))
-        .sort(
-          (a, b) => priorityIndex.get(a.id)! - priorityIndex.get(b.id)!,
-        );
+        .sort((a, b) => priorityIndex.get(a.id)! - priorityIndex.get(b.id)!);
       const unlisted = input.debts
         .filter((debt) => !priorityIndex.has(debt.id))
         .sort((a, b) => b.aprBasisPoints - a.aprBasisPoints);

@@ -9,9 +9,7 @@ import type { AppSupabaseClient } from "@/server/supabase-client";
 export class BudgetRemainingService {
   constructor(private readonly budgets: BudgetsRepository) {}
 
-  static withSupabaseClient(
-    client: AppSupabaseClient,
-  ): BudgetRemainingService {
+  static withSupabaseClient(client: AppSupabaseClient): BudgetRemainingService {
     return new BudgetRemainingService(new SupabaseBudgetsRepository(client));
   }
 

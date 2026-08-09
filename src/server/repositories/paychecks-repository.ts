@@ -116,7 +116,8 @@ export class SupabasePaychecksRepository implements PaychecksRepository {
       };
       if (allocation.allocation_type === "savings") savings.push(obligation);
       if (allocation.allocation_type === "goal") goals.push(obligation);
-      if (allocation.allocation_type === "extra_debt") extraDebt.push(obligation);
+      if (allocation.allocation_type === "extra_debt")
+        extraDebt.push(obligation);
     }
 
     return { savings, goals, extraDebt, confirmedIncomeCents };

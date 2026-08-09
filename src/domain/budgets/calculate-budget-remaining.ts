@@ -4,11 +4,7 @@ import type {
   BudgetSpendEntry,
 } from "@/types/finance";
 
-const LIFESTYLE_SPEND_TYPES = new Set([
-  "purchase",
-  "fee",
-  "cash_withdrawal",
-]);
+const LIFESTYLE_SPEND_TYPES = new Set(["purchase", "fee", "cash_withdrawal"]);
 
 const LIFESTYLE_BUCKET_TYPES = new Set(["essential", "discretionary"]);
 
@@ -41,7 +37,8 @@ export function calculateBudgetRemaining(input: {
       if (!LIFESTYLE_BUCKET_TYPES.has(target.bucketType)) {
         // Debt/savings/goal buckets track activity but do not feed discretionary remaining.
         if (entry.transactionType === "refund") {
-          if (entry.status === "settled") settledSpendCents -= entry.amountCents;
+          if (entry.status === "settled")
+            settledSpendCents -= entry.amountCents;
           continue;
         }
         if (!isLifestyleSpend(entry) && entry.transactionType !== "purchase") {
@@ -61,7 +58,10 @@ export function calculateBudgetRemaining(input: {
 
       if (!isLifestyleSpend(entry)) continue;
 
-      if (entry.status === "pending" || entry.status === "pending_categorization") {
+      if (
+        entry.status === "pending" ||
+        entry.status === "pending_categorization"
+      ) {
         committedSpendCents += entry.amountCents;
       }
       if (entry.status === "settled") {

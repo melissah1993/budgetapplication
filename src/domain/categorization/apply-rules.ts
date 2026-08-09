@@ -39,8 +39,7 @@ export function applyCategorizationRules(
     if (!matches(rule, description)) continue;
     return {
       transactionType: (rule.transactionType ?? undefined) as
-        | TransactionType
-        | undefined,
+        TransactionType | undefined,
       bucketId: rule.bucketId ?? undefined,
       merchantId: rule.merchantId ?? undefined,
       matchedRuleId: rule.id,

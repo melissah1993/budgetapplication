@@ -107,10 +107,7 @@ describe("promotionFirstStrategy", () => {
       ],
     });
 
-    expect(ranked.map((r) => r.debtId)).toEqual([
-      "expiring-promo",
-      "no-promo",
-    ]);
+    expect(ranked.map((r) => r.debtId)).toEqual(["expiring-promo", "no-promo"]);
     expect(ranked[0].reason).toContain("promotion expires");
   });
 });

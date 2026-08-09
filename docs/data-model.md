@@ -17,31 +17,31 @@ SQL migrations under `supabase/migrations/` are the source of truth for Postgres
 
 ## Core entities
 
-| Table | Purpose |
-|---|---|
-| `profiles` | User settings: timezone, `required_cash_buffer_cents` |
-| `financial_accounts` | Asset/liability accounts; `current_balance_cents` is a **cache** |
-| `account_balance_snapshots` | Point-in-time balances for reconciliation / as-of reads |
-| `budget_buckets` | Purpose buckets (essential / discretionary / debt / savings / goal) |
-| `budget_periods` | Monthly or paycheck budget headers |
-| `budget_bucket_targets` | Planned amount, cap, rollover per bucket per period |
-| `merchants` | Normalized merchant identity per user |
-| `merchant_aliases` | Raw description patterns → merchant |
-| `categorization_rules` | Deterministic type / merchant / bucket suggestions |
-| `transactions` | Typed ledger entries (committed) |
-| `recurring_bills` | Recurring obligations with estimates and paycheck strategy |
-| `paycheck_schedules` | Cadence + anchor for expected pay |
-| `paychecks` | Expected vs actual paycheck instances |
-| `paycheck_allocations` | Funding lines to bill / bucket / goal / debt |
-| `debts` | Revolving and installment balances |
-| `debt_promotions` | Promo balances with expiration |
-| `debt_payments` | Minimum vs extra payment records |
-| `goals` | Savings / payoff / sinking targets (evolved from `savings_goals`) |
-| `goal_contributions` | Explicit funding toward goals |
-| `reimbursements` | Expected vs received (partial supported) |
-| `imported_files` | CSV upload metadata |
-| `import_rows` | Staged raw/normalized rows before commit |
-| `audit_events` | Import commits, corrections, deletes (opaque IDs) |
+| Table                       | Purpose                                                             |
+| --------------------------- | ------------------------------------------------------------------- |
+| `profiles`                  | User settings: timezone, `required_cash_buffer_cents`               |
+| `financial_accounts`        | Asset/liability accounts; `current_balance_cents` is a **cache**    |
+| `account_balance_snapshots` | Point-in-time balances for reconciliation / as-of reads             |
+| `budget_buckets`            | Purpose buckets (essential / discretionary / debt / savings / goal) |
+| `budget_periods`            | Monthly or paycheck budget headers                                  |
+| `budget_bucket_targets`     | Planned amount, cap, rollover per bucket per period                 |
+| `merchants`                 | Normalized merchant identity per user                               |
+| `merchant_aliases`          | Raw description patterns → merchant                                 |
+| `categorization_rules`      | Deterministic type / merchant / bucket suggestions                  |
+| `transactions`              | Typed ledger entries (committed)                                    |
+| `recurring_bills`           | Recurring obligations with estimates and paycheck strategy          |
+| `paycheck_schedules`        | Cadence + anchor for expected pay                                   |
+| `paychecks`                 | Expected vs actual paycheck instances                               |
+| `paycheck_allocations`      | Funding lines to bill / bucket / goal / debt                        |
+| `debts`                     | Revolving and installment balances                                  |
+| `debt_promotions`           | Promo balances with expiration                                      |
+| `debt_payments`             | Minimum vs extra payment records                                    |
+| `goals`                     | Savings / payoff / sinking targets (evolved from `savings_goals`)   |
+| `goal_contributions`        | Explicit funding toward goals                                       |
+| `reimbursements`            | Expected vs received (partial supported)                            |
+| `imported_files`            | CSV upload metadata                                                 |
+| `import_rows`               | Staged raw/normalized rows before commit                            |
+| `audit_events`              | Import commits, corrections, deletes (opaque IDs)                   |
 
 ### Legacy (migrated, not used by app paths)
 
@@ -51,26 +51,26 @@ SQL migrations under `supabase/migrations/` are the source of truth for Postgres
 
 ## Enums (Sprint 1)
 
-| Enum | Values |
-|---|---|
-| `account_type` | checking, savings, hysa, credit_card, loan, mortgage, investment, retirement, cash, other |
-| `transaction_type` | purchase, income, transfer_in, transfer_out, credit_card_payment, debt_payment, refund, fee, interest, reimbursement, cash_withdrawal, other |
-| `transaction_status` | pending, settled, void, pending_categorization |
-| `bucket_type` | essential, discretionary, debt, savings, goal |
-| `budget_period_type` | monthly, paycheck |
-| `cap_type` | none, soft, hard |
-| `rollover_policy` | expire, roll, to_debt, to_savings |
-| `paycheck_cadence` | biweekly, semimonthly, monthly, irregular, manual |
-| `paycheck_status` | expected, received, skipped |
-| `allocation_type` | bill, minimum_debt, extra_debt, savings, goal, spending, buffer |
-| `allocation_status` | planned, reserved, transferred, paid, reconciled |
-| `goal_type` | emergency_fund, debt_payoff, promo_payoff, sinking_fund, future_purchase, retirement, investment, travel, home_maintenance, custom |
-| `goal_status` | active, paused, completed, cancelled |
-| `categorization_match_type` | contains, regex, exact |
-| `debt_payment_type` | minimum, extra |
-| `reimbursement_status` | pending, received, cancelled |
-| `import_file_status` | uploaded, processing, preview, committed, failed |
-| `import_row_status` | pending, duplicate, committed, rejected, skipped |
+| Enum                        | Values                                                                                                                                       |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `account_type`              | checking, savings, hysa, credit_card, loan, mortgage, investment, retirement, cash, other                                                    |
+| `transaction_type`          | purchase, income, transfer_in, transfer_out, credit_card_payment, debt_payment, refund, fee, interest, reimbursement, cash_withdrawal, other |
+| `transaction_status`        | pending, settled, void, pending_categorization                                                                                               |
+| `bucket_type`               | essential, discretionary, debt, savings, goal                                                                                                |
+| `budget_period_type`        | monthly, paycheck                                                                                                                            |
+| `cap_type`                  | none, soft, hard                                                                                                                             |
+| `rollover_policy`           | expire, roll, to_debt, to_savings                                                                                                            |
+| `paycheck_cadence`          | biweekly, semimonthly, monthly, irregular, manual                                                                                            |
+| `paycheck_status`           | expected, received, skipped                                                                                                                  |
+| `allocation_type`           | bill, minimum_debt, extra_debt, savings, goal, spending, buffer                                                                              |
+| `allocation_status`         | planned, reserved, transferred, paid, reconciled                                                                                             |
+| `goal_type`                 | emergency_fund, debt_payoff, promo_payoff, sinking_fund, future_purchase, retirement, investment, travel, home_maintenance, custom           |
+| `goal_status`               | active, paused, completed, cancelled                                                                                                         |
+| `categorization_match_type` | contains, regex, exact                                                                                                                       |
+| `debt_payment_type`         | minimum, extra                                                                                                                               |
+| `reimbursement_status`      | pending, received, cancelled                                                                                                                 |
+| `import_file_status`        | uploaded, processing, preview, committed, failed                                                                                             |
+| `import_row_status`         | pending, duplicate, committed, rejected, skipped                                                                                             |
 
 ## Relationships
 
@@ -114,14 +114,14 @@ erDiagram
 
 ## Combine vs separate
 
-| Decision | Rationale |
-|---|---|
-| Buckets ≠ merchants ≠ goals | Purpose vs counterparty vs outcome |
-| `import_rows` ≠ `transactions` | Staging vs committed ledger |
-| `debt_payments` linked to, not replacing, transactions | Min vs extra semantics |
-| Reimbursements ≠ income | Not earned; partial receive supported |
-| Monthly + paycheck budgets in `budget_periods` | One budget system, two period types |
-| `current_balance_cents` + snapshots | Cache for UX; history for reconciliation |
+| Decision                                               | Rationale                                |
+| ------------------------------------------------------ | ---------------------------------------- |
+| Buckets ≠ merchants ≠ goals                            | Purpose vs counterparty vs outcome       |
+| `import_rows` ≠ `transactions`                         | Staging vs committed ledger              |
+| `debt_payments` linked to, not replacing, transactions | Min vs extra semantics                   |
+| Reimbursements ≠ income                                | Not earned; partial receive supported    |
+| Monthly + paycheck budgets in `budget_periods`         | One budget system, two period types      |
+| `current_balance_cents` + snapshots                    | Cache for UX; history for reconciliation |
 
 ## Product defaults (Sprint 1)
 

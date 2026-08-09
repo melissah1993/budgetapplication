@@ -1,4 +1,7 @@
-import type { MonthlyCashFlowSummary, TransactionRecord } from "@/types/finance";
+import type {
+  MonthlyCashFlowSummary,
+  TransactionRecord,
+} from "@/types/finance";
 
 const INCOME_TYPES = new Set(["income"]);
 const SPENDING_TYPES = new Set(["purchase", "fee"]);
@@ -69,7 +72,8 @@ export function calculateNetRevolvingDebtChange(snapshot: {
     snapshot.closingBalanceCents - snapshot.openingBalanceCents;
   const impliedChangeCents = snapshot.purchasesCents - snapshot.paymentsCents;
   const isDecliningWithoutNewCharges =
-    snapshot.purchasesCents === 0n && snapshot.closingBalanceCents < snapshot.openingBalanceCents;
+    snapshot.purchasesCents === 0n &&
+    snapshot.closingBalanceCents < snapshot.openingBalanceCents;
 
   return {
     reportedChangeCents,

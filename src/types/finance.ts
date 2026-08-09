@@ -27,17 +27,10 @@ export type AccountType =
   | "other";
 
 export type BucketType =
-  | "essential"
-  | "discretionary"
-  | "debt"
-  | "savings"
-  | "goal";
+  "essential" | "discretionary" | "debt" | "savings" | "goal";
 
 export type TransactionStatus =
-  | "pending"
-  | "settled"
-  | "void"
-  | "pending_categorization";
+  "pending" | "settled" | "void" | "pending_categorization";
 
 export interface AccountBalance {
   accountId: string;
@@ -241,11 +234,7 @@ export interface CategorizationSuggestion {
 
 export interface ReconciliationVariance {
   kind:
-    | "paycheck"
-    | "bill"
-    | "allocation"
-    | "month_end_cash"
-    | "import_vs_bill";
+    "paycheck" | "bill" | "allocation" | "month_end_cash" | "import_vs_bill";
   expectedCents: MoneyCents;
   actualCents: MoneyCents;
   varianceCents: MoneyCents;

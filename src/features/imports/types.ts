@@ -1,18 +1,10 @@
 import type { TransactionType } from "@/types/finance";
 
 export type ImportFileStatus =
-  | "uploaded"
-  | "processing"
-  | "preview"
-  | "committed"
-  | "failed";
+  "uploaded" | "processing" | "preview" | "committed" | "failed";
 
 export type ImportRowStatus =
-  | "pending"
-  | "duplicate"
-  | "committed"
-  | "rejected"
-  | "skipped";
+  "pending" | "duplicate" | "committed" | "rejected" | "skipped";
 
 export interface ImportFile {
   id: string;

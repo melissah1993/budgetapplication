@@ -89,7 +89,9 @@ export class SafeToSpendService {
       ...allocationBundle.goals,
       ...goalContributions.filter(
         (item) =>
-          !allocationBundle.goals.some((allocation) => allocation.id === item.id),
+          !allocationBundle.goals.some(
+            (allocation) => allocation.id === item.id,
+          ),
       ),
     ];
 

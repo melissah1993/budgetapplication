@@ -3,7 +3,10 @@ import {
   genericCsvParser,
   normalizeGenericRow,
 } from "@/features/imports/parsers/generic-csv";
-import { ImportService, InMemoryImportRepository } from "@/features/imports/service";
+import {
+  ImportService,
+  InMemoryImportRepository,
+} from "@/features/imports/service";
 
 const SYNTHETIC_CSV = `date,description,amount,direction
 2026-08-01,Synthetic grocery purchase,42.15,debit

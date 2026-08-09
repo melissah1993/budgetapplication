@@ -67,19 +67,19 @@ DEMO_USER_ID=your-user-uuid pnpm seed:demo
 
 ## Scripts
 
-| Command | Description |
-|---|---|
-| `pnpm dev` | Start Next.js dev server |
-| `pnpm build` | Production build |
-| `pnpm lint` | ESLint |
-| `pnpm typecheck` | TypeScript check |
-| `pnpm test` | Vitest unit tests |
-| `pnpm test:e2e` | Playwright e2e tests |
-| `pnpm supabase:start` | Start local Supabase |
-| `pnpm supabase:stop` | Stop local Supabase |
-| `pnpm db:reset` | Reset DB with migrations + seed |
-| `pnpm db:types` | Regenerate Supabase TS types |
-| `pnpm seed:demo` | Insert synthetic demo data for `DEMO_USER_ID` |
+| Command               | Description                                   |
+| --------------------- | --------------------------------------------- |
+| `pnpm dev`            | Start Next.js dev server                      |
+| `pnpm build`          | Production build                              |
+| `pnpm lint`           | ESLint                                        |
+| `pnpm typecheck`      | TypeScript check                              |
+| `pnpm test`           | Vitest unit tests                             |
+| `pnpm test:e2e`       | Playwright e2e tests                          |
+| `pnpm supabase:start` | Start local Supabase                          |
+| `pnpm supabase:stop`  | Stop local Supabase                           |
+| `pnpm db:reset`       | Reset DB with migrations + seed               |
+| `pnpm db:types`       | Regenerate Supabase TS types                  |
+| `pnpm seed:demo`      | Insert synthetic demo data for `DEMO_USER_ID` |
 
 ## Documentation
 

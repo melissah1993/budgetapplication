@@ -3,9 +3,7 @@ import type { AppSupabaseClient } from "@/server/supabase-client";
 
 export interface GoalsRepository {
   listActiveGoals(userId: string): Promise<GoalSummary[]>;
-  listCommittedContributions(
-    userId: string,
-  ): Promise<SafeToSpendObligation[]>;
+  listCommittedContributions(userId: string): Promise<SafeToSpendObligation[]>;
 }
 
 export class SupabaseGoalsRepository implements GoalsRepository {

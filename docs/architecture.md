@@ -225,7 +225,7 @@ Avoid passing raw numbers when domain meaning matters.
 Recommended representation:
 
 ```ts
-type MoneyCents = bigint
+type MoneyCents = bigint;
 ```
 
 At API and UI boundaries, serialize safely as strings or validated integers within a safe range.
@@ -289,23 +289,23 @@ Output:
 
 ```ts
 type SafeToSpendResult = {
-  amountCents: bigint
-  horizonStart: string
-  horizonEnd: string
-  spendableCashCents: bigint
-  reservedCents: bigint
+  amountCents: bigint;
+  horizonStart: string;
+  horizonEnd: string;
+  spendableCashCents: bigint;
+  reservedCents: bigint;
   lineItems: Array<{
-    type: string
-    label: string
-    amountCents: bigint
-    dueDate?: string
-  }>
-  warnings: string[]
-  assumptions: string[]
+    type: string;
+    label: string;
+    amountCents: bigint;
+    dueDate?: string;
+  }>;
+  warnings: string[];
+  assumptions: string[];
   // Product-language aliases used by the UI (see sprint_1.md); duplicate amountCents/horizonEnd.
-  safeToSpendCents?: bigint
-  nextPaycheckDate?: string
-}
+  safeToSpendCents?: bigint;
+  nextPaycheckDate?: string;
+};
 ```
 
 ## Debt recommendation engine
@@ -314,7 +314,7 @@ The recommendation engine should support strategies through policy objects.
 
 ```ts
 interface DebtStrategy {
-  rank(input: DebtStrategyInput): DebtRecommendation[]
+  rank(input: DebtStrategyInput): DebtRecommendation[];
 }
 ```
 

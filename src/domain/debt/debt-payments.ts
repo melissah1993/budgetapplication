@@ -1,7 +1,9 @@
 import type { DebtPaymentInput, DebtPaymentSplit } from "@/types/finance";
 import { debtPaymentInputSchema } from "@/lib/validation/finance";
 
-export function separateDebtPayments(input: DebtPaymentInput): DebtPaymentSplit {
+export function separateDebtPayments(
+  input: DebtPaymentInput,
+): DebtPaymentSplit {
   debtPaymentInputSchema.parse(input);
 
   if (input.totalPaymentCents < input.minimumPaymentCents) {

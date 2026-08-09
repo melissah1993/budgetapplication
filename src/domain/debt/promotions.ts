@@ -11,7 +11,10 @@ export function getPromotionalBalanceWarnings(
 ): PromotionalBalanceWarning[] {
   return promotions
     .map((promotion) => {
-      const daysUntilExpiration = daysBetweenIsoDates(asOfDate, promotion.expiresOn);
+      const daysUntilExpiration = daysBetweenIsoDates(
+        asOfDate,
+        promotion.expiresOn,
+      );
       let severity: PromotionalBalanceWarning["severity"] = "info";
 
       if (daysUntilExpiration <= 7) {

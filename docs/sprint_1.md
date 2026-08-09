@@ -7,6 +7,7 @@ Before modifying code, read all authoritative product documentation:
 - docs/financial-domain.md
 
 Infrastructure is already complete:
+
 - authentication
 - Supabase
 - Vercel
@@ -37,6 +38,7 @@ We need three distinct concepts:
 ## Safe to Spend
 
 Cash the user could spend without:
+
 - missing committed bills,
 - missing required debt payments,
 - touching protected emergency savings,
@@ -261,6 +263,7 @@ Bills need:
 - active status
 
 Bills may:
+
 - be split across paychecks
 - vary in amount
 - use conservative estimates
@@ -376,6 +379,7 @@ Produce:
 21. Recommended implementation tickets in dependency order
 
 End with:
+
 - assumptions,
 - open product questions,
 - and a recommendation of whether the design is ready for architecture review.

@@ -9,8 +9,7 @@ export function buildReconciliationVariance(input: {
 }): ReconciliationVariance {
   const varianceCents = input.actualCents - input.expectedCents;
   const threshold = input.thresholdCents ?? 0n;
-  const abs =
-    varianceCents < 0n ? -varianceCents : varianceCents;
+  const abs = varianceCents < 0n ? -varianceCents : varianceCents;
 
   return {
     kind: input.kind,
@@ -22,12 +21,14 @@ export function buildReconciliationVariance(input: {
   };
 }
 
-export function summarizeUnexplained(
-  variances: ReconciliationVariance[],
-): { count: number; totalAbsVarianceCents: MoneyCents } {
+export function summarizeUnexplained(variances: ReconciliationVariance[]): {
+  count: number;
+  totalAbsVarianceCents: MoneyCents;
+} {
   const unexplained = variances.filter((item) => item.unexplained);
   const totalAbsVarianceCents = unexplained.reduce((sum, item) => {
-    const abs = item.varianceCents < 0n ? -item.varianceCents : item.varianceCents;
+    const abs =
+      item.varianceCents < 0n ? -item.varianceCents : item.varianceCents;
     return sum + abs;
   }, 0n);
 

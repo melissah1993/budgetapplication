@@ -49,9 +49,14 @@ export default async function DashboardPage() {
         </p>
         <ul className="space-y-1 text-sm">
           {safeToSpend.lineItems.map((item) => (
-            <li key={`${item.type}-${item.label}`} className="flex justify-between gap-4">
+            <li
+              key={`${item.type}-${item.label}`}
+              className="flex justify-between gap-4"
+            >
               <span>{item.label}</span>
-              <span className="tabular-nums">{formatCents(item.amountCents)}</span>
+              <span className="tabular-nums">
+                {formatCents(item.amountCents)}
+              </span>
             </li>
           ))}
         </ul>
@@ -77,7 +82,8 @@ export default async function DashboardPage() {
         {budgetRemaining ? (
           <>
             <p className="text-2xl font-semibold tabular-nums">
-              Discretionary: {formatCents(budgetRemaining.discretionaryRemainingCents)}
+              Discretionary:{" "}
+              {formatCents(budgetRemaining.discretionaryRemainingCents)}
             </p>
             <p className="text-sm text-neutral-600">
               Technically safe to spend and discretionary budget remaining are
@@ -85,7 +91,10 @@ export default async function DashboardPage() {
             </p>
             <ul className="space-y-1 text-sm">
               {budgetRemaining.buckets.map((bucket) => (
-                <li key={bucket.bucketId} className="flex justify-between gap-4">
+                <li
+                  key={bucket.bucketId}
+                  className="flex justify-between gap-4"
+                >
                   <span>
                     {bucket.name} ({bucket.bucketType})
                   </span>
@@ -116,7 +125,8 @@ export default async function DashboardPage() {
               <li key={goal.id} className="flex justify-between gap-4">
                 <span>{goal.name}</span>
                 <span className="tabular-nums">
-                  {formatCents(goal.currentCents)} / {formatCents(goal.targetCents)}
+                  {formatCents(goal.currentCents)} /{" "}
+                  {formatCents(goal.targetCents)}
                 </span>
               </li>
             ))}
