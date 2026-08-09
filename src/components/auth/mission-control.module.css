@@ -1,0 +1,233 @@
+/* Space / mission-console styling for the login screen.
+   Colors come from Primer tokens; this file only owns layout, gradients and
+   motion that no Primer component provides. */
+
+.scene {
+  position: relative;
+  min-height: 100vh;
+  width: 100%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1rem;
+  isolation: isolate;
+  background:
+    radial-gradient(
+      1200px 700px at 15% -10%,
+      color-mix(in srgb, var(--bgColor-accent-emphasis) 22%, transparent),
+      transparent 60%
+    ),
+    radial-gradient(
+      900px 600px at 100% 110%,
+      color-mix(in srgb, var(--bgColor-done-emphasis) 18%, transparent),
+      transparent 55%
+    ),
+    var(--bgColor-default);
+}
+
+/* Starfield layers */
+.stars {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+}
+
+.star {
+  position: absolute;
+  border-radius: 50%;
+  background: var(--fgColor-default);
+  animation: twinkle var(--twinkle-duration, 4s) ease-in-out infinite;
+  animation-delay: var(--twinkle-delay, 0s);
+}
+
+.shootingStar {
+  position: absolute;
+  top: 12%;
+  left: -10%;
+  width: 140px;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, var(--fgColor-default));
+  opacity: 0;
+  filter: drop-shadow(0 0 6px var(--fgColor-default));
+  animation: shoot 9s ease-in infinite;
+}
+
+/* Slow-rotating orbit rings behind the hero */
+.orbit {
+  position: absolute;
+  z-index: -1;
+  border: 1px solid
+    color-mix(in srgb, var(--borderColor-default) 70%, transparent);
+  border-radius: 50%;
+  left: -160px;
+  top: -160px;
+  opacity: 0.5;
+}
+.orbitOne {
+  width: 460px;
+  height: 460px;
+  animation: spin 60s linear infinite;
+}
+.orbitTwo {
+  width: 700px;
+  height: 700px;
+  left: -260px;
+  top: -260px;
+  animation: spin 120s linear infinite reverse;
+  opacity: 0.3;
+}
+
+/* Layout */
+.console {
+  position: relative;
+  width: 100%;
+  max-width: 980px;
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+  gap: 1.5rem;
+  z-index: 1;
+}
+
+@media (max-width: 767px) {
+  .console {
+    grid-template-columns: 1fr;
+    max-width: 440px;
+  }
+}
+
+.panel {
+  border: 1px solid var(--borderColor-default);
+  border-radius: var(--borderRadius-large, 12px);
+  background: color-mix(in srgb, var(--bgColor-inset) 85%, transparent);
+  backdrop-filter: blur(8px);
+  padding: 2rem;
+}
+
+.hero {
+  background:
+    linear-gradient(
+      160deg,
+      color-mix(in srgb, var(--bgColor-accent-emphasis) 16%, transparent),
+      transparent 55%
+    ),
+    color-mix(in srgb, var(--bgColor-inset) 85%, transparent);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.consolePanel {
+  box-shadow: var(--shadow-floating-large, 0 8px 24px rgba(1, 4, 9, 0.5));
+}
+
+/* Rocket badge */
+.rocket {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  color: var(--fgColor-onEmphasis);
+  background: var(--bgColor-accent-emphasis);
+  box-shadow: 0 0 0 6px
+    color-mix(in srgb, var(--bgColor-accent-emphasis) 22%, transparent);
+  animation: float 5s ease-in-out infinite;
+}
+
+.thrust {
+  width: 3px;
+  height: 22px;
+  margin-top: 4px;
+  border-radius: 999px;
+  background: linear-gradient(var(--bgColor-attention-emphasis), transparent);
+  animation: flicker 0.35s ease-in-out infinite alternate;
+}
+
+.checklist {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.checkItem {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  color: var(--fgColor-muted);
+}
+.checkDot {
+  display: inline-flex;
+  color: var(--fgColor-success);
+}
+
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0.15;
+    transform: scale(0.8);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-2deg);
+  }
+  50% {
+    transform: translateY(-8px) rotate(2deg);
+  }
+}
+
+@keyframes flicker {
+  from {
+    opacity: 0.5;
+    transform: scaleY(0.8);
+  }
+  to {
+    opacity: 1;
+    transform: scaleY(1.1);
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes shoot {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+  6% {
+    opacity: 1;
+  }
+  18% {
+    opacity: 0;
+    transform: translate(70vw, 40vh);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(70vw, 40vh);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .star,
+  .shootingStar,
+  .orbitOne,
+  .orbitTwo,
+  .rocket,
+  .thrust {
+    animation: none;
+  }
+}
