@@ -34,10 +34,7 @@ export function BucketsStep({
   onBack,
   onContinue,
 }: BucketsStepProps) {
-  const selected = useMemo(
-    () => buckets.filter((b) => b.selected),
-    [buckets],
-  );
+  const selected = useMemo(() => buckets.filter((b) => b.selected), [buckets]);
 
   const totalsByType = useMemo(() => {
     const totals: Record<BucketType, number> = {
@@ -89,7 +86,10 @@ export function BucketsStep({
           <Heading as="h1" variant="medium">
             Set up your budget buckets
           </Heading>
-          <Text as="p" style={{ color: "var(--fgColor-muted)", marginTop: "0.25rem" }}>
+          <Text
+            as="p"
+            style={{ color: "var(--fgColor-muted)", marginTop: "0.25rem" }}
+          >
             Choose how you want to organize spending and set a monthly target
             for each. These are starting suggestions &mdash; keep what fits,
             change the rest.
@@ -133,7 +133,9 @@ export function BucketsStep({
             <Text size="small" style={{ color: "var(--fgColor-muted)" }}>
               Monthly total
             </Text>
-            <span className={styles.summaryValue}>{formatUSD(monthlyTotal)}</span>
+            <span className={styles.summaryValue}>
+              {formatUSD(monthlyTotal)}
+            </span>
           </div>
           <div
             className={styles.summaryStat}

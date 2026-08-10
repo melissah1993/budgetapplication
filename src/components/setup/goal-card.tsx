@@ -48,7 +48,10 @@ export function GoalCard({ goal, onChange, onRemove }: GoalCardProps) {
 
   const pct =
     tracksCurrent && goal.targetAmount > 0
-      ? Math.min(100, Math.round((goal.currentAmount / goal.targetAmount) * 100))
+      ? Math.min(
+          100,
+          Math.round((goal.currentAmount / goal.targetAmount) * 100),
+        )
       : 0;
 
   return (
@@ -174,10 +177,7 @@ export function GoalCard({ goal, onChange, onRemove }: GoalCardProps) {
           onChange={(index) => onChange({ priority: PRIORITY_ORDER[index] })}
         >
           {PRIORITY_ORDER.map((p) => (
-            <SegmentedControl.Button
-              key={p}
-              selected={goal.priority === p}
-            >
+            <SegmentedControl.Button key={p} selected={goal.priority === p}>
               {p.charAt(0).toUpperCase() + p.slice(1)}
             </SegmentedControl.Button>
           ))}
@@ -197,7 +197,11 @@ export function GoalCard({ goal, onChange, onRemove }: GoalCardProps) {
             <span>{formatUSD(goal.currentAmount)}</span>
             <span>{formatUSD(goal.targetAmount)}</span>
           </div>
-          <ProgressBar progress={pct} barSize="small" aria-label="Goal progress" />
+          <ProgressBar
+            progress={pct}
+            barSize="small"
+            aria-label="Goal progress"
+          />
         </div>
       ) : (
         <Text size="small" style={{ color: "var(--fgColor-muted)" }}>

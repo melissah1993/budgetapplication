@@ -42,8 +42,7 @@ export interface SetupPlanInput {
 }
 
 export type SaveSetupResult =
-  | { ok: true; alreadyOnboarded?: boolean }
-  | { ok: false; error: string };
+  { ok: true; alreadyOnboarded?: boolean } | { ok: false; error: string };
 
 /** Wizard goal types map onto the DB goal_type enum. */
 const GOAL_TYPE_MAP: Record<SetupGoalInput["type"], GoalTypeDb> = {

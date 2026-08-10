@@ -18,7 +18,6 @@ async function hasCompletedSetup(
     .select("onboarded_at")
     .eq("id", userId)
     .maybeSingle();
-  console.log("[v0] hasCompletedSetup", { userId, data, error });
   if (error) return false;
   return Boolean(data?.onboarded_at);
 }
@@ -40,7 +39,6 @@ export async function login(formData: FormData) {
 
   // Honor an explicit redirect (e.g. from a protected page they were sent
   // away from), otherwise route based on whether setup is complete.
-  console.log("[v0] login requestedRedirect", JSON.stringify(requestedRedirect));
   if (requestedRedirect) {
     redirect(requestedRedirect);
   }
@@ -49,7 +47,6 @@ export async function login(formData: FormData) {
   const onboarded = userId
     ? await hasCompletedSetup(supabase as unknown as AppSupabaseClient, userId)
     : false;
-  console.log("[v0] login decision", { userId, onboarded });
   if (userId && !onboarded) {
     redirect("/setup");
   }

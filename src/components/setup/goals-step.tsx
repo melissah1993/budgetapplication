@@ -8,11 +8,7 @@ import {
   ArrowLeftIcon,
 } from "@primer/octicons-react";
 import { GoalCard } from "./goal-card";
-import {
-  type Goal,
-  GOAL_TYPE_DEFAULT_PRIORITY,
-  nextId,
-} from "./setup-types";
+import { type Goal, GOAL_TYPE_DEFAULT_PRIORITY, nextId } from "./setup-types";
 import styles from "./setup.module.css";
 
 interface GoalsStepProps {
@@ -102,7 +98,9 @@ export function GoalsStep({
           <button type="button" className={styles.addTile} onClick={addGoal}>
             <PlusIcon size={24} />
             <Text weight="semibold">Add another goal</Text>
-            <Text size="small">Emergency fund, travel, debt payoff&hellip;</Text>
+            <Text size="small">
+              Emergency fund, travel, debt payoff&hellip;
+            </Text>
           </button>
         </div>
       )}

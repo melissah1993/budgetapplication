@@ -63,13 +63,20 @@ export function CompletionStep({
           {stats.map((s) => {
             const Icon = s.icon;
             return (
-              <div key={s.label} className={styles.miniCard} style={{ alignItems: "flex-start" }}>
+              <div
+                key={s.label}
+                className={styles.miniCard}
+                style={{ alignItems: "flex-start" }}
+              >
                 <span className={styles.miniIcon}>
                   <Icon size={18} />
                 </span>
                 <Text
                   weight="semibold"
-                  style={{ fontSize: "1.25rem", fontVariantNumeric: "tabular-nums" }}
+                  style={{
+                    fontSize: "1.25rem",
+                    fontVariantNumeric: "tabular-nums",
+                  }}
                 >
                   {s.value}
                 </Text>

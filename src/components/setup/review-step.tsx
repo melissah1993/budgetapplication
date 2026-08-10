@@ -61,10 +61,7 @@ export function ReviewStep({
   launching,
   error,
 }: ReviewStepProps) {
-  const selected = useMemo(
-    () => buckets.filter((b) => b.selected),
-    [buckets],
-  );
+  const selected = useMemo(() => buckets.filter((b) => b.selected), [buckets]);
 
   const totalsByType = useMemo(() => {
     const totals: Record<BucketType, number> = {
@@ -109,7 +106,9 @@ export function ReviewStep({
         {/* Spending plan */}
         <section className={styles.reviewCard}>
           <div className={styles.reviewCardHead}>
-            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+            <div
+              style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}
+            >
               <MeterIcon size={18} />
               <Heading as="h2" variant="small">
                 Spending plan
@@ -119,7 +118,11 @@ export function ReviewStep({
               as="button"
               onClick={onEditBuckets}
               muted
-              style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem" }}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "0.25rem",
+              }}
             >
               <PencilIcon size={14} /> Edit
             </Link>
@@ -156,7 +159,10 @@ export function ReviewStep({
               ))}
               <div
                 className={styles.allocRow}
-                style={{ marginTop: "0.5rem", borderTop: "1px solid var(--borderColor-default)" }}
+                style={{
+                  marginTop: "0.5rem",
+                  borderTop: "1px solid var(--borderColor-default)",
+                }}
               >
                 <Text weight="semibold">Total monthly</Text>
                 <Text className={styles.num} weight="semibold">
@@ -168,7 +174,8 @@ export function ReviewStep({
                 size="small"
                 style={{ color: "var(--fgColor-muted)", marginTop: "0.75rem" }}
               >
-                {selected.length} active bucket{selected.length === 1 ? "" : "s"}
+                {selected.length} active bucket
+                {selected.length === 1 ? "" : "s"}
               </Text>
             </>
           )}
@@ -177,7 +184,9 @@ export function ReviewStep({
         {/* Goals */}
         <section className={styles.reviewCard}>
           <div className={styles.reviewCardHead}>
-            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+            <div
+              style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}
+            >
               <GoalIcon size={18} />
               <Heading as="h2" variant="small">
                 Goals
@@ -187,7 +196,11 @@ export function ReviewStep({
               as="button"
               onClick={onEditGoals}
               muted
-              style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem" }}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "0.25rem",
+              }}
             >
               <PencilIcon size={14} /> Edit
             </Link>
@@ -205,7 +218,9 @@ export function ReviewStep({
                 tracks && goal.targetAmount > 0
                   ? Math.min(
                       100,
-                      Math.round((goal.currentAmount / goal.targetAmount) * 100),
+                      Math.round(
+                        (goal.currentAmount / goal.targetAmount) * 100,
+                      ),
                     )
                   : 0;
               return (
@@ -220,7 +235,9 @@ export function ReviewStep({
                       }}
                     >
                       <Icon size={16} />
-                      <Text weight="semibold">{goal.name || "Untitled goal"}</Text>
+                      <Text weight="semibold">
+                        {goal.name || "Untitled goal"}
+                      </Text>
                     </div>
                     <Label variant={PRIORITY_VARIANT[goal.priority]}>
                       {PRIORITY_LABELS[goal.priority]} Priority
@@ -229,8 +246,12 @@ export function ReviewStep({
 
                   {tracks ? (
                     <>
-                      <Text size="small" style={{ color: "var(--fgColor-muted)" }}>
-                        {formatUSD(goal.currentAmount)} / {formatUSD(goal.targetAmount)}
+                      <Text
+                        size="small"
+                        style={{ color: "var(--fgColor-muted)" }}
+                      >
+                        {formatUSD(goal.currentAmount)} /{" "}
+                        {formatUSD(goal.targetAmount)}
                       </Text>
                       <ProgressBar
                         progress={pct}
@@ -239,7 +260,10 @@ export function ReviewStep({
                       />
                     </>
                   ) : (
-                    <Text size="small" style={{ color: "var(--fgColor-muted)" }}>
+                    <Text
+                      size="small"
+                      style={{ color: "var(--fgColor-muted)" }}
+                    >
                       Pay down {formatUSD(goal.currentAmount)} to a $0 balance
                     </Text>
                   )}
@@ -254,7 +278,8 @@ export function ReviewStep({
                         gap: "0.25rem",
                       }}
                     >
-                      <CalendarIcon size={12} /> {formatTargetDate(goal.targetDate)}
+                      <CalendarIcon size={12} />{" "}
+                      {formatTargetDate(goal.targetDate)}
                     </Text>
                   ) : null}
                 </div>

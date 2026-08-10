@@ -80,7 +80,9 @@ export function BucketRow({ bucket, onChange, onRemove }: BucketRowProps) {
               leadingVisual="$"
               trailingVisual="/mo"
               aria-label={`${bucket.name} monthly target`}
-              value={Number.isFinite(bucket.monthlyTarget) ? bucket.monthlyTarget : 0}
+              value={
+                Number.isFinite(bucket.monthlyTarget) ? bucket.monthlyTarget : 0
+              }
               validationStatus={targetInvalid ? "error" : undefined}
               onChange={(e) =>
                 onChange({ monthlyTarget: Math.max(0, Number(e.target.value)) })
@@ -95,9 +97,7 @@ export function BucketRow({ bucket, onChange, onRemove }: BucketRowProps) {
               size="small"
               aria-label={`${bucket.name} type`}
               value={bucket.type}
-              onChange={(e) =>
-                onChange({ type: e.target.value as BucketType })
-              }
+              onChange={(e) => onChange({ type: e.target.value as BucketType })}
             >
               {BUCKET_TYPE_ORDER.map((t) => (
                 <Select.Option key={t} value={t}>
