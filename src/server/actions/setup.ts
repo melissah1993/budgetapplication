@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { getUser } from "@/lib/supabase/get-user";
 import { createClient } from "@/lib/supabase/server";
 import type { AppSupabaseClient } from "@/server/supabase-client";
@@ -87,18 +88,30 @@ export async function saveSetupPlan(
 
   const supabase = (await createClient()) as unknown as AppSupabaseClient;
 
-  // Idempotency guard — avoid duplicating buckets on a re-run.
-  const { data: existing, error: existingError } = await supabase
-    .from("budget_buckets")
-    .select("id")
-    .eq("user_id", user.id)
-    .limit(1);
+  // Idempotency guard — a trigger seeds default buckets on signup, so "has
+  // buckets" can't signal completion. Use the explicit onboarding flag instead.
+  const { data: profile, error: profileError } = await supabase
+    .from("profiles")
+    .select("onboarded_at")
+    .eq("id", user.id)
+    .maybeSingle();
 
-  if (existingError) {
+  if (profileError) {
     return { ok: false, error: "Could not verify your existing setup." };
   }
-  if (existing && existing.length > 0) {
+  if (profile?.onboarded_at) {
     return { ok: true, alreadyOnboarded: true };
+  }
+
+  // Replace the trigger-seeded starter buckets with the user's chosen plan.
+  // Targets cascade on delete; a brand-new account has no transactions yet.
+  const { error: clearError } = await supabase
+    .from("budget_buckets")
+    .delete()
+    .eq("user_id", user.id);
+
+  if (clearError) {
+    return { ok: false, error: "Could not reset your starter buckets." };
   }
 
   // Resolve (or create) the current monthly budget period.
@@ -207,5 +220,16 @@ export async function saveSetupPlan(
     }
   }
 
+  // Mark onboarding complete so the flow isn't shown again.
+  const { error: onboardError } = await supabase
+    .from("profiles")
+    .update({ onboarded_at: new Date().toISOString() })
+    .eq("id", user.id);
+
+  if (onboardError) {
+    return { ok: false, error: "Could not finalize your setup." };
+  }
+
+  revalidatePath("/dashboard");
   return { ok: true };
 }

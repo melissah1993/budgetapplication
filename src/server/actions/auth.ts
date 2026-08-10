@@ -5,20 +5,21 @@ import { createClient } from "@/lib/supabase/server";
 import type { AppSupabaseClient } from "@/server/supabase-client";
 
 /**
- * A commander is "onboarded" once they have at least one budget bucket.
- * Un-onboarded users are routed into the first-run setup ("flight plan").
+ * A commander is "onboarded" once they've completed the first-run setup, which
+ * stamps `profiles.onboarded_at`. (A signup trigger seeds default buckets, so
+ * bucket presence alone can't signal completion.)
  */
 async function hasCompletedSetup(
   supabase: AppSupabaseClient,
   userId: string,
 ): Promise<boolean> {
   const { data, error } = await supabase
-    .from("budget_buckets")
-    .select("id")
-    .eq("user_id", userId)
-    .limit(1);
+    .from("profiles")
+    .select("onboarded_at")
+    .eq("id", userId)
+    .maybeSingle();
   if (error) return false;
-  return Boolean(data && data.length > 0);
+  return Boolean(data?.onboarded_at);
 }
 
 export async function login(formData: FormData) {

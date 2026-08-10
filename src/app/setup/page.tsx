@@ -16,15 +16,15 @@ export default async function SetupPage() {
     redirect("/login?redirect=/setup");
   }
 
-  // Commanders who already have a flight plan skip straight to the dashboard.
+  // Commanders who already completed onboarding skip to the dashboard.
   const supabase = (await createClient()) as unknown as AppSupabaseClient;
-  const { data: existing } = await supabase
-    .from("budget_buckets")
-    .select("id")
-    .eq("user_id", user.id)
-    .limit(1);
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("onboarded_at")
+    .eq("id", user.id)
+    .maybeSingle();
 
-  if (existing && existing.length > 0) {
+  if (profile?.onboarded_at) {
     redirect("/dashboard");
   }
 
