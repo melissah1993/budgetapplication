@@ -8,12 +8,12 @@ export default async function PaychecksPage() {
     <MissionPanel
       icon="paychecks"
       title="Paychecks"
-      description="Paychecks are your fuel deliveries. Map out when income lands so every horizon is fully fueled before the next burn."
+      description="Paychecks are your mission deliveries. Map out when income lands so every horizon is fully funded before the next paycheck."
       email={user?.email ?? undefined}
       objectives={[
         "Schedule recurring income sources",
         "Project the next paycheck horizon",
-        "Allocate incoming fuel to buckets and goals",
+        "Allocate incoming income to buckets and goals",
       ]}
     />
   );

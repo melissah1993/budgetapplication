@@ -70,7 +70,7 @@ export function DashboardView({
           size="small"
           style={{ color: "var(--fgColor-muted)", marginTop: "0.5rem" }}
         >
-          Fuel reserves until your next paycheck horizon:{" "}
+          Safe to spend until your next paycheck on{" "}
           {safeToSpend.nextPaycheckDate ?? "not set"}
         </Text>
 
