@@ -3,6 +3,7 @@ import { updateSession } from "@/lib/supabase/middleware";
 
 const protectedPrefixes = [
   "/dashboard",
+  "/setup",
   "/transactions",
   "/paychecks",
   "/debts",

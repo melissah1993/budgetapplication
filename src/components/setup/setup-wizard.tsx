@@ -1,0 +1,220 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Text, Label } from "@primer/react";
+import { RocketIcon } from "@primer/octicons-react";
+import { SpaceBackdrop } from "@/components/shell/space-backdrop";
+import { saveSetupPlan, type SetupPlanInput } from "@/server/actions/setup";
+import { SetupStepper } from "./setup-stepper";
+import { WelcomeStep } from "./welcome-step";
+import { BucketsStep } from "./buckets-step";
+import { GoalsStep } from "./goals-step";
+import { ReviewStep } from "./review-step";
+import { CompletionStep } from "./completion-step";
+import {
+  type Bucket,
+  type Goal,
+  type SetupState,
+  buildInitialState,
+} from "./setup-types";
+import styles from "./setup.module.css";
+
+const STORAGE_KEY = "mc.setup.v1";
+
+interface PersistedShape {
+  state: SetupState;
+  step: number;
+}
+
+export function SetupWizard() {
+  const router = useRouter();
+  const [state, setState] = useState<SetupState>(() => buildInitialState());
+  const [step, setStep] = useState(0);
+  const [launching, setLaunching] = useState(false);
+  const [launchError, setLaunchError] = useState<string | null>(null);
+  const [hydrated, setHydrated] = useState(false);
+
+  // Restore persisted progress on mount (survives refresh in the prototype).
+  useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as PersistedShape;
+        if (parsed.state) setState(parsed.state);
+        // Never restore straight into the completion screen.
+        if (typeof parsed.step === "number") {
+          setStep(Math.min(parsed.step, 3));
+        }
+      }
+    } catch {
+      // Ignore malformed storage and start fresh.
+    }
+    setHydrated(true);
+  }, []);
+
+  // Persist whenever meaningful state changes (after initial hydration).
+  useEffect(() => {
+    if (!hydrated) return;
+    try {
+      const payload: PersistedShape = { state, step };
+      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    } catch {
+      // Storage may be unavailable (private mode); progress just won't persist.
+    }
+  }, [state, step, hydrated]);
+
+  const goTo = useCallback((next: number) => {
+    setState((prev) => ({
+      ...prev,
+      furthestStep: Math.max(prev.furthestStep, next),
+    }));
+    setStep(next);
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }, []);
+
+  const setBuckets = useCallback(
+    (buckets: Bucket[]) => setState((prev) => ({ ...prev, buckets })),
+    [],
+  );
+  const setGoals = useCallback(
+    (goals: Goal[]) => setState((prev) => ({ ...prev, goals })),
+    [],
+  );
+
+  const finishAndExit = useCallback(() => {
+    try {
+      sessionStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // no-op
+    }
+    router.push("/dashboard");
+  }, [router]);
+
+  const launch = useCallback(async () => {
+    setLaunchError(null);
+    setLaunching(true);
+
+    const selected = state.buckets.filter((b) => b.selected);
+    const plan: SetupPlanInput = {
+      buckets: selected.map((b) => ({
+        name: b.name,
+        monthlyTarget: b.monthlyTarget,
+        type: b.type,
+        limitMode: b.limitMode,
+      })),
+      goals: state.goals.map((g) => ({
+        name: g.name,
+        type: g.type,
+        targetAmount: g.targetAmount,
+        currentAmount: g.currentAmount,
+        targetDate: g.targetDate,
+        priority: g.priority,
+      })),
+    };
+
+    try {
+      const result = await saveSetupPlan(plan);
+      if (!result.ok) {
+        setLaunchError(result.error);
+        setLaunching(false);
+        return;
+      }
+      try {
+        sessionStorage.removeItem(STORAGE_KEY);
+      } catch {
+        // no-op
+      }
+      setLaunching(false);
+      goTo(4);
+    } catch {
+      setLaunchError(
+        "Something went wrong saving your plan. Please try again.",
+      );
+      setLaunching(false);
+    }
+  }, [state.buckets, state.goals, goTo]);
+
+  const selectedBuckets = state.buckets.filter((b) => b.selected);
+  const monthlyTotal = selectedBuckets.reduce(
+    (sum, b) => sum + (b.monthlyTarget || 0),
+    0,
+  );
+
+  return (
+    <main className={styles.scene}>
+      <SpaceBackdrop count={90} />
+
+      <header className={styles.topbar}>
+        <div className={styles.brand}>
+          <span className={styles.badge}>
+            <RocketIcon size={20} />
+          </span>
+          <div>
+            <Text size="small" weight="semibold" className={styles.eyebrow}>
+              Mission Control
+            </Text>
+            <Text weight="semibold">Financial setup</Text>
+          </div>
+        </div>
+        <Label variant="accent">Flight plan</Label>
+      </header>
+
+      {step < 4 ? (
+        <SetupStepper
+          current={step}
+          furthest={state.furthestStep}
+          onJump={goTo}
+        />
+      ) : null}
+
+      <div className={styles.stage}>
+        {step === 0 ? (
+          <WelcomeStep onBegin={() => goTo(1)} onSkip={finishAndExit} />
+        ) : null}
+
+        {step === 1 ? (
+          <BucketsStep
+            buckets={state.buckets}
+            onChange={setBuckets}
+            onBack={() => goTo(0)}
+            onContinue={() => goTo(2)}
+          />
+        ) : null}
+
+        {step === 2 ? (
+          <GoalsStep
+            goals={state.goals}
+            onChange={setGoals}
+            onBack={() => goTo(1)}
+            onContinue={() => goTo(3)}
+          />
+        ) : null}
+
+        {step === 3 ? (
+          <ReviewStep
+            buckets={state.buckets}
+            goals={state.goals}
+            onEditBuckets={() => goTo(1)}
+            onEditGoals={() => goTo(2)}
+            onBack={() => goTo(2)}
+            onLaunch={launch}
+            launching={launching}
+            error={launchError}
+          />
+        ) : null}
+
+        {step === 4 ? (
+          <CompletionStep
+            bucketCount={selectedBuckets.length}
+            goalCount={state.goals.length}
+            monthlyTotal={monthlyTotal}
+            onEnter={finishAndExit}
+          />
+        ) : null}
+      </div>
+    </main>
+  );
+}

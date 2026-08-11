@@ -1070,6 +1070,7 @@ export type Database = {
           created_at: string
           display_name: string | null
           id: string
+          onboarded_at: string | null
           required_cash_buffer_cents: number
           timezone: string
           updated_at: string
@@ -1078,6 +1079,7 @@ export type Database = {
           created_at?: string
           display_name?: string | null
           id: string
+          onboarded_at?: string | null
           required_cash_buffer_cents?: number
           timezone?: string
           updated_at?: string
@@ -1086,6 +1088,7 @@ export type Database = {
           created_at?: string
           display_name?: string | null
           id?: string
+          onboarded_at?: string | null
           required_cash_buffer_cents?: number
           timezone?: string
           updated_at?: string

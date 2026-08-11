@@ -1,0 +1,115 @@
+/* Shared "console panel" surfaces for the authenticated app.
+   Tokens only; layout + glass treatment live here. */
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+@media (max-width: 767px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.panel {
+  border: 1px solid var(--borderColor-default);
+  border-radius: var(--borderRadius-large, 12px);
+  background: color-mix(in srgb, var(--bgColor-inset) 80%, transparent);
+  backdrop-filter: blur(8px);
+  padding: 1.5rem;
+}
+
+.hero {
+  grid-column: 1 / -1;
+  position: relative;
+  overflow: hidden;
+  background:
+    linear-gradient(
+      150deg,
+      color-mix(in srgb, var(--bgColor-accent-emphasis) 18%, transparent),
+      transparent 60%
+    ),
+    color-mix(in srgb, var(--bgColor-inset) 82%, transparent);
+}
+
+.span2 {
+  grid-column: 1 / -1;
+}
+
+.panelHead {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  margin-bottom: 1rem;
+}
+
+.iconChip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  color: var(--fgColor-accent);
+  background: color-mix(
+    in srgb,
+    var(--bgColor-accent-emphasis) 16%,
+    transparent
+  );
+}
+
+.statBig {
+  font-size: clamp(2.25rem, 6vw, 3rem);
+  font-weight: 600;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--fgColor-default);
+}
+
+.rows {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.rowBetween {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--borderColor-muted);
+}
+
+.rowBetween:first-child {
+  border-top: none;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.goal {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--borderColor-muted);
+}
+
+.goal:first-child {
+  border-top: none;
+}
+
+.goalTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
