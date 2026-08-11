@@ -64,6 +64,24 @@ pnpm db:types
 pnpm seed:demo   # requires DEMO_USER_ID
 ```
 
+## Pre-flight checks (mandatory before treating any task as done)
+
+Run all of these before reporting a task complete, not just the one that seems relevant:
+
+```bash
+pnpm install     # only if package.json changed since last install — see below
+pnpm typecheck
+pnpm lint
+pnpm test
+pnpm format:check
+```
+
+Run `pnpm build` too for anything touching routing, config, or dependencies — `dev` mode hides some failures `build` catches.
+
+- **Dependency drift**: if `package.json` has changed (yours or a pulled commit) and `node_modules` wasn't reinstalled, the dev server fails at runtime with confusing resolution errors (e.g. missing CSS imports from a package) rather than a clear "module not found." Diff `package.json` against what's actually in `node_modules/<pkg>/package.json` when a dependency-shaped error shows up, and run `pnpm install` before debugging further.
+- **Formatting false positives**: line endings are pinned to LF via `.gitattributes` (`* text=auto eol=lf`). If `pnpm format:check` suddenly flags a large fraction of the repo at once, that's almost certainly a line-ending mismatch, not real drift — confirm with `git diff --ignore-space-at-eol -- <file>` before running `pnpm format` broadly. A `--write` across many files with no reviewable diff is a sign something's wrong, not a fix.
+- **Testing authenticated UI**: pages under `src/app/(protected)/` require a logged-in session, which requires local Supabase (`pnpm supabase:start`, needs Docker). If Docker isn't available, say so explicitly and fall back to source-level review — do not claim a page was "verified" or "checked in the browser" without an actual authenticated render.
+
 ## Security constraints
 
 - Never expose Supabase service-role key to the browser
