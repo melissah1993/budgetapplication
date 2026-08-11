@@ -34,7 +34,11 @@
   height: 40px;
   border-radius: 10px;
   color: var(--fgColor-accent);
-  background: color-mix(in srgb, var(--bgColor-accent-emphasis) 18%, transparent);
+  background: color-mix(
+    in srgb,
+    var(--bgColor-accent-emphasis) 18%,
+    transparent
+  );
   border: 1px solid var(--borderColor-accent-muted, var(--borderColor-default));
 }
 
@@ -164,9 +168,14 @@
   height: 76px;
   border-radius: 20px;
   color: var(--fgColor-accent);
-  background: color-mix(in srgb, var(--bgColor-accent-emphasis) 16%, transparent);
+  background: color-mix(
+    in srgb,
+    var(--bgColor-accent-emphasis) 16%,
+    transparent
+  );
   border: 1px solid var(--borderColor-accent-muted, var(--borderColor-default));
-  box-shadow: 0 0 40px color-mix(in srgb, var(--bgColor-accent-emphasis) 30%, transparent);
+  box-shadow: 0 0 40px
+    color-mix(in srgb, var(--bgColor-accent-emphasis) 30%, transparent);
 }
 
 .welcomeCards {
@@ -202,7 +211,11 @@
   height: 34px;
   border-radius: 8px;
   color: var(--fgColor-accent);
-  background: color-mix(in srgb, var(--bgColor-accent-emphasis) 14%, transparent);
+  background: color-mix(
+    in srgb,
+    var(--bgColor-accent-emphasis) 14%,
+    transparent
+  );
 }
 
 /* ---- Section headings ---- */
@@ -222,7 +235,11 @@
   flex-shrink: 0;
   border-radius: 10px;
   color: var(--fgColor-accent);
-  background: color-mix(in srgb, var(--bgColor-accent-emphasis) 14%, transparent);
+  background: color-mix(
+    in srgb,
+    var(--bgColor-accent-emphasis) 14%,
+    transparent
+  );
 }
 
 .eyebrow {
@@ -255,7 +272,11 @@
 
 .bucketRow.selected {
   border-color: var(--borderColor-accent-emphasis, var(--fgColor-accent));
-  background: color-mix(in srgb, var(--bgColor-accent-emphasis) 8%, transparent);
+  background: color-mix(
+    in srgb,
+    var(--bgColor-accent-emphasis) 8%,
+    transparent
+  );
 }
 
 .bucketMain {
@@ -386,7 +407,11 @@
   flex-shrink: 0;
   border-radius: 9px;
   color: var(--fgColor-accent);
-  background: color-mix(in srgb, var(--bgColor-accent-emphasis) 14%, transparent);
+  background: color-mix(
+    in srgb,
+    var(--bgColor-accent-emphasis) 14%,
+    transparent
+  );
 }
 
 .goalFields {
@@ -547,7 +572,8 @@
     color-mix(in srgb, var(--bgColor-accent-emphasis) 90%, white 10%),
     var(--bgColor-accent-emphasis)
   );
-  box-shadow: 0 0 60px color-mix(in srgb, var(--bgColor-accent-emphasis) 45%, transparent);
+  box-shadow: 0 0 60px
+    color-mix(in srgb, var(--bgColor-accent-emphasis) 45%, transparent);
   animation: liftoff 3s ease-in-out infinite;
 }
 

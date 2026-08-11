@@ -93,6 +93,7 @@ Use the Mission Control metaphor at different strengths depending on context.
 Use freely in login, onboarding, empty states, celebrations, completion states, loading states, achievement moments, marketing, and brand copy.
 
 Examples:
+
 - Flight Deck
 - Mission Control
 - Pre-flight sign in
@@ -107,6 +108,7 @@ Examples:
 Use selectively in navigation, progress, projections, goals, and status messaging.
 
 Possible examples:
+
 - Mission
 - Trajectory
 - Command Center
@@ -118,6 +120,7 @@ Possible examples:
 Use for actual financial decisions and numbers.
 
 Prefer:
+
 - Safe to Spend
 - Budget Available
 - Goal Progress
@@ -144,6 +147,7 @@ The product should not manufacture engagement through meaningless points, badges
 Real financial outcomes are the score.
 
 Examples of meaningful progress moments:
+
 - credit card paid off
 - emergency-fund milestone reached
 - zero new revolving purchases for a month
@@ -235,16 +239,16 @@ Do not expose unfinished navigation purely to make the product appear complete.
 
 # Sprint UI Tracker
 
-| Sprint | Product capability | Primary surfaces | Status |
-|---|---|---|---|
-| 1 | Buckets + Goals | Bucket Manager, Goals Overview | Planned |
-| 2 | Accounts + Balances | Account Setup, Account Overview | Planned |
-| 3 | Transaction Import + Categorization | Import Flow, Transaction Review | Planned |
-| 4 | Paychecks + Bills | Paycheck Planner, Bills Manager | Planned |
-| 5 | Safe to Spend | Mission Control Dashboard | Planned |
-| 6 | Reconciliation | Monthly Close, Variance Review | Planned |
-| 7 | Debt Engine | Debt Command Center | Future |
-| 8 | Scenario Engine | Can I Afford This? | Future |
+| Sprint | Product capability                  | Primary surfaces                | Status  |
+| ------ | ----------------------------------- | ------------------------------- | ------- |
+| 1      | Buckets + Goals                     | Bucket Manager, Goals Overview  | Planned |
+| 2      | Accounts + Balances                 | Account Setup, Account Overview | Planned |
+| 3      | Transaction Import + Categorization | Import Flow, Transaction Review | Planned |
+| 4      | Paychecks + Bills                   | Paycheck Planner, Bills Manager | Planned |
+| 5      | Safe to Spend                       | Mission Control Dashboard       | Planned |
+| 6      | Reconciliation                      | Monthly Close, Variance Review  | Planned |
+| 7      | Debt Engine                         | Debt Command Center             | Future  |
+| 8      | Scenario Engine                     | Can I Afford This?              | Future  |
 
 ---
 
@@ -253,6 +257,7 @@ Do not expose unfinished navigation purely to make the product appear complete.
 ## Authentication / Login
 
 Current visual direction:
+
 - space / flight-deck environment
 - dark background
 - subtle star field
@@ -269,6 +274,7 @@ Theme should enhance usability, not obscure it.
 ## Bucket Manager
 
 ### Questions
+
 - What did I plan to spend?
 - What have I already spent?
 - What remains?
@@ -278,6 +284,7 @@ Theme should enhance usability, not obscure it.
 - How much remains this month?
 
 ### Required states
+
 - populated
 - empty
 - under budget
@@ -288,6 +295,7 @@ Theme should enhance usability, not obscure it.
 - error
 
 ### Core interactions
+
 - create bucket
 - edit bucket
 - deactivate bucket
@@ -321,6 +329,7 @@ Do not treat internal transfers as spending, debt payments as lifestyle spending
 ## Goals Overview
 
 ### Questions
+
 - What am I working toward?
 - How much is funded?
 - What needs attention?
@@ -328,6 +337,7 @@ Do not treat internal transfers as spending, debt payments as lifestyle spending
 - Am I on track for the target date?
 
 ### Required states
+
 - not started
 - on track
 - behind
@@ -337,6 +347,7 @@ Do not treat internal transfers as spending, debt payments as lifestyle spending
 - no target date
 
 ### Core interactions
+
 - create goal
 - edit goal
 - contribute
@@ -372,6 +383,7 @@ Upload
 ```
 
 Review fields:
+
 - date
 - raw description
 - normalized merchant
@@ -389,6 +401,7 @@ The user must approve ambiguous classifications. Bulk actions should be supporte
 ## Paycheck Planner
 
 ### Questions
+
 - What does this paycheck need to cover?
 - What is already allocated?
 - What remains after allocations?
@@ -415,17 +428,20 @@ Unallocated money must not automatically be labeled Safe to Spend.
 Do not finalize until underlying concepts are implemented.
 
 ### Primary
+
 - Safe to Spend
 - next paycheck / horizon
 - explanation
 
 ### Secondary
+
 - Budget Available
 - goal status
 - debt progress
 - cash position
 
 ### Attention
+
 - upcoming obligations
 - budget overages
 - promotional deadlines
@@ -437,6 +453,7 @@ The dashboard should answer questions rather than become a collection of charts.
 ## Monthly Close / Reconciliation
 
 Questions:
+
 - What did I expect?
 - What actually happened?
 - Why are they different?
@@ -478,19 +495,19 @@ The UI shows consequences, not simply approval or rejection.
 
 # Design System Tracker
 
-| Item | Status | Decision |
-|---|---|---|
-| Component foundation | Exploring | Primer currently used by v0 |
-| Typography | TBD | |
-| Spacing scale | TBD | |
-| Radius | TBD | |
-| Accent color | Exploring | Bright mission/status green |
-| Background hierarchy | Exploring | Dark space / flight-deck |
-| Surface treatment | Exploring | Glass / technical panels |
-| Dark mode | Primary direction | |
-| Light mode | Future decision | |
-| Responsive breakpoints | TBD | |
-| Icon system | TBD | |
+| Item                   | Status            | Decision                    |
+| ---------------------- | ----------------- | --------------------------- |
+| Component foundation   | Exploring         | Primer currently used by v0 |
+| Typography             | TBD               |                             |
+| Spacing scale          | TBD               |                             |
+| Radius                 | TBD               |                             |
+| Accent color           | Exploring         | Bright mission/status green |
+| Background hierarchy   | Exploring         | Dark space / flight-deck    |
+| Surface treatment      | Exploring         | Glass / technical panels    |
+| Dark mode              | Primary direction |                             |
+| Light mode             | Future decision   |                             |
+| Responsive breakpoints | TBD               |                             |
+| Icon system            | TBD               |                             |
 
 ## Primer Decision
 
@@ -499,9 +516,11 @@ v0 currently uses Primer. This is acceptable during prototyping.
 Before production UI expands significantly, choose explicitly:
 
 ### Option A — Primer becomes production foundation
+
 Update architecture documentation and standardize on Primer.
 
 ### Option B — Primer remains prototype-only
+
 Cursor translates approved interactions into the production component system.
 
 Do not allow multiple UI systems to accumulate accidentally.
@@ -518,19 +537,19 @@ Color must never be the only state indicator.
 
 # Shared Component Tracker
 
-| Component | Purpose | Status |
-|---|---|---|
-| `Money` | Consistent currency rendering | Planned |
-| `MetricCard` | Primary financial metric | Planned |
-| `StatusBadge` | Semantic state | Planned |
-| `BudgetProgress` | Planned vs actual | Planned |
-| `GoalProgress` | Goal funding status | Planned |
-| `MoneyBreakdown` | Explain calculated totals | Planned |
-| `FinancialTable` | Dense financial records | Planned |
-| `EmptyState` | First-use guidance | Planned |
+| Component                | Purpose                       | Status  |
+| ------------------------ | ----------------------------- | ------- |
+| `Money`                  | Consistent currency rendering | Planned |
+| `MetricCard`             | Primary financial metric      | Planned |
+| `StatusBadge`            | Semantic state                | Planned |
+| `BudgetProgress`         | Planned vs actual             | Planned |
+| `GoalProgress`           | Goal funding status           | Planned |
+| `MoneyBreakdown`         | Explain calculated totals     | Planned |
+| `FinancialTable`         | Dense financial records       | Planned |
+| `EmptyState`             | First-use guidance            | Planned |
 | `ConfirmFinancialAction` | Sensitive action confirmation | Planned |
-| `DateHorizon` | Calculation period | Planned |
-| `ProjectionBadge` | Projected vs actual | Planned |
+| `DateHorizon`            | Calculation period            | Planned |
+| `ProjectionBadge`        | Projected vs actual           | Planned |
 
 Build shared components from repeated needs rather than speculatively.
 
@@ -554,6 +573,7 @@ Build shared components from repeated needs rather than speculatively.
 Mission Control is desktop-first but responsive.
 
 Priority:
+
 1. desktop
 2. tablet
 3. mobile web
@@ -600,15 +620,19 @@ Implementation PR:
 [link]
 
 Approved interaction decisions:
+
 - ...
 
 Rejected alternatives:
+
 - ...
 
 Open UX questions:
+
 - ...
 
 Known UI debt:
+
 - ...
 ```
 
@@ -617,27 +641,35 @@ Known UI debt:
 # UX Decision Log
 
 ## UX-001 — UI ships with vertical slices
+
 UI is developed alongside each product/domain sprint because interaction design exposes missing requirements and prevents backend-first architecture from dictating an awkward product.
 
 ## UX-002 — v0 is the default prototyping environment
+
 Use v0 for most working UI prototypes because it aligns closely with the Next.js / Vercel frontend workflow and allows live interaction early.
 
 ## UX-003 — Vercel preview is the design review environment
+
 Deploy prototypes to Vercel previews when useful so UX can be evaluated as a real interactive product.
 
 ## UX-004 — Figma is selective
+
 Use Figma when canvas-based exploration adds value rather than as a mandatory gate.
 
 ## UX-005 — Dashboard comes after underlying concepts
+
 Do not finalize the primary dashboard before buckets, goals, transactions, accounts, paychecks, and Safe to Spend are understood.
 
 ## UX-006 — Explainability over decoration
+
 Important financial metrics should expose their calculation or underlying line items.
 
 ## UX-007 — Space metaphor has boundaries
+
 Branding and microcopy may be strongly themed. Financial values, decisions, warnings, and obligations use plain language.
 
 ## UX-008 — Real financial progress is the game
+
 Gamification reflects real outcomes rather than manufactured engagement metrics.
 
 ---
@@ -645,6 +677,7 @@ Gamification reflects real outcomes rather than manufactured engagement metrics.
 # Agent Rules for UI Work
 
 Before UI work, agents must read:
+
 - `docs/vision.md`
 - `docs/product.md`
 - `docs/rules.md`
@@ -663,11 +696,13 @@ Agents should reuse approved components, implement required states, include load
 ## Sprint 1 — Buckets + Goals
 
 ### Product
+
 - finalize bucket behavior
 - finalize goal behavior
 - define acceptance criteria
 
 ### UI
+
 - prototype Bucket Manager in v0
 - prototype Goals Overview in v0
 - continue the approved Mission Control visual direction
@@ -675,9 +710,11 @@ Agents should reuse approved components, implement required states, include load
 - establish initial design-system direction
 
 ### Architecture
+
 - Claude reviews bucket / goal persistence and domain boundaries
 
 ### Implementation
+
 - Cursor builds the approved vertical slice against real persisted data
 
 The sprint is complete only when the feature works end to end and all required UI states have been verified.
