@@ -1,5 +1,19 @@
-import { type NextRequest } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { updateSession } from "@/lib/supabase/middleware";
+
+// Copy the session cookies that updateSession refreshed onto a redirect
+// response. Without this, Response.redirect drops the rotated auth token and
+// the browser keeps a stale refresh token — causing a /dashboard ↔ /login loop.
+function redirectPreservingSession(
+  url: URL,
+  supabaseResponse: NextResponse,
+): NextResponse {
+  const redirect = NextResponse.redirect(url);
+  supabaseResponse.cookies.getAll().forEach((cookie) => {
+    redirect.cookies.set(cookie);
+  });
+  return redirect;
+}
 
 const protectedPrefixes = [
   "/dashboard",
@@ -25,13 +39,13 @@ export async function middleware(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.searchParams.set("redirect", pathname);
-    return Response.redirect(url);
+    return redirectPreservingSession(url, supabaseResponse);
   }
 
   if (pathname === "/login" && user) {
     const url = request.nextUrl.clone();
     url.pathname = "/dashboard";
-    return Response.redirect(url);
+    return redirectPreservingSession(url, supabaseResponse);
   }
 
   return supabaseResponse;
