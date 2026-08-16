@@ -626,3 +626,58 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ---- Goal forecast telemetry ---- */
+.forecast {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  padding: 0.75rem 0.875rem;
+  border-radius: 8px;
+  border: 1px solid var(--borderColor-default);
+  background: var(--bgColor-inset);
+  border-left: 3px solid var(--borderColor-default);
+}
+
+.forecast[data-status="on"] {
+  border-left-color: var(--fgColor-success, var(--bgColor-success-emphasis));
+  background: color-mix(
+    in srgb,
+    var(--bgColor-success-emphasis) 8%,
+    var(--bgColor-inset)
+  );
+}
+
+.forecast[data-status="off"] {
+  border-left-color: var(--fgColor-attention, var(--bgColor-attention-emphasis));
+  background: color-mix(
+    in srgb,
+    var(--bgColor-attention-emphasis) 8%,
+    var(--bgColor-inset)
+  );
+}
+
+.forecast[data-status="reached"] {
+  border-left-color: var(--fgColor-accent, var(--bgColor-accent-emphasis));
+  background: color-mix(
+    in srgb,
+    var(--bgColor-accent-emphasis) 8%,
+    var(--bgColor-inset)
+  );
+}
+
+.forecastHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.forecastMeta {
+  color: var(--fgColor-muted);
+}
+
+.forecastDetail {
+  color: var(--fgColor-muted);
+}

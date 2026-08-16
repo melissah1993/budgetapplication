@@ -212,7 +212,7 @@ export function forecastDebt(
       ...base,
       status: "on",
       headline: `Projected payoff: ${formatMonthYear(projectedDate)}`,
-      detail: `Projected payoff ${formatMonthYear(projectedDate)} · about ${formatUSD(roundedInterest)} remaining interest at ${aprPercent}% APR.`,
+      detail: `Projected payoff ${formatMonthYear(projectedDate)} at ${aprPercent}% APR.`,
     };
   }
 
@@ -222,7 +222,7 @@ export function forecastDebt(
       ...base,
       status: "on",
       headline: "On trajectory",
-      detail: `Projected payoff ${formatMonthYear(projectedDate)}, ahead of your ${formatMonthYear(target)} target. About ${formatUSD(roundedInterest)} interest remaining.`,
+      detail: `Projected payoff ${formatMonthYear(projectedDate)}, ahead of your ${formatMonthYear(target)} target.`,
     };
   }
 
