@@ -1,0 +1,341 @@
+/* Goal Management screen. Tokens only for color; layout + glass here.
+   Mirrors the console-panel language used across Mission Control. */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+/* ---- Page header ---- */
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.headerMain {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.875rem;
+  min-width: 0;
+}
+
+.headIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  color: var(--fgColor-accent);
+  background: color-mix(in srgb, var(--bgColor-accent-emphasis) 14%, transparent);
+}
+
+.eyebrow {
+  color: var(--fgColor-muted);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  display: block;
+}
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+/* ---- Summary stat strip ---- */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+@media (max-width: 899px) {
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 479px) {
+  .stats {
+    grid-template-columns: 1fr;
+  }
+}
+
+.statCard {
+  border: 1px solid var(--borderColor-default);
+  border-radius: var(--borderRadius-large, 12px);
+  background: color-mix(in srgb, var(--bgColor-inset) 78%, transparent);
+  backdrop-filter: blur(8px);
+  padding: 1rem 1.125rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.statLabel {
+  font-size: 0.6875rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--fgColor-muted);
+}
+
+.statValue {
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--fgColor-default);
+}
+
+/* ---- Panel wrapper ---- */
+.panel {
+  border: 1px solid var(--borderColor-default);
+  border-radius: var(--borderRadius-large, 12px);
+  background: color-mix(in srgb, var(--bgColor-inset) 80%, transparent);
+  backdrop-filter: blur(8px);
+  overflow: hidden;
+}
+
+.panelHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--borderColor-muted);
+  flex-wrap: wrap;
+}
+
+.panelHeadLeft {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.panelBody {
+  padding: 1rem 1.25rem 1.25rem;
+}
+
+/* ---- Goal card grid ---- */
+.goalGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  padding: 1.25rem;
+}
+
+@media (max-width: 767px) {
+  .goalGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.goalCard {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  border: 1px solid var(--borderColor-default);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--bgColor-default) 40%, transparent);
+  padding: 1.125rem;
+}
+
+.goalCardPaused {
+  opacity: 0.85;
+}
+
+.goalCardHead {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.goalTypeIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border-radius: 9px;
+  color: var(--fgColor-accent);
+  background: color-mix(in srgb, var(--bgColor-accent-emphasis) 14%, transparent);
+}
+
+.goalTitleWrap {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.goalName {
+  font-weight: 600;
+  color: var(--fgColor-default);
+  line-height: 1.2;
+}
+
+.goalType {
+  font-size: 0.75rem;
+  color: var(--fgColor-muted);
+}
+
+.goalBadges {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  flex-wrap: wrap;
+}
+
+.amounts {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.amountCurrent {
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: var(--fgColor-default);
+  line-height: 1.1;
+}
+
+.amountTarget {
+  font-size: 0.8125rem;
+  color: var(--fgColor-muted);
+}
+
+.metaRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  font-size: 0.8125rem;
+  color: var(--fgColor-muted);
+}
+
+.metaItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.metaNum {
+  font-variant-numeric: tabular-nums;
+  color: var(--fgColor-default);
+}
+
+.cardActions {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin-top: 0.25rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--borderColor-muted);
+}
+
+.cardActionsSpacer {
+  margin-left: auto;
+}
+
+/* ---- Reserved-for-automation preview strip ---- */
+.reserved {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+  padding: 0.75rem;
+  border: 1px dashed var(--borderColor-default);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--bgColor-inset) 30%, transparent);
+}
+
+@media (max-width: 599px) {
+  .reserved {
+    grid-template-columns: 1fr;
+  }
+}
+
+.reservedCell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.reservedLabel {
+  font-size: 0.625rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--fgColor-muted);
+}
+
+.reservedValue {
+  font-variant-numeric: tabular-nums;
+  color: var(--fgColor-muted);
+  opacity: 0.6;
+}
+
+/* ---- Dialog form ---- */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.125rem;
+}
+
+.formRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+@media (max-width: 479px) {
+  .formRow {
+    grid-template-columns: 1fr;
+  }
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.fieldLabel {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--fgColor-default);
+}
+
+.previewGoal {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--borderColor-muted);
+}
+
+.previewGoal:first-of-type {
+  border-top: none;
+}
+
+.previewGoalTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}

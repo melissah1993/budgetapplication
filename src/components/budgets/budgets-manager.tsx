@@ -196,11 +196,9 @@ export function BudgetsManager() {
               meant to go each month.
             </Blankslate.Description>
             <Blankslate.PrimaryAction
-              href="#"
-              onClick={(e: React.MouseEvent) => {
-                e.preventDefault();
-                setDialog({ mode: "create", bucket: makeEmptyBucket() });
-              }}
+              onClick={() =>
+                setDialog({ mode: "create", bucket: makeEmptyBucket() })
+              }
             >
               Create a bucket
             </Blankslate.PrimaryAction>
