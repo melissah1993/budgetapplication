@@ -85,150 +85,182 @@ export async function saveSetupPlan(
     return { ok: false, error: "You must be signed in to save your plan." };
   }
 
-  const supabase = (await createClient()) as unknown as AppSupabaseClient;
+  try {
+    const supabase = (await createClient()) as unknown as AppSupabaseClient;
 
-  // Idempotency guard — a trigger seeds default buckets on signup, so "has
-  // buckets" can't signal completion. Use the explicit onboarding flag instead.
-  const { data: profile, error: profileError } = await supabase
-    .from("profiles")
-    .select("onboarded_at")
-    .eq("id", user.id)
-    .maybeSingle();
+    // Idempotency guard — a trigger seeds default buckets on signup, so "has
+    // buckets" can't signal completion. Use the explicit onboarding flag instead.
+    const { data: profile, error: profileError } = await supabase
+      .from("profiles")
+      .select("onboarded_at")
+      .eq("id", user.id)
+      .maybeSingle();
 
-  if (profileError) {
-    return { ok: false, error: "Could not verify your existing setup." };
-  }
-  if (profile?.onboarded_at) {
-    return { ok: true, alreadyOnboarded: true };
-  }
-
-  // Replace the trigger-seeded starter buckets with the user's chosen plan.
-  // Targets cascade on delete; a brand-new account has no transactions yet.
-  const { error: clearError } = await supabase
-    .from("budget_buckets")
-    .delete()
-    .eq("user_id", user.id);
-
-  if (clearError) {
-    return { ok: false, error: "Could not reset your starter buckets." };
-  }
-
-  // Resolve (or create) the current monthly budget period.
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = now.getMonth() + 1;
-  const startsOn = `${year}-${pad(month)}-01`;
-  const lastDay = new Date(year, month, 0).getDate();
-  const endsOn = `${year}-${pad(month)}-${pad(lastDay)}`;
-
-  let periodId: string;
-  const { data: period, error: periodFindError } = await supabase
-    .from("budget_periods")
-    .select("id")
-    .eq("user_id", user.id)
-    .eq("period_type", "monthly")
-    .eq("year", year)
-    .eq("month", month)
-    .maybeSingle();
-
-  if (periodFindError) {
-    return { ok: false, error: "Could not load your budget period." };
-  }
-
-  if (period) {
-    periodId = period.id;
-  } else {
-    const { data: created, error: periodError } = await supabase
-      .from("budget_periods")
-      .insert({
-        user_id: user.id,
-        period_type: "monthly",
-        year,
-        month,
-        starts_on: startsOn,
-        ends_on: endsOn,
-      })
-      .select("id")
-      .single();
-
-    if (periodError || !created) {
-      return { ok: false, error: "Could not create your budget period." };
+    if (profileError) {
+      return { ok: false, error: "Could not verify your existing setup." };
     }
-    periodId = created.id;
-  }
+    if (profile?.onboarded_at) {
+      return { ok: true, alreadyOnboarded: true };
+    }
 
-  // Insert budget buckets, preserving order so we can zip targets back on.
-  const bucketRows = plan.buckets.map((b) => ({
-    user_id: user.id,
-    name: b.name.trim() || "Untitled bucket",
-    bucket_type: b.type as BucketType,
-  }));
-
-  if (bucketRows.length > 0) {
-    const { data: insertedBuckets, error: bucketError } = await supabase
+    // Replace the trigger-seeded starter buckets with the user's chosen plan.
+    // Targets cascade on delete; a brand-new account has no transactions yet.
+    const { error: clearError } = await supabase
       .from("budget_buckets")
-      .insert(bucketRows)
-      .select("id");
+      .delete()
+      .eq("user_id", user.id);
 
-    if (bucketError || !insertedBuckets) {
-      return { ok: false, error: "Could not create your budget buckets." };
+    if (clearError) {
+      return { ok: false, error: "Could not reset your starter buckets." };
     }
 
-    const targetRows = insertedBuckets.map((row, i) => ({
-      user_id: user.id,
-      period_id: periodId,
-      bucket_id: row.id,
-      planned_cents: toCents(plan.buckets[i]?.monthlyTarget ?? 0),
-      cap_type: (plan.buckets[i]?.limitMode ?? "none") as CapType,
-    }));
+    // Resolve (or create) the current monthly budget period.
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = now.getMonth() + 1;
+    const startsOn = `${year}-${pad(month)}-01`;
+    const lastDay = new Date(year, month, 0).getDate();
+    const endsOn = `${year}-${pad(month)}-${pad(lastDay)}`;
 
-    const { error: targetError } = await supabase
-      .from("budget_bucket_targets")
-      .insert(targetRows);
+    let periodId: string;
+    const { data: period, error: periodFindError } = await supabase
+      .from("budget_periods")
+      .select("id")
+      .eq("user_id", user.id)
+      .eq("period_type", "monthly")
+      .eq("year", year)
+      .eq("month", month)
+      .maybeSingle();
 
-    if (targetError) {
-      return { ok: false, error: "Could not save your budget targets." };
+    if (periodFindError) {
+      return { ok: false, error: "Could not load your budget period." };
     }
-  }
 
-  // Insert financial goals. Debt payoff goals track the balance as the target.
-  const goalRows = plan.goals.map((g) => {
-    const isDebt = g.type === "debt_payoff";
-    const targetCents = isDebt
-      ? toCents(g.currentAmount)
-      : toCents(g.targetAmount);
-    const currentCents = isDebt ? 0 : toCents(g.currentAmount);
+    if (period) {
+      periodId = period.id;
+    } else {
+      const { data: created, error: periodError } = await supabase
+        .from("budget_periods")
+        .insert({
+          user_id: user.id,
+          period_type: "monthly",
+          year,
+          month,
+          starts_on: startsOn,
+          ends_on: endsOn,
+        })
+        .select("id")
+        .single();
 
+      if (periodError || !created) {
+        return { ok: false, error: "Could not create your budget period." };
+      }
+      periodId = created.id;
+    }
+
+    // Insert budget buckets, preserving order so we can zip targets back on.
+    // Bucket names are unique per user (budget_buckets_user_id_name_key), so
+    // de-dupe collisions here — otherwise two same-named picks abort the whole
+    // save with an opaque constraint error.
+    const usedNames = new Set<string>();
+    const bucketRows = plan.buckets.map((b) => {
+      const base = b.name.trim() || "Untitled bucket";
+      let name = base;
+      let suffix = 2;
+      while (usedNames.has(name.toLowerCase())) {
+        name = `${base} ${suffix}`;
+        suffix += 1;
+      }
+      usedNames.add(name.toLowerCase());
+      return {
+        user_id: user.id,
+        name,
+        bucket_type: b.type as BucketType,
+      };
+    });
+
+    if (bucketRows.length > 0) {
+      const { data: insertedBuckets, error: bucketError } = await supabase
+        .from("budget_buckets")
+        .insert(bucketRows)
+        .select("id");
+
+      if (bucketError || !insertedBuckets) {
+        return { ok: false, error: "Could not create your budget buckets." };
+      }
+
+      const targetRows = insertedBuckets.map((row, i) => ({
+        user_id: user.id,
+        period_id: periodId,
+        bucket_id: row.id,
+        planned_cents: toCents(plan.buckets[i]?.monthlyTarget ?? 0),
+        cap_type: (plan.buckets[i]?.limitMode ?? "none") as CapType,
+      }));
+
+      const { error: targetError } = await supabase
+        .from("budget_bucket_targets")
+        .insert(targetRows);
+
+      if (targetError) {
+        return { ok: false, error: "Could not save your budget targets." };
+      }
+    }
+
+    // Insert financial goals. Debt payoff goals track the balance as the target.
+    const goalRows = plan.goals.map((g) => {
+      const isDebt = g.type === "debt_payoff";
+      const targetCents = isDebt
+        ? toCents(g.currentAmount)
+        : toCents(g.targetAmount);
+      const currentCents = isDebt ? 0 : toCents(g.currentAmount);
+
+      return {
+        user_id: user.id,
+        name: g.name.trim() || "Untitled goal",
+        goal_type: GOAL_TYPE_MAP[g.type] ?? "custom",
+        target_cents: targetCents,
+        current_cents: currentCents,
+        is_emergency: g.type === "emergency_fund",
+        target_date: g.targetDate ? g.targetDate : null,
+        priority: PRIORITY_MAP[g.priority] ?? 2,
+        status: "active" as const,
+      };
+    });
+
+    if (goalRows.length > 0) {
+      const { error: goalError } = await supabase
+        .from("goals")
+        .insert(goalRows);
+      if (goalError) {
+        return { ok: false, error: "Could not save your goals." };
+      }
+    }
+
+    // Mark onboarding complete so the flow isn't shown again. Upsert keeps the
+    // flag durable even if the profile row wasn't pre-seeded for this user.
+    const { error: onboardError } = await supabase
+      .from("profiles")
+      .upsert(
+        { id: user.id, onboarded_at: new Date().toISOString() },
+        { onConflict: "id" },
+      );
+
+    if (onboardError) {
+      return { ok: false, error: "Could not finalize your setup." };
+    }
+
+    revalidatePath("/dashboard");
+    return { ok: true };
+  } catch (err) {
+    // supabase-js normally returns errors rather than throwing, so reaching
+    // here means something unexpected (network drop, serialization, cookie
+    // write) rejected. Log the true cause and fail gracefully instead of
+    // surfacing an opaque unhandled rejection to the wizard.
+    console.error("[v0] saveSetupPlan unexpected failure", err);
     return {
-      user_id: user.id,
-      name: g.name.trim() || "Untitled goal",
-      goal_type: GOAL_TYPE_MAP[g.type] ?? "custom",
-      target_cents: targetCents,
-      current_cents: currentCents,
-      is_emergency: g.type === "emergency_fund",
-      target_date: g.targetDate ? g.targetDate : null,
-      priority: PRIORITY_MAP[g.priority] ?? 2,
-      status: "active" as const,
+      ok: false,
+      error:
+        "We couldn't reach the server to save your plan. Check your connection and try again.",
     };
-  });
-
-  if (goalRows.length > 0) {
-    const { error: goalError } = await supabase.from("goals").insert(goalRows);
-    if (goalError) {
-      return { ok: false, error: "Could not save your goals." };
-    }
   }
-
-  // Mark onboarding complete so the flow isn't shown again.
-  const { error: onboardError } = await supabase
-    .from("profiles")
-    .update({ onboarded_at: new Date().toISOString() })
-    .eq("id", user.id);
-
-  if (onboardError) {
-    return { ok: false, error: "Could not finalize your setup." };
-  }
-
-  revalidatePath("/dashboard");
-  return { ok: true };
 }
