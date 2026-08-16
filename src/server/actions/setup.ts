@@ -12,9 +12,13 @@ type GoalTypeDb = Database["public"]["Enums"]["goal_type"];
 
 /** Serializable bucket sent from the setup wizard (money in whole dollars). */
 export interface SetupBucketInput {
+  /** Client-side id used to link goals to their funding bucket. */
+  key: string;
   name: string;
   monthlyTarget: number;
-  type: "essential" | "discretionary" | "savings" | "debt";
+  purpose: "spending" | "savings" | "debt";
+  /** Only meaningful for spending buckets. */
+  spendingType: "essential" | "discretionary";
   limitMode: "none" | "soft" | "hard";
 }
 
@@ -34,6 +38,12 @@ export interface SetupGoalInput {
   currentAmount: number;
   targetDate: string;
   priority: "high" | "medium" | "low";
+  /** Debt payoff only: annual percentage rate (e.g. 9 = 9%). */
+  apr: number;
+  /** Debt payoff only: minimum monthly payment in whole dollars. */
+  minimumPayment: number;
+  /** Client key of the bucket that funds this goal, or null. */
+  fundFromKey: string | null;
 }
 
 export interface SetupPlanInput {

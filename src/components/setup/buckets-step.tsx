@@ -12,12 +12,13 @@ import {
 import { BucketRow } from "./bucket-row";
 import {
   type Bucket,
-  type BucketType,
-  BUCKET_TYPE_LABELS,
-  BUCKET_TYPE_ORDER,
-  BUCKET_TYPE_VARIANT,
+  PURPOSE_LABELS,
+  PURPOSE_ORDER,
+  PURPOSE_VARIANT,
+  SPENDING_TYPE_LABELS,
   formatUSD,
   nextId,
+  sumByPurpose,
 } from "./setup-types";
 import styles from "./setup.module.css";
 
@@ -35,22 +36,7 @@ export function BucketsStep({
   onContinue,
 }: BucketsStepProps) {
   const selected = useMemo(() => buckets.filter((b) => b.selected), [buckets]);
-
-  const totalsByType = useMemo(() => {
-    const totals: Record<BucketType, number> = {
-      essential: 0,
-      discretionary: 0,
-      savings: 0,
-      debt: 0,
-    };
-    for (const b of selected) totals[b.type] += b.monthlyTarget || 0;
-    return totals;
-  }, [selected]);
-
-  const monthlyTotal = useMemo(
-    () => selected.reduce((sum, b) => sum + (b.monthlyTarget || 0), 0),
-    [selected],
-  );
+  const totals = useMemo(() => sumByPurpose(selected), [selected]);
 
   function patchBucket(id: string, patch: Partial<Bucket>) {
     onChange(buckets.map((b) => (b.id === id ? { ...b, ...patch } : b)));
@@ -65,7 +51,8 @@ export function BucketsStep({
       id: nextId("bucket"),
       name: "",
       monthlyTarget: 0,
-      type: "discretionary",
+      purpose: "spending",
+      spendingType: "discretionary",
       limitMode: "none",
       custom: true,
       selected: true,
@@ -90,9 +77,9 @@ export function BucketsStep({
             as="p"
             style={{ color: "var(--fgColor-muted)", marginTop: "0.25rem" }}
           >
-            Choose how you want to organize spending and set a monthly target
-            for each. These are starting suggestions &mdash; keep what fits,
-            change the rest.
+            Choose how you want to organize each month and set a monthly target.
+            Pick a purpose &mdash; Spending, Savings, or Debt. Savings and Debt
+            buckets are what fund your goals in the next step.
           </Text>
         </div>
       </div>
@@ -131,10 +118,10 @@ export function BucketsStep({
         <div className={styles.summaryStats}>
           <div className={styles.summaryStat}>
             <Text size="small" style={{ color: "var(--fgColor-muted)" }}>
-              Monthly total
+              Monthly allocation
             </Text>
             <span className={styles.summaryValue}>
-              {formatUSD(monthlyTotal)}
+              {formatUSD(totals.total)}
             </span>
           </div>
           <div
@@ -142,7 +129,7 @@ export function BucketsStep({
             style={{ justifyContent: "center" }}
           >
             <Text size="small" style={{ color: "var(--fgColor-muted)" }}>
-              Active buckets
+              By purpose
             </Text>
             <div
               style={{
@@ -152,15 +139,23 @@ export function BucketsStep({
                 marginTop: "0.25rem",
               }}
             >
-              {BUCKET_TYPE_ORDER.filter((t) => totalsByType[t] > 0).map((t) => (
-                <Label key={t} variant={BUCKET_TYPE_VARIANT[t]}>
-                  {BUCKET_TYPE_LABELS[t]} {formatUSD(totalsByType[t])}
+              {PURPOSE_ORDER.filter((p) => totals[p] > 0).map((p) => (
+                <Label key={p} variant={PURPOSE_VARIANT[p]}>
+                  {PURPOSE_LABELS[p]} {formatUSD(totals[p])}
                 </Label>
               ))}
-              {selected.length === 0 ? (
-                <Text size="small">{selected.length}</Text>
-              ) : null}
             </div>
+            {totals.spending > 0 ? (
+              <Text
+                size="small"
+                style={{ color: "var(--fgColor-muted)", marginTop: "0.375rem" }}
+              >
+                {SPENDING_TYPE_LABELS.essential} {formatUSD(totals.essential)}
+                {" · "}
+                {SPENDING_TYPE_LABELS.discretionary}{" "}
+                {formatUSD(totals.discretionary)}
+              </Text>
+            ) : null}
           </div>
         </div>
 

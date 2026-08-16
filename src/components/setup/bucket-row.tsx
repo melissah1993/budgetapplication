@@ -12,11 +12,14 @@ import {
 import { TrashIcon, PencilIcon, CheckIcon } from "@primer/octicons-react";
 import {
   type Bucket,
-  type BucketType,
+  type BucketPurpose,
+  type SpendingType,
   type LimitMode,
-  BUCKET_TYPE_LABELS,
-  BUCKET_TYPE_ORDER,
-  BUCKET_TYPE_VARIANT,
+  PURPOSE_LABELS,
+  PURPOSE_ORDER,
+  PURPOSE_VARIANT,
+  SPENDING_TYPE_LABELS,
+  SPENDING_TYPE_ORDER,
 } from "./setup-types";
 import styles from "./setup.module.css";
 
@@ -29,11 +32,16 @@ interface BucketRowProps {
 /**
  * Reusable bucket editing row. Likely to become a shared Mission Control
  * component (also usable on the Budgets management screen).
+ *
+ * Every bucket has a Purpose (Spending / Savings / Debt). Spending buckets also
+ * expose a Spending Type (Essential / Discretionary) and a Limit; Savings and
+ * Debt buckets don't need either.
  */
 export function BucketRow({ bucket, onChange, onRemove }: BucketRowProps) {
   const [editingName, setEditingName] = useState(bucket.custom && !bucket.name);
 
   const targetInvalid = bucket.selected && bucket.monthlyTarget < 0;
+  const isSpending = bucket.purpose === "spending";
 
   return (
     <div
@@ -63,9 +71,14 @@ export function BucketRow({ bucket, onChange, onRemove }: BucketRowProps) {
           ) : (
             <Text weight="semibold">{bucket.name || "Untitled bucket"}</Text>
           )}
-          <Label variant={BUCKET_TYPE_VARIANT[bucket.type]}>
-            {BUCKET_TYPE_LABELS[bucket.type]}
+          <Label variant={PURPOSE_VARIANT[bucket.purpose]}>
+            {PURPOSE_LABELS[bucket.purpose]}
           </Label>
+          {isSpending ? (
+            <Label variant="secondary">
+              {SPENDING_TYPE_LABELS[bucket.spendingType]}
+            </Label>
+          ) : null}
           {bucket.custom ? <Label variant="secondary">Custom</Label> : null}
         </div>
 
@@ -92,36 +105,60 @@ export function BucketRow({ bucket, onChange, onRemove }: BucketRowProps) {
           </div>
 
           <div className={styles.field}>
-            <span className={styles.fieldLabel}>Type</span>
+            <span className={styles.fieldLabel}>Purpose</span>
             <Select
               size="small"
-              aria-label={`${bucket.name} type`}
-              value={bucket.type}
-              onChange={(e) => onChange({ type: e.target.value as BucketType })}
+              aria-label={`${bucket.name} purpose`}
+              value={bucket.purpose}
+              onChange={(e) =>
+                onChange({ purpose: e.target.value as BucketPurpose })
+              }
             >
-              {BUCKET_TYPE_ORDER.map((t) => (
-                <Select.Option key={t} value={t}>
-                  {BUCKET_TYPE_LABELS[t]}
+              {PURPOSE_ORDER.map((p) => (
+                <Select.Option key={p} value={p}>
+                  {PURPOSE_LABELS[p]}
                 </Select.Option>
               ))}
             </Select>
           </div>
 
-          <div className={styles.field}>
-            <span className={styles.fieldLabel}>Limit</span>
-            <Select
-              size="small"
-              aria-label={`${bucket.name} limit type`}
-              value={bucket.limitMode}
-              onChange={(e) =>
-                onChange({ limitMode: e.target.value as LimitMode })
-              }
-            >
-              <Select.Option value="none">No limit</Select.Option>
-              <Select.Option value="soft">Soft limit</Select.Option>
-              <Select.Option value="hard">Hard limit</Select.Option>
-            </Select>
-          </div>
+          {isSpending ? (
+            <>
+              <div className={styles.field}>
+                <span className={styles.fieldLabel}>Spending type</span>
+                <Select
+                  size="small"
+                  aria-label={`${bucket.name} spending type`}
+                  value={bucket.spendingType}
+                  onChange={(e) =>
+                    onChange({ spendingType: e.target.value as SpendingType })
+                  }
+                >
+                  {SPENDING_TYPE_ORDER.map((t) => (
+                    <Select.Option key={t} value={t}>
+                      {SPENDING_TYPE_LABELS[t]}
+                    </Select.Option>
+                  ))}
+                </Select>
+              </div>
+
+              <div className={styles.field}>
+                <span className={styles.fieldLabel}>Limit</span>
+                <Select
+                  size="small"
+                  aria-label={`${bucket.name} limit type`}
+                  value={bucket.limitMode}
+                  onChange={(e) =>
+                    onChange({ limitMode: e.target.value as LimitMode })
+                  }
+                >
+                  <Select.Option value="none">No limit</Select.Option>
+                  <Select.Option value="soft">Soft limit</Select.Option>
+                  <Select.Option value="hard">Hard limit</Select.Option>
+                </Select>
+              </div>
+            </>
+          ) : null}
         </div>
       </div>
 

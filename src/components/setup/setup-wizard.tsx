@@ -98,11 +98,14 @@ export function SetupWizard() {
     setLaunching(true);
 
     const selected = state.buckets.filter((b) => b.selected);
+    const selectedIds = new Set(selected.map((b) => b.id));
     const plan: SetupPlanInput = {
       buckets: selected.map((b) => ({
+        key: b.id,
         name: b.name,
         monthlyTarget: b.monthlyTarget,
-        type: b.type,
+        purpose: b.purpose,
+        spendingType: b.spendingType,
         limitMode: b.limitMode,
       })),
       goals: state.goals.map((g) => ({
@@ -112,6 +115,12 @@ export function SetupWizard() {
         currentAmount: g.currentAmount,
         targetDate: g.targetDate,
         priority: g.priority,
+        apr: g.apr,
+        minimumPayment: g.minimumPayment,
+        fundFromKey:
+          g.fundFromBucketId && selectedIds.has(g.fundFromBucketId)
+            ? g.fundFromBucketId
+            : null,
       })),
     };
 
@@ -187,7 +196,9 @@ export function SetupWizard() {
         {step === 2 ? (
           <GoalsStep
             goals={state.goals}
-            onChange={setGoals}
+            buckets={state.buckets}
+            onGoalsChange={setGoals}
+            onBucketsChange={setBuckets}
             onBack={() => goTo(1)}
             onContinue={() => goTo(3)}
           />

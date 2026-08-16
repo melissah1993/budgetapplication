@@ -6,19 +6,25 @@ import {
   Select,
   SegmentedControl,
   IconButton,
+  Button,
   Text,
+  Label,
   ProgressBar,
 } from "@primer/react";
-import { TrashIcon } from "@primer/octicons-react";
+import { TrashIcon, PlusIcon } from "@primer/octicons-react";
 import {
+  type Bucket,
   type Goal,
   type GoalType,
   type Priority,
   GOAL_TYPE_LABELS,
   GOAL_TYPE_ORDER,
+  PURPOSE_LABELS,
+  compatiblePurposeForGoal,
   formatUSD,
   goalTracksCurrentAmount,
 } from "./setup-types";
+import { forecastGoal } from "./forecast";
 import { GOAL_TYPE_ICON } from "./goal-icons";
 import styles from "./setup.module.css";
 
@@ -26,18 +32,34 @@ const PRIORITY_ORDER: Priority[] = ["high", "medium", "low"];
 
 interface GoalCardProps {
   goal: Goal;
+  /** Selected buckets whose purpose can fund this goal. */
+  compatibleBuckets: Bucket[];
+  /** The currently chosen funding bucket, if any. */
+  fundingBucket: Bucket | null;
   onChange: (patch: Partial<Goal>) => void;
   onRemove: () => void;
+  /** Create a compatible funding bucket and link it to this goal. */
+  onCreateFundingBucket: () => void;
 }
 
 /**
- * Reusable goal editor card. Likely to become a shared Mission Control
- * component (reused on the Goals management screen).
+ * Reusable goal editor card. A goal is funded by exactly one bucket — the
+ * bucket is the source of the recurring monthly contribution, so the goal
+ * never carries its own monthly amount. Once funded, a small forecast shows
+ * projected completion / payoff and whether the allocation stays on trajectory.
  */
-export function GoalCard({ goal, onChange, onRemove }: GoalCardProps) {
+export function GoalCard({
+  goal,
+  compatibleBuckets,
+  fundingBucket,
+  onChange,
+  onRemove,
+  onCreateFundingBucket,
+}: GoalCardProps) {
   const Icon = GOAL_TYPE_ICON[goal.type];
   const isDebt = goal.type === "debt_payoff";
   const tracksCurrent = goalTracksCurrentAmount(goal.type);
+  const purposeLabel = PURPOSE_LABELS[compatiblePurposeForGoal(goal.type)];
 
   const nameInvalid = goal.name.trim().length === 0;
   const targetInvalid = !isDebt && goal.targetAmount <= 0;
@@ -45,6 +67,7 @@ export function GoalCard({ goal, onChange, onRemove }: GoalCardProps) {
     tracksCurrent &&
     goal.targetAmount > 0 &&
     goal.currentAmount > goal.targetAmount;
+  const fundInvalid = !goal.fundFromBucketId;
 
   const pct =
     tracksCurrent && goal.targetAmount > 0
@@ -53,6 +76,19 @@ export function GoalCard({ goal, onChange, onRemove }: GoalCardProps) {
           Math.round((goal.currentAmount / goal.targetAmount) * 100),
         )
       : 0;
+
+  const forecast = forecastGoal(goal, fundingBucket);
+
+  const statusChip =
+    forecast == null ? null : forecast.status === "off" ? (
+      <Label variant="attention">Off trajectory</Label>
+    ) : forecast.status === "on" ? (
+      <Label variant="success">On trajectory</Label>
+    ) : forecast.status === "reached" ? (
+      <Label variant="success">Reached</Label>
+    ) : (
+      <Label variant="secondary">Needs funding</Label>
+    );
 
   return (
     <div className={styles.goalCard}>
@@ -75,11 +111,11 @@ export function GoalCard({ goal, onChange, onRemove }: GoalCardProps) {
       </div>
 
       <FormControl>
-        <FormControl.Label>Name</FormControl.Label>
+        <FormControl.Label>{isDebt ? "Debt name" : "Name"}</FormControl.Label>
         <TextInput
           block
           value={goal.name}
-          placeholder="e.g. Emergency Fund"
+          placeholder={isDebt ? "e.g. AMEX" : "e.g. Emergency Fund"}
           validationStatus={nameInvalid ? "error" : undefined}
           onChange={(e) => onChange({ name: e.target.value })}
         />
@@ -140,7 +176,41 @@ export function GoalCard({ goal, onChange, onRemove }: GoalCardProps) {
           </FormControl>
         )}
 
-        {tracksCurrent ? (
+        {isDebt ? (
+          <>
+            <FormControl>
+              <FormControl.Label>APR</FormControl.Label>
+              <TextInput
+                block
+                type="number"
+                min={0}
+                step={0.1}
+                trailingVisual="%"
+                value={goal.apr}
+                onChange={(e) =>
+                  onChange({ apr: Math.max(0, Number(e.target.value)) })
+                }
+              />
+              <FormControl.Caption>Editable if it changes</FormControl.Caption>
+            </FormControl>
+            <FormControl>
+              <FormControl.Label>Minimum monthly payment</FormControl.Label>
+              <TextInput
+                block
+                type="number"
+                min={0}
+                step={10}
+                leadingVisual="$"
+                value={goal.minimumPayment}
+                onChange={(e) =>
+                  onChange({
+                    minimumPayment: Math.max(0, Number(e.target.value)),
+                  })
+                }
+              />
+            </FormControl>
+          </>
+        ) : (
           <FormControl>
             <FormControl.Label>Saved so far</FormControl.Label>
             <TextInput
@@ -156,7 +226,7 @@ export function GoalCard({ goal, onChange, onRemove }: GoalCardProps) {
               }
             />
           </FormControl>
-        ) : null}
+        )}
 
         <FormControl>
           <FormControl.Label>Target date (optional)</FormControl.Label>
@@ -168,6 +238,58 @@ export function GoalCard({ goal, onChange, onRemove }: GoalCardProps) {
           />
         </FormControl>
       </div>
+
+      <FormControl required>
+        <FormControl.Label>Fund from</FormControl.Label>
+        {compatibleBuckets.length > 0 ? (
+          <Select
+            block
+            value={goal.fundFromBucketId ?? ""}
+            onChange={(e) =>
+              onChange({ fundFromBucketId: e.target.value || null })
+            }
+          >
+            <Select.Option value="">Select a bucket&hellip;</Select.Option>
+            {compatibleBuckets.map((b) => (
+              <Select.Option key={b.id} value={b.id}>
+                {(b.name || "Untitled bucket") +
+                  " — " +
+                  formatUSD(b.monthlyTarget) +
+                  "/mo"}
+              </Select.Option>
+            ))}
+          </Select>
+        ) : (
+          <Button
+            leadingVisual={PlusIcon}
+            onClick={onCreateFundingBucket}
+            block
+          >
+            Create a funding bucket
+          </Button>
+        )}
+        {fundInvalid ? (
+          <FormControl.Validation variant="error">
+            Choose a {purposeLabel} bucket to fund this goal
+          </FormControl.Validation>
+        ) : (
+          <FormControl.Caption>
+            Funded by a {purposeLabel} bucket
+          </FormControl.Caption>
+        )}
+      </FormControl>
+
+      {compatibleBuckets.length > 0 ? (
+        <Button
+          variant="invisible"
+          size="small"
+          leadingVisual={PlusIcon}
+          onClick={onCreateFundingBucket}
+          style={{ alignSelf: "flex-start" }}
+        >
+          New funding bucket
+        </Button>
+      ) : null}
 
       <div className={styles.field}>
         <span className={styles.fieldLabel}>Priority</span>
@@ -208,6 +330,31 @@ export function GoalCard({ goal, onChange, onRemove }: GoalCardProps) {
           Balance to eliminate: {formatUSD(goal.currentAmount)}
         </Text>
       )}
+
+      {forecast ? (
+        <div className={styles.forecast} data-status={forecast.status}>
+          <div className={styles.forecastHead}>
+            <Text size="small" weight="semibold">
+              Funded by {fundingBucket?.name || "bucket"} —{" "}
+              {formatUSD(fundingBucket?.monthlyTarget ?? 0)}/mo
+            </Text>
+            {statusChip}
+          </div>
+          {isDebt &&
+          forecast.interestThisMonth != null &&
+          forecast.status !== "unknown" ? (
+            <Text size="small" className={styles.forecastMeta}>
+              Est. interest this month {formatUSD(forecast.interestThisMonth)}
+              {forecast.totalInterest
+                ? ` · ~${formatUSD(forecast.totalInterest)} remaining`
+                : ""}
+            </Text>
+          ) : null}
+          <Text size="small" className={styles.forecastDetail}>
+            {forecast.detail}
+          </Text>
+        </div>
+      ) : null}
     </div>
   );
 }

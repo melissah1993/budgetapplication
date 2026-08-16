@@ -4,10 +4,23 @@
  * Prototype data model for the onboarding "flight plan".
  * Money is kept in whole-dollar numbers here for the prototype only; the
  * backend is expected to persist integer cents (bigint) — see assumptions
- * in the review/summary comments. No financial calculation logic lives here.
+ * in the review/summary comments. No financial calculation logic lives here
+ * (forecasting lives in ./forecast).
+ *
+ * Product hierarchy: Income → Buckets → Goals → Forecasts.
+ *
+ * A BUCKET is a recurring monthly allocation ("what should my money do this
+ * month?"). A GOAL is a longer-term outcome ("what am I trying to accomplish,
+ * and by when?"). Goals are FUNDED BY buckets — the bucket is the single
+ * source of the recurring contribution, so goals never carry their own monthly
+ * amount.
  */
 
-export type BucketType = "essential" | "discretionary" | "savings" | "debt";
+/** How a bucket's money behaves each month. */
+export type BucketPurpose = "spending" | "savings" | "debt";
+
+/** Only meaningful for spending buckets. */
+export type SpendingType = "essential" | "discretionary";
 
 export type LimitMode = "none" | "soft" | "hard";
 
@@ -16,7 +29,10 @@ export interface Bucket {
   name: string;
   /** Monthly target in whole dollars (prototype). */
   monthlyTarget: number;
-  type: BucketType;
+  purpose: BucketPurpose;
+  /** Spending classification — only used when purpose === "spending". */
+  spendingType: SpendingType;
+  /** Spending guardrail — only used when purpose === "spending". */
   limitMode: LimitMode;
   /** True when created via "Add custom bucket". */
   custom: boolean;
@@ -47,6 +63,12 @@ export interface Goal {
   /** ISO date (YYYY-MM-DD) or empty when not set. */
   targetDate: string;
   priority: Priority;
+  /** REQUIRED (UI): the bucket that funds this goal. Null until chosen. */
+  fundFromBucketId: string | null;
+  /** Debt payoff only: annual percentage rate (editable, e.g. 9 = 9%). */
+  apr: number;
+  /** Debt payoff only: minimum monthly payment in whole dollars. */
+  minimumPayment: number;
 }
 
 export interface SetupState {
@@ -56,29 +78,40 @@ export interface SetupState {
   furthestStep: number;
 }
 
-export const BUCKET_TYPE_LABELS: Record<BucketType, string> = {
-  essential: "Essential",
-  discretionary: "Discretionary",
+/* ---- Purpose presentation ---- */
+
+export const PURPOSE_LABELS: Record<BucketPurpose, string> = {
+  spending: "Spending",
   savings: "Savings",
   debt: "Debt",
 };
 
-export const BUCKET_TYPE_ORDER: BucketType[] = [
-  "essential",
-  "discretionary",
-  "savings",
-  "debt",
-];
+export const PURPOSE_ORDER: BucketPurpose[] = ["spending", "savings", "debt"];
 
-/** Primer Label variant per bucket type (tokens only, via variant). */
-export const BUCKET_TYPE_VARIANT: Record<
-  BucketType,
-  "accent" | "success" | "attention" | "danger" | "secondary"
+/** Primer Label variant per purpose (tokens only, via variant). */
+export const PURPOSE_VARIANT: Record<
+  BucketPurpose,
+  "accent" | "success" | "danger"
 > = {
-  essential: "accent",
-  discretionary: "secondary",
+  spending: "accent",
   savings: "success",
   debt: "danger",
+};
+
+export const SPENDING_TYPE_LABELS: Record<SpendingType, string> = {
+  essential: "Essential",
+  discretionary: "Discretionary",
+};
+
+export const SPENDING_TYPE_ORDER: SpendingType[] = [
+  "essential",
+  "discretionary",
+];
+
+export const LIMIT_LABELS: Record<LimitMode, string> = {
+  none: "No limit",
+  soft: "Soft limit",
+  hard: "Hard limit",
 };
 
 export const GOAL_TYPE_LABELS: Record<GoalType, string> = {
@@ -118,9 +151,54 @@ export const PRIORITY_VARIANT: Record<
   low: "secondary",
 };
 
-/** A goal type where a starting/current balance makes sense. */
+/** A goal type where a starting/current amount makes sense. */
 export function goalTracksCurrentAmount(type: GoalType): boolean {
   return type !== "debt_payoff";
+}
+
+/**
+ * Which bucket purpose can fund a given goal. Debt payoff goals draw from Debt
+ * buckets; every other (savings-style) goal draws from Savings buckets.
+ * Spending buckets never fund goals.
+ */
+export function compatiblePurposeForGoal(type: GoalType): BucketPurpose {
+  return type === "debt_payoff" ? "debt" : "savings";
+}
+
+export function compatibleBucketsForGoal(
+  type: GoalType,
+  buckets: Bucket[],
+): Bucket[] {
+  const purpose = compatiblePurposeForGoal(type);
+  return buckets.filter((b) => b.selected && b.purpose === purpose);
+}
+
+export interface PurposeTotals {
+  spending: number;
+  savings: number;
+  debt: number;
+  essential: number;
+  discretionary: number;
+  total: number;
+}
+
+/** Sum monthly allocations by purpose (pass the buckets you want counted). */
+export function sumByPurpose(buckets: Bucket[]): PurposeTotals {
+  const totals: PurposeTotals = {
+    spending: 0,
+    savings: 0,
+    debt: 0,
+    essential: 0,
+    discretionary: 0,
+    total: 0,
+  };
+  for (const b of buckets) {
+    const amt = b.monthlyTarget || 0;
+    totals[b.purpose] += amt;
+    totals.total += amt;
+    if (b.purpose === "spending") totals[b.spendingType] += amt;
+  }
+  return totals;
 }
 
 let idCounter = 0;
@@ -132,12 +210,14 @@ export function nextId(prefix: string): string {
 /**
  * Starter buckets offered on first run. These are suggestions only — the user
  * can deselect, rename, retarget, or add their own. Targets are synthetic.
+ * `spendingType` / `limitMode` are ignored for savings and debt purposes.
  */
 export const STARTER_BUCKETS: Omit<Bucket, "id">[] = [
   {
     name: "Housing",
     monthlyTarget: 1800,
-    type: "essential",
+    purpose: "spending",
+    spendingType: "essential",
     limitMode: "hard",
     custom: false,
     selected: true,
@@ -145,7 +225,8 @@ export const STARTER_BUCKETS: Omit<Bucket, "id">[] = [
   {
     name: "Utilities",
     monthlyTarget: 220,
-    type: "essential",
+    purpose: "spending",
+    spendingType: "essential",
     limitMode: "none",
     custom: false,
     selected: true,
@@ -153,7 +234,8 @@ export const STARTER_BUCKETS: Omit<Bucket, "id">[] = [
   {
     name: "Transportation",
     monthlyTarget: 260,
-    type: "essential",
+    purpose: "spending",
+    spendingType: "essential",
     limitMode: "none",
     custom: false,
     selected: true,
@@ -161,7 +243,8 @@ export const STARTER_BUCKETS: Omit<Bucket, "id">[] = [
   {
     name: "Groceries",
     monthlyTarget: 650,
-    type: "essential",
+    purpose: "spending",
+    spendingType: "essential",
     limitMode: "soft",
     custom: false,
     selected: true,
@@ -169,7 +252,8 @@ export const STARTER_BUCKETS: Omit<Bucket, "id">[] = [
   {
     name: "Dining & Coffee",
     monthlyTarget: 300,
-    type: "discretionary",
+    purpose: "spending",
+    spendingType: "discretionary",
     limitMode: "soft",
     custom: false,
     selected: true,
@@ -177,7 +261,8 @@ export const STARTER_BUCKETS: Omit<Bucket, "id">[] = [
   {
     name: "Entertainment",
     monthlyTarget: 150,
-    type: "discretionary",
+    purpose: "spending",
+    spendingType: "discretionary",
     limitMode: "soft",
     custom: false,
     selected: false,
@@ -185,7 +270,8 @@ export const STARTER_BUCKETS: Omit<Bucket, "id">[] = [
   {
     name: "Shopping",
     monthlyTarget: 200,
-    type: "discretionary",
+    purpose: "spending",
+    spendingType: "discretionary",
     limitMode: "soft",
     custom: false,
     selected: false,
@@ -193,7 +279,8 @@ export const STARTER_BUCKETS: Omit<Bucket, "id">[] = [
   {
     name: "Personal Care",
     monthlyTarget: 80,
-    type: "discretionary",
+    purpose: "spending",
+    spendingType: "discretionary",
     limitMode: "none",
     custom: false,
     selected: false,
@@ -201,7 +288,8 @@ export const STARTER_BUCKETS: Omit<Bucket, "id">[] = [
   {
     name: "Health & Fitness",
     monthlyTarget: 120,
-    type: "essential",
+    purpose: "spending",
+    spendingType: "essential",
     limitMode: "none",
     custom: false,
     selected: true,
@@ -209,23 +297,44 @@ export const STARTER_BUCKETS: Omit<Bucket, "id">[] = [
   {
     name: "Subscriptions",
     monthlyTarget: 60,
-    type: "discretionary",
+    purpose: "spending",
+    spendingType: "discretionary",
     limitMode: "soft",
     custom: false,
     selected: true,
   },
   {
-    name: "Travel",
-    monthlyTarget: 200,
-    type: "savings",
+    name: "Emergency Savings",
+    monthlyTarget: 2000,
+    purpose: "savings",
+    spendingType: "essential",
     limitMode: "none",
     custom: false,
-    selected: false,
+    selected: true,
+  },
+  {
+    name: "Travel Savings",
+    monthlyTarget: 500,
+    purpose: "savings",
+    spendingType: "essential",
+    limitMode: "none",
+    custom: false,
+    selected: true,
+  },
+  {
+    name: "Debt Payoff",
+    monthlyTarget: 3000,
+    purpose: "debt",
+    spendingType: "essential",
+    limitMode: "none",
+    custom: false,
+    selected: true,
   },
   {
     name: "Family & Gifts",
     monthlyTarget: 120,
-    type: "discretionary",
+    purpose: "spending",
+    spendingType: "discretionary",
     limitMode: "none",
     custom: false,
     selected: false,
@@ -233,7 +342,8 @@ export const STARTER_BUCKETS: Omit<Bucket, "id">[] = [
   {
     name: "Home Maintenance",
     monthlyTarget: 150,
-    type: "essential",
+    purpose: "spending",
+    spendingType: "essential",
     limitMode: "none",
     custom: false,
     selected: false,
@@ -241,14 +351,15 @@ export const STARTER_BUCKETS: Omit<Bucket, "id">[] = [
   {
     name: "Miscellaneous",
     monthlyTarget: 100,
-    type: "discretionary",
+    purpose: "spending",
+    spendingType: "discretionary",
     limitMode: "none",
     custom: false,
     selected: false,
   },
 ];
 
-/** Sensible default type when a user adds a brand-new goal of each kind. */
+/** Sensible default priority when a user adds a brand-new goal of each kind. */
 export const GOAL_TYPE_DEFAULT_PRIORITY: Record<GoalType, Priority> = {
   emergency_fund: "high",
   debt_payoff: "high",
@@ -260,15 +371,25 @@ export const GOAL_TYPE_DEFAULT_PRIORITY: Record<GoalType, Priority> = {
   custom: "medium",
 };
 
-/** Synthetic seed goals shown so the flow communicates the required data. */
-export const STARTER_GOALS: Omit<Goal, "id">[] = [
+/**
+ * Synthetic seed goals shown so the flow communicates the required data.
+ * `fundFromName` is resolved to a concrete bucket id in buildInitialState.
+ */
+interface StarterGoal extends Omit<Goal, "id" | "fundFromBucketId"> {
+  fundFromName: string | null;
+}
+
+const STARTER_GOALS: StarterGoal[] = [
   {
     name: "Emergency Fund",
     type: "emergency_fund",
     targetAmount: 72000,
     currentAmount: 24000,
-    targetDate: "",
+    targetDate: "2027-12-01",
     priority: "high",
+    apr: 0,
+    minimumPayment: 0,
+    fundFromName: "Emergency Savings",
   },
   {
     name: "Wedding Travel",
@@ -277,23 +398,42 @@ export const STARTER_GOALS: Omit<Goal, "id">[] = [
     currentAmount: 0,
     targetDate: "2026-09-01",
     priority: "medium",
+    apr: 0,
+    minimumPayment: 0,
+    fundFromName: "Travel Savings",
   },
   {
     name: "Pay Off Credit Card",
     type: "debt_payoff",
     targetAmount: 0,
-    currentAmount: 3400,
+    currentAmount: 34000,
     targetDate: "",
     priority: "high",
+    apr: 9,
+    minimumPayment: 680,
+    fundFromName: "Debt Payoff",
   },
 ];
 
 export function buildInitialState(): SetupState {
-  return {
-    buckets: STARTER_BUCKETS.map((b) => ({ ...b, id: nextId("bucket") })),
-    goals: STARTER_GOALS.map((g) => ({ ...g, id: nextId("goal") })),
-    furthestStep: 0,
-  };
+  const buckets: Bucket[] = STARTER_BUCKETS.map((b) => ({
+    ...b,
+    id: nextId("bucket"),
+  }));
+
+  const goals: Goal[] = STARTER_GOALS.map((g) => {
+    const { fundFromName, ...rest } = g;
+    const match = fundFromName
+      ? buckets.find((b) => b.name === fundFromName)
+      : undefined;
+    return {
+      ...rest,
+      id: nextId("goal"),
+      fundFromBucketId: match ? match.id : null,
+    };
+  });
+
+  return { buckets, goals, furthestStep: 0 };
 }
 
 /** USD formatter for the prototype (whole-dollar display). */

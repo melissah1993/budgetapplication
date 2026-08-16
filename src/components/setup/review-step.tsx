@@ -17,25 +17,28 @@ import {
   RocketIcon,
   ArrowLeftIcon,
   CalendarIcon,
+  AlertIcon,
 } from "@primer/octicons-react";
 import {
   type Bucket,
-  type BucketType,
+  type BucketPurpose,
   type Goal,
-  BUCKET_TYPE_LABELS,
-  BUCKET_TYPE_ORDER,
+  PURPOSE_LABELS,
+  PURPOSE_ORDER,
+  SPENDING_TYPE_LABELS,
   PRIORITY_LABELS,
   PRIORITY_VARIANT,
   formatUSD,
   formatTargetDate,
   goalTracksCurrentAmount,
+  sumByPurpose,
 } from "./setup-types";
+import { forecastGoal } from "./forecast";
 import { GOAL_TYPE_ICON } from "./goal-icons";
 import styles from "./setup.module.css";
 
-const TYPE_SWATCH: Record<BucketType, string> = {
-  essential: "var(--bgColor-accent-emphasis)",
-  discretionary: "var(--fgColor-muted)",
+const PURPOSE_SWATCH: Record<BucketPurpose, string> = {
+  spending: "var(--bgColor-accent-emphasis)",
   savings: "var(--bgColor-success-emphasis)",
   debt: "var(--bgColor-danger-emphasis)",
 };
@@ -62,22 +65,7 @@ export function ReviewStep({
   error,
 }: ReviewStepProps) {
   const selected = useMemo(() => buckets.filter((b) => b.selected), [buckets]);
-
-  const totalsByType = useMemo(() => {
-    const totals: Record<BucketType, number> = {
-      essential: 0,
-      discretionary: 0,
-      savings: 0,
-      debt: 0,
-    };
-    for (const b of selected) totals[b.type] += b.monthlyTarget || 0;
-    return totals;
-  }, [selected]);
-
-  const monthlyTotal = useMemo(
-    () => selected.reduce((sum, b) => sum + (b.monthlyTarget || 0), 0),
-    [selected],
-  );
+  const totals = useMemo(() => sumByPurpose(selected), [selected]);
 
   return (
     <div className={`${styles.panel} ${styles.stepEnter}`}>
@@ -96,8 +84,8 @@ export function ReviewStep({
             as="p"
             style={{ color: "var(--fgColor-muted)", marginTop: "0.25rem" }}
           >
-            Here&apos;s your flight plan. Double-check the numbers &mdash; you
-            can jump back to adjust anything before launch.
+            Here&apos;s your flight plan. Each goal is funded by a bucket &mdash;
+            double-check the numbers and trajectories before launch.
           </Text>
         </div>
       </div>
@@ -135,17 +123,17 @@ export function ReviewStep({
             </Text>
           ) : (
             <>
-              {BUCKET_TYPE_ORDER.map((t) => (
-                <div key={t} className={styles.allocRow}>
+              {PURPOSE_ORDER.map((p) => (
+                <div key={p} className={styles.allocRow}>
                   <div className={styles.allocLeft}>
                     <span
                       className={styles.swatch}
-                      style={{ background: TYPE_SWATCH[t] }}
+                      style={{ background: PURPOSE_SWATCH[p] }}
                     />
-                    <Text>{BUCKET_TYPE_LABELS[t]}</Text>
+                    <Text>{PURPOSE_LABELS[p]}</Text>
                   </div>
                   <Text className={styles.num} weight="semibold">
-                    {formatUSD(totalsByType[t])}
+                    {formatUSD(totals[p])}
                     <Text
                       as="span"
                       size="small"
@@ -157,6 +145,21 @@ export function ReviewStep({
                   </Text>
                 </div>
               ))}
+              {totals.spending > 0 ? (
+                <Text
+                  as="p"
+                  size="small"
+                  style={{
+                    color: "var(--fgColor-muted)",
+                    marginTop: "0.5rem",
+                  }}
+                >
+                  {SPENDING_TYPE_LABELS.essential} {formatUSD(totals.essential)}
+                  {" · "}
+                  {SPENDING_TYPE_LABELS.discretionary}{" "}
+                  {formatUSD(totals.discretionary)}
+                </Text>
+              ) : null}
               <div
                 className={styles.allocRow}
                 style={{
@@ -164,9 +167,9 @@ export function ReviewStep({
                   borderTop: "1px solid var(--borderColor-default)",
                 }}
               >
-                <Text weight="semibold">Total monthly</Text>
+                <Text weight="semibold">Total monthly allocation</Text>
                 <Text className={styles.num} weight="semibold">
-                  {formatUSD(monthlyTotal)}
+                  {formatUSD(totals.total)}
                 </Text>
               </div>
               <Text
@@ -214,6 +217,10 @@ export function ReviewStep({
             goals.map((goal) => {
               const Icon = GOAL_TYPE_ICON[goal.type];
               const tracks = goalTracksCurrentAmount(goal.type);
+              const isDebt = goal.type === "debt_payoff";
+              const fundingBucket =
+                selected.find((b) => b.id === goal.fundFromBucketId) ?? null;
+              const forecast = forecastGoal(goal, fundingBucket);
               const pct =
                 tracks && goal.targetAmount > 0
                   ? Math.min(
@@ -264,9 +271,51 @@ export function ReviewStep({
                       size="small"
                       style={{ color: "var(--fgColor-muted)" }}
                     >
-                      Pay down {formatUSD(goal.currentAmount)} to a $0 balance
+                      {formatUSD(goal.currentAmount)} remaining
+                      {goal.apr > 0 ? ` · APR ${goal.apr}%` : ""}
                     </Text>
                   )}
+
+                  {fundingBucket ? (
+                    <Text
+                      size="small"
+                      style={{ color: "var(--fgColor-muted)" }}
+                    >
+                      Funded by {fundingBucket.name} —{" "}
+                      {formatUSD(fundingBucket.monthlyTarget)}/mo
+                    </Text>
+                  ) : (
+                    <Text
+                      size="small"
+                      style={{
+                        color: "var(--fgColor-attention, var(--fgColor-muted))",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "0.25rem",
+                      }}
+                    >
+                      <AlertIcon size={12} /> No funding bucket selected
+                    </Text>
+                  )}
+
+                  {forecast &&
+                  (forecast.status === "on" ||
+                    forecast.status === "off" ||
+                    forecast.status === "unknown") ? (
+                    <div
+                      className={styles.reviewForecast}
+                      data-status={forecast.status}
+                    >
+                      <Text size="small" className={styles.forecastDetail}>
+                        {forecast.detail}
+                      </Text>
+                      {forecast.status === "off" ? (
+                        <Label variant="attention">Off trajectory</Label>
+                      ) : forecast.status === "on" ? (
+                        <Label variant="success">On trajectory</Label>
+                      ) : null}
+                    </div>
+                  ) : null}
 
                   {goal.targetDate ? (
                     <Text
@@ -278,7 +327,7 @@ export function ReviewStep({
                         gap: "0.25rem",
                       }}
                     >
-                      <CalendarIcon size={12} />{" "}
+                      <CalendarIcon size={12} /> Target:{" "}
                       {formatTargetDate(goal.targetDate)}
                     </Text>
                   ) : null}
