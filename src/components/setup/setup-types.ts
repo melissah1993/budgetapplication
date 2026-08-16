@@ -114,6 +114,45 @@ export const LIMIT_LABELS: Record<LimitMode, string> = {
   hard: "Hard limit",
 };
 
+/* ---- Legacy flat bucket taxonomy ----
+ * The Budgets management screen (post-onboarding) models a bucket with a
+ * single flat type rather than the wizard's purpose + spendingType split.
+ * These exports back that screen; the setup wizard uses BucketPurpose above.
+ */
+export type BucketType =
+  | "essential"
+  | "discretionary"
+  | "savings"
+  | "debt"
+  | "goal";
+
+export const BUCKET_TYPE_LABELS: Record<BucketType, string> = {
+  essential: "Essential",
+  discretionary: "Discretionary",
+  savings: "Savings",
+  debt: "Debt",
+  goal: "Goal",
+};
+
+export const BUCKET_TYPE_ORDER: BucketType[] = [
+  "essential",
+  "discretionary",
+  "savings",
+  "debt",
+  "goal",
+];
+
+export const BUCKET_TYPE_VARIANT: Record<
+  BucketType,
+  "accent" | "secondary" | "success" | "danger" | "done"
+> = {
+  essential: "accent",
+  discretionary: "secondary",
+  savings: "success",
+  debt: "danger",
+  goal: "done",
+};
+
 export const GOAL_TYPE_LABELS: Record<GoalType, string> = {
   emergency_fund: "Emergency Fund",
   debt_payoff: "Debt Payoff",

@@ -73,6 +73,19 @@ const PRIORITY_MAP: Record<SetupGoalInput["priority"], number> = {
   low: 3,
 };
 
+/**
+ * The wizard models a bucket's purpose (spending / savings / debt) plus a
+ * spending sub-type, but the DB `bucket_type` enum is flat. Collapse the two
+ * back into the single enum the schema expects.
+ */
+function toDbBucketType(bucket: SetupBucketInput): BucketType {
+  if (bucket.purpose === "savings") return "savings";
+  if (bucket.purpose === "debt") return "debt";
+  return bucket.spendingType === "discretionary"
+    ? "discretionary"
+    : "essential";
+}
+
 function toCents(dollars: number): number {
   const safe = Number.isFinite(dollars) ? dollars : 0;
   return Math.max(0, Math.round(safe * 100));
@@ -185,9 +198,13 @@ export async function saveSetupPlan(
       return {
         user_id: user.id,
         name,
-        bucket_type: b.type as BucketType,
+        bucket_type: toDbBucketType(b),
       };
     });
+
+    // Maps the wizard's client key for each bucket to its persisted row id, so
+    // goals can later link back to the bucket that funds them.
+    const bucketIdByKey = new Map<string, string>();
 
     if (bucketRows.length > 0) {
       const { data: insertedBuckets, error: bucketError } = await supabase
@@ -198,6 +215,11 @@ export async function saveSetupPlan(
       if (bucketError || !insertedBuckets) {
         return { ok: false, error: "Could not create your budget buckets." };
       }
+
+      insertedBuckets.forEach((row, i) => {
+        const key = plan.buckets[i]?.key;
+        if (key) bucketIdByKey.set(key, row.id);
+      });
 
       const targetRows = insertedBuckets.map((row, i) => ({
         user_id: user.id,
@@ -216,13 +238,16 @@ export async function saveSetupPlan(
       }
     }
 
-    // Insert financial goals. Debt payoff goals track the balance as the target.
+    // Insert financial goals. Debt payoff goals track the balance as the target
+    // and store the minimum monthly payment as the required contribution.
     const goalRows = plan.goals.map((g) => {
       const isDebt = g.type === "debt_payoff";
       const targetCents = isDebt
         ? toCents(g.currentAmount)
         : toCents(g.targetAmount);
       const currentCents = isDebt ? 0 : toCents(g.currentAmount);
+      const minimumCents =
+        isDebt && g.minimumPayment > 0 ? toCents(g.minimumPayment) : null;
 
       return {
         user_id: user.id,
@@ -234,15 +259,38 @@ export async function saveSetupPlan(
         target_date: g.targetDate ? g.targetDate : null,
         priority: PRIORITY_MAP[g.priority] ?? 2,
         status: "active" as const,
+        required_minimum_contribution_cents: minimumCents,
       };
     });
 
     if (goalRows.length > 0) {
-      const { error: goalError } = await supabase
+      const { data: insertedGoals, error: goalError } = await supabase
         .from("goals")
-        .insert(goalRows);
-      if (goalError) {
+        .insert(goalRows)
+        .select("id");
+      if (goalError || !insertedGoals) {
         return { ok: false, error: "Could not save your goals." };
+      }
+
+      // Link each funding bucket to the goal it pays into. A bucket funds at
+      // most one goal, so the last goal referencing a bucket wins.
+      const goalIdForBucket = new Map<string, string>();
+      insertedGoals.forEach((row, i) => {
+        const fundKey = plan.goals[i]?.fundFromKey;
+        if (!fundKey) return;
+        const bucketId = bucketIdByKey.get(fundKey);
+        if (bucketId) goalIdForBucket.set(bucketId, row.id);
+      });
+
+      for (const [bucketId, goalId] of goalIdForBucket) {
+        const { error: linkError } = await supabase
+          .from("budget_buckets")
+          .update({ funded_goal_id: goalId })
+          .eq("id", bucketId)
+          .eq("user_id", user.id);
+        if (linkError) {
+          return { ok: false, error: "Could not link your funding buckets." };
+        }
       }
     }
 
