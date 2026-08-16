@@ -239,16 +239,99 @@ Do not expose unfinished navigation purely to make the product appear complete.
 
 # Sprint UI Tracker
 
-| Sprint | Product capability                  | Primary surfaces                | Status  |
-| ------ | ----------------------------------- | ------------------------------- | ------- |
-| 1      | Buckets + Goals                     | Bucket Manager, Goals Overview  | Planned |
-| 2      | Accounts + Balances                 | Account Setup, Account Overview | Planned |
+| Sprint | Product capability                  | Primary surfaces                              | Status      |
+| ------ | ----------------------------------- | --------------------------------------------- | ----------- |
+| 1      | Buckets + Goals                     | Bucket Manager, Goals Overview                | Planned     |
+| 1B     | Onboarding + Budgets/Goals mgmt     | Setup Wizard, Budget Manager, Goals Overview  | Implemented |
+| 2      | Accounts + Balances                 | Account Setup, Account Overview               | Planned     |
 | 3      | Transaction Import + Categorization | Import Flow, Transaction Review | Planned |
 | 4      | Paychecks + Bills                   | Paycheck Planner, Bills Manager | Planned |
 | 5      | Safe to Spend                       | Mission Control Dashboard       | Planned |
 | 6      | Reconciliation                      | Monthly Close, Variance Review  | Planned |
-| 7      | Debt Engine                         | Debt Command Center             | Future  |
-| 8      | Scenario Engine                     | Can I Afford This?              | Future  |
+| 7      | Debt Engine                         | Debt Command Center                           | Future      |
+| 8      | Scenario Engine                     | Can I Afford This?                            | Future      |
+
+---
+
+# Sprint 1B — UI Changelog
+
+Delivered in v0 against real persisted Supabase data. All surfaces are built
+with the Primer design system (components, tokens, and Octicons only — no
+hand-rolled color values) and verified in the dark, desktop-first preview.
+
+## Setup Wizard (`/setup`)
+
+Reshaped the onboarding wizard from a flat bucket/goal form into a
+purpose-driven plan with live forecasting.
+
+- **Purpose-based buckets.** Each bucket now selects a **Purpose**
+  (`Spending` / `Savings` / `Debt`). Spending buckets additionally expose a
+  **Spending Type** (`Essential` / `Discretionary`) and a limit mode
+  (`none` / `soft` / `hard`); Savings and Debt buckets hide those fields.
+  The flat DB `bucket_type` enum
+  (`essential` / `discretionary` / `savings` / `debt`) is derived server-side,
+  so no schema change was needed.
+- **Live allocation summary.** The buckets step footer shows monthly
+  allocation grouped by purpose, with an Essential vs Discretionary split.
+- **Goal funding relationships.** Each goal has a **Fund from** selector that
+  links it to a funding bucket, plus an inline **New funding bucket** action
+  that creates a matching bucket from the goals step. Persisted through
+  `budget_buckets.funded_goal_id`.
+- **Debt payoff modeling.** Debt-payoff goals capture **APR** and a
+  **minimum monthly payment**; the current balance is the payoff target
+  (target is a `$0` balance). The minimum payment persists to
+  `goals.required_minimum_contribution_cents`. APR is planning-only (no column)
+  and drives the forecast.
+- **Forecast telemetry.** A pure `forecast.ts` module computes per-goal
+  trajectory (on track / off track / reached), projected completion or payoff
+  date, the monthly contribution needed to hit a target date, and — for debt —
+  estimated monthly interest and total remaining interest. Rendered as a
+  status-tinted panel on both the Goals step and the Review step.
+- **Review step.** Summarizes the spending plan grouped by purpose (with the
+  Essential/Discretionary breakdown and totals) and lists goals with their
+  funding bucket, progress, priority, and forecast.
+
+## Budget Manager (`/budgets`)
+
+New management surface for buckets after onboarding.
+
+- Summary stat cards (active buckets, total monthly target, essentials vs
+  discretionary split).
+- Buckets grouped by type with soft/hard spending-limit labels.
+- `Active` / `Archived` / `All` segmented filter.
+- Create/edit dialog (name, type, monthly target, optional spending limit,
+  active toggle).
+- Dashboard-preview card that sums active targets and shows
+  spent/pending/remaining as pending until transaction import lands.
+
+## Goals Overview (`/goals`)
+
+New management surface for goals after onboarding.
+
+- Summary stats (active, monthly committed, completed, paused).
+- Filterable card grid with per-goal icons, status/priority labels, progress
+  bars, remaining/monthly/ETA metrics.
+- Edit + complete + pause/resume actions.
+- Create/edit dialog supporting savings and debt-payoff goal types (target,
+  saved, monthly contribution, optional target date, priority).
+
+## Bug fixes delivered this sprint
+
+- **Setup launch failure** ("Something went wrong saving your plan"): wrapped
+  the `saveSetupPlan` server action in a top-level try/catch that logs the true
+  cause and returns a graceful message instead of an opaque rejection;
+  de-duplicated bucket names to avoid the `budget_buckets (user_id, name)`
+  UNIQUE constraint aborting a save; switched the onboarding-complete write to
+  an upsert so the flag is durable.
+- **Dashboard → login redirect loop**: the middleware returned a bare
+  `Response.redirect`, which dropped the refreshed Supabase session cookies set
+  by `updateSession`. Added `redirectPreservingSession` to copy those cookies
+  onto every redirect, keeping the rotated auth token intact.
+
+## New reusable modules
+
+- `components/setup/forecast.ts` — pure goal/debt projection math (no UI, no
+  side effects), reused by the Goals step and Review step.
 
 ---
 
@@ -671,6 +754,27 @@ Branding and microcopy may be strongly themed. Financial values, decisions, warn
 ## UX-008 — Real financial progress is the game
 
 Gamification reflects real outcomes rather than manufactured engagement metrics.
+
+## UX-009 — Buckets model purpose, not just a flat type
+
+Onboarding captures a bucket's **purpose** (spending / savings / debt) first,
+and only spending buckets carry an essential/discretionary distinction and a
+limit. This keeps the plan legible while remaining compatible with the flat DB
+`bucket_type` enum, which is derived from purpose + spending-type at save time.
+
+## UX-010 — Goals declare where their money comes from
+
+A goal links to a funding bucket (`funded_goal_id`), making the plan
+self-consistent: the money committed to a goal is visible as a real bucket in
+the spending plan rather than an untracked intention.
+
+## UX-011 — Forecasts are shown at plan time, in plain language
+
+Goal and debt trajectories (projected completion/payoff date, contribution
+needed, remaining interest) are computed by a pure module and surfaced during
+setup so the user sees consequences before committing. Forecast copy uses plain
+financial language and a non-color status indicator (label + icon + border),
+per the money-display and accessibility rules.
 
 ---
 
