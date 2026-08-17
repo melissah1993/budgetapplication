@@ -195,8 +195,9 @@ See [data-model.md](data-model.md) for the authoritative catalog. Sprint 1 entit
 - imported_files
 - import_rows
 - audit_events
+- debt_rate_history
 
-Deferred persistence (not Sprint 1): `debt_rate_history`, `scenarios`, `scenario_results`.
+Deferred persistence (not Sprint 1): `scenarios`, `scenario_results`.
 
 Legacy tables (`transaction_categories`, `monthly_budgets`, `budget_categories`, `category_rules`) were migrated into the bucket/period/rule model and are not used by application code paths.
 
@@ -250,6 +251,8 @@ domain/
     rank-debts.ts
     debt-optimizer.ts
     promotions.ts
+  goals/
+    goal-trajectory.ts
   reimbursements/
     reimbursements.ts
   budgets/
@@ -263,7 +266,7 @@ domain/
     simulate-payment.ts
 ```
 
-Presentation formatting and account masking live in `src/lib/money/` (not domain calculations). Goal-Safe Spend engine is deferred; goals are persisted and surfaced in safe-to-spend commitments only.
+Presentation formatting and account masking live in `src/lib/money/` (not domain calculations). Full Goal-Safe Spend optimization is deferred, but bucket-funded goal trajectory (ahead/on track/behind/at risk) is in scope for the goals work. `goal-trajectory.ts` must call into `debt/debt-optimizer.ts` for any interest/amortization math rather than reimplementing it — debt payoff projections must stay identical whether viewed from the debt module or from a linked goal.
 
 Each function should return result, explanation, warnings, assumptions, and traceable inputs where appropriate.
 

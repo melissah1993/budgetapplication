@@ -242,6 +242,65 @@ export interface ReconciliationVariance {
   references: Record<string, string>;
 }
 
+export type GoalType =
+  | "emergency_fund"
+  | "debt_payoff"
+  | "promo_payoff"
+  | "sinking_fund"
+  | "future_purchase"
+  | "retirement"
+  | "investment"
+  | "travel"
+  | "home_maintenance"
+  | "custom";
+
+export type AllocationStatus =
+  "planned" | "reserved" | "transferred" | "paid" | "reconciled";
+
+export const REALIZED_ALLOCATION_STATUSES: readonly AllocationStatus[] = [
+  "reserved",
+  "transferred",
+  "paid",
+  "reconciled",
+];
+
+export type GoalTrajectoryCategory =
+  "ahead" | "on_track" | "behind" | "at_risk" | "insufficient_data";
+
+export interface AprRatePoint {
+  aprBasisPoints: number;
+  /** ISO timestamptz; compared by calendar date (UTC) against as-of. */
+  effectiveAt: string;
+}
+
+export interface GoalTrajectoryDebtInput {
+  balanceCents: MoneyCents;
+  currentAprBasisPoints: number;
+  aprHistory: AprRatePoint[];
+}
+
+export interface GoalTrajectoryInput {
+  goalId: string;
+  goalType: GoalType;
+  targetCents: MoneyCents;
+  currentFundedCents: MoneyCents;
+  targetDate: string | null;
+  fundingRateCentsPerPeriod: MoneyCents;
+  periodDays: number;
+  asOfDate: string;
+  debt?: GoalTrajectoryDebtInput;
+}
+
+export interface GoalTrajectoryResult {
+  category: GoalTrajectoryCategory;
+  projectedCompletionDate: string | null;
+  gapToTargetCents: MoneyCents;
+  projectedPayoffDate: string | null;
+  totalInterestCents: MoneyCents | null;
+  inputs: GoalTrajectoryInput;
+  assumptions: string[];
+}
+
 export interface GoalSummary {
   id: string;
   name: string;
@@ -250,4 +309,10 @@ export interface GoalSummary {
   status: "active" | "paused" | "completed" | "cancelled";
   priority: number;
   targetDate?: string | null;
+}
+
+export interface GoalWithTrajectory extends GoalSummary {
+  goalType: GoalType;
+  linkedDebtId: string | null;
+  trajectory: GoalTrajectoryResult;
 }

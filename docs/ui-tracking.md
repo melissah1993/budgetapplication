@@ -239,17 +239,17 @@ Do not expose unfinished navigation purely to make the product appear complete.
 
 # Sprint UI Tracker
 
-| Sprint | Product capability                  | Primary surfaces                              | Status      |
-| ------ | ----------------------------------- | --------------------------------------------- | ----------- |
-| 1      | Buckets + Goals                     | Bucket Manager, Goals Overview                | Planned     |
-| 1B     | Onboarding + Budgets/Goals mgmt     | Setup Wizard, Budget Manager, Goals Overview  | Implemented |
-| 2      | Accounts + Balances                 | Account Setup, Account Overview               | Planned     |
-| 3      | Transaction Import + Categorization | Import Flow, Transaction Review | Planned |
-| 4      | Paychecks + Bills                   | Paycheck Planner, Bills Manager | Planned |
-| 5      | Safe to Spend                       | Mission Control Dashboard       | Planned |
-| 6      | Reconciliation                      | Monthly Close, Variance Review  | Planned |
-| 7      | Debt Engine                         | Debt Command Center                           | Future      |
-| 8      | Scenario Engine                     | Can I Afford This?                            | Future      |
+| Sprint | Product capability                  | Primary surfaces                             | Status      |
+| ------ | ----------------------------------- | -------------------------------------------- | ----------- |
+| 1      | Buckets + Goals                     | Bucket Manager, Goals Overview               | Planned     |
+| 1B     | Onboarding + Budgets/Goals mgmt     | Setup Wizard, Budget Manager, Goals Overview | Implemented |
+| 2      | Accounts + Balances                 | Account Setup, Account Overview              | Planned     |
+| 3      | Transaction Import + Categorization | Import Flow, Transaction Review              | Planned     |
+| 4      | Paychecks + Bills                   | Paycheck Planner, Bills Manager              | Planned     |
+| 5      | Safe to Spend                       | Mission Control Dashboard                    | Planned     |
+| 6      | Reconciliation                      | Monthly Close, Variance Review               | Planned     |
+| 7      | Debt Engine                         | Debt Command Center                          | Future      |
+| 8      | Scenario Engine                     | Can I Afford This?                           | Future      |
 
 ---
 

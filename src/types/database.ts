@@ -503,6 +503,41 @@ export type Database = {
           },
         ]
       }
+      debt_rate_history: {
+        Row: {
+          apr_basis_points: number
+          created_at: string
+          debt_id: string
+          effective_at: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          apr_basis_points: number
+          created_at?: string
+          debt_id: string
+          effective_at: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          apr_basis_points?: number
+          created_at?: string
+          debt_id?: string
+          effective_at?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "debt_rate_history_debt_id_fkey"
+            columns: ["debt_id"]
+            isOneToOne: false
+            referencedRelation: "debts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       debts: {
         Row: {
           account_id: string | null
@@ -1369,7 +1404,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      apply_debt_apr_change: {
+        Args: {
+          p_apr_basis_points: number
+          p_debt_id: string
+          p_effective_at: string
+        }
+        Returns: string | null
+      }
     }
     Enums: {
       account_type:

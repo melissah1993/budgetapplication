@@ -237,7 +237,10 @@ export function forecastDebt(
 }
 
 /** Forecast a goal from its funding bucket, or null when unfunded. */
-export function forecastGoal(goal: Goal, bucket: Bucket | null): Forecast | null {
+export function forecastGoal(
+  goal: Goal,
+  bucket: Bucket | null,
+): Forecast | null {
   if (!bucket) return null;
   const monthly = bucket.monthlyTarget || 0;
   if (goal.type === "debt_payoff") {

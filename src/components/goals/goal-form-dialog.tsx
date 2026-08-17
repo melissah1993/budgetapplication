@@ -1,7 +1,13 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { FormControl, TextInput, Select, SegmentedControl, Text } from "@primer/react";
+import {
+  FormControl,
+  TextInput,
+  Select,
+  SegmentedControl,
+  Text,
+} from "@primer/react";
 import { Dialog } from "@primer/react/experimental";
 import {
   type ManagedGoal,
@@ -35,7 +41,10 @@ export function GoalFormDialog({
   const [draft, setDraft] = useState<ManagedGoal>(initial);
   const [touched, setTouched] = useState(false);
 
-  const errors = useMemo(() => validateGoal(draft, existing), [draft, existing]);
+  const errors = useMemo(
+    () => validateGoal(draft, existing),
+    [draft, existing],
+  );
   const valid = isGoalValid(errors);
   const showErr = touched;
 
@@ -118,7 +127,9 @@ export function GoalFormDialog({
                 min={0}
                 step={100}
                 leadingVisual="$"
-                value={Number.isFinite(draft.currentAmount) ? draft.currentAmount : 0}
+                value={
+                  Number.isFinite(draft.currentAmount) ? draft.currentAmount : 0
+                }
                 validationStatus={
                   showErr && errors.currentAmount ? "error" : undefined
                 }
@@ -131,7 +142,9 @@ export function GoalFormDialog({
                   {errors.currentAmount}
                 </FormControl.Validation>
               ) : (
-                <FormControl.Caption>Balance left to eliminate.</FormControl.Caption>
+                <FormControl.Caption>
+                  Balance left to eliminate.
+                </FormControl.Caption>
               )}
             </FormControl>
           ) : (
@@ -143,7 +156,9 @@ export function GoalFormDialog({
                 min={0}
                 step={100}
                 leadingVisual="$"
-                value={Number.isFinite(draft.targetAmount) ? draft.targetAmount : 0}
+                value={
+                  Number.isFinite(draft.targetAmount) ? draft.targetAmount : 0
+                }
                 validationStatus={
                   showErr && errors.targetAmount ? "error" : undefined
                 }
@@ -156,7 +171,9 @@ export function GoalFormDialog({
                   {errors.targetAmount}
                 </FormControl.Validation>
               ) : (
-                <FormControl.Caption>How much you need in total.</FormControl.Caption>
+                <FormControl.Caption>
+                  How much you need in total.
+                </FormControl.Caption>
               )}
             </FormControl>
           )}
@@ -172,7 +189,9 @@ export function GoalFormDialog({
                 min={0}
                 step={100}
                 leadingVisual="$"
-                value={Number.isFinite(draft.currentAmount) ? draft.currentAmount : 0}
+                value={
+                  Number.isFinite(draft.currentAmount) ? draft.currentAmount : 0
+                }
                 validationStatus={
                   showErr && errors.currentAmount ? "error" : undefined
                 }
@@ -236,7 +255,9 @@ export function GoalFormDialog({
               value={draft.targetDate}
               onChange={(e) => patch({ targetDate: e.target.value })}
             />
-            <FormControl.Caption>When you&apos;d like to hit it.</FormControl.Caption>
+            <FormControl.Caption>
+              When you&apos;d like to hit it.
+            </FormControl.Caption>
           </FormControl>
 
           <div className={styles.field}>

@@ -8,7 +8,6 @@ import type { PaychecksRepository } from "@/server/repositories/paychecks-reposi
 import type { GoalsRepository } from "@/server/repositories/goals-repository";
 import type {
   AccountBalance,
-  GoalSummary,
   MoneyCents,
   SafeToSpendObligation,
 } from "@/types/finance";
@@ -38,6 +37,15 @@ class FakeDebtsRepository implements DebtsRepository {
   async listMinimumPaymentsDue(): Promise<SafeToSpendObligation[]> {
     return [];
   }
+  async listDebtsByIds() {
+    return [];
+  }
+  async listRateHistoryForDebts() {
+    return new Map();
+  }
+  async applyAprChange() {
+    return { historyId: null };
+  }
 }
 
 class FakePaychecksRepository implements PaychecksRepository {
@@ -57,15 +65,38 @@ class FakePaychecksRepository implements PaychecksRepository {
       confirmedIncomeCents: 0n,
     };
   }
+  async getAllocationById() {
+    return null;
+  }
+  async updateAllocationStatus() {}
+  async getPaycheckExpectedOn() {
+    return null;
+  }
 }
 
 class FakeGoalsRepository implements GoalsRepository {
-  async listActiveGoals(): Promise<GoalSummary[]> {
+  async listActiveGoals() {
     return [];
   }
   async listCommittedContributions(): Promise<SafeToSpendObligation[]> {
     return [];
   }
+  async getGoalById() {
+    return null;
+  }
+  async listFundingBucketsForGoals() {
+    return [];
+  }
+  async listRealizedAllocationsForBuckets() {
+    return [];
+  }
+  async findContributionBySourceAllocationId() {
+    return null;
+  }
+  async insertGoalContribution() {
+    return { id: "c1", inserted: true };
+  }
+  async incrementGoalCurrentCents() {}
 }
 
 describe("SafeToSpendService", () => {

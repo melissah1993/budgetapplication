@@ -158,14 +158,25 @@ export function makeEmptyBucket(): ManagedBucket {
 export function totalActiveTarget(buckets: ManagedBucket[]): number {
   return buckets
     .filter((b) => b.active)
-    .reduce((sum, b) => sum + (Number.isFinite(b.monthlyTarget) ? b.monthlyTarget : 0), 0);
+    .reduce(
+      (sum, b) =>
+        sum + (Number.isFinite(b.monthlyTarget) ? b.monthlyTarget : 0),
+      0,
+    );
 }
 
 /** Sum of monthly targets for active buckets of a given type. */
-export function targetByType(buckets: ManagedBucket[], type: BucketType): number {
+export function targetByType(
+  buckets: ManagedBucket[],
+  type: BucketType,
+): number {
   return buckets
     .filter((b) => b.active && b.type === type)
-    .reduce((sum, b) => sum + (Number.isFinite(b.monthlyTarget) ? b.monthlyTarget : 0), 0);
+    .reduce(
+      (sum, b) =>
+        sum + (Number.isFinite(b.monthlyTarget) ? b.monthlyTarget : 0),
+      0,
+    );
 }
 
 export interface BucketValidation {
@@ -186,7 +197,8 @@ export function validateBucket(
     errors.name = "Give this bucket a name";
   } else if (
     others.some(
-      (b) => b.id !== draft.id && b.name.trim().toLowerCase() === name.toLowerCase(),
+      (b) =>
+        b.id !== draft.id && b.name.trim().toLowerCase() === name.toLowerCase(),
     )
   ) {
     errors.name = "A bucket with this name already exists";

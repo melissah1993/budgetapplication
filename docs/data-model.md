@@ -36,6 +36,7 @@ SQL migrations under `supabase/migrations/` are the source of truth for Postgres
 | `debts`                     | Revolving and installment balances                                  |
 | `debt_promotions`           | Promo balances with expiration                                      |
 | `debt_payments`             | Minimum vs extra payment records                                    |
+| `debt_rate_history`         | Append-only APR change log per debt (effective date, basis points)  |
 | `goals`                     | Savings / payoff / sinking targets (evolved from `savings_goals`)   |
 | `goal_contributions`        | Explicit funding toward goals                                       |
 | `reimbursements`            | Expected vs received (partial supported)                            |
@@ -105,12 +106,26 @@ erDiagram
   goals ||--o{ goal_contributions : receives
   debts ||--o{ debt_promotions : has
   debts ||--o{ debt_payments : receives
+  debts ||--o{ debt_rate_history : has
   transactions ||--o| debt_payments : may_link
   reimbursements }o--|| transactions : original_expense
 
   imported_files ||--o{ import_rows : contains
   import_rows ||--o| transactions : commits_to
 ```
+
+## Goal funding
+
+A goal's recurring funding may come from a linked budget bucket (`budget_buckets.funded_goal_id`) or from manual/ad hoc contributions. Both write to `goal_contributions`; there is one contribution ledger regardless of source.
+
+1. Cardinality is many-to-one, bucket to goal: a bucket funds at most one goal (scalar FK); a goal may be funded by one or more buckets.
+2. A bucket may only fund a goal of compatible purpose: `bucket_type = savings` funds goal types `emergency_fund`, `sinking_fund`, `future_purchase`, `travel`, `home_maintenance`; `bucket_type = debt` funds goal types `debt_payoff`, `promo_payoff`. Enforced at the service layer via Zod, not by a DB constraint.
+3. A goal linked to a funding bucket does not store its own recurring-contribution amount. When a `paycheck_allocation` targeting that bucket becomes realized (status `reserved`/`transferred`/`paid`/`reconciled`), the service layer writes a corresponding `goal_contributions` row referencing the same `source_allocation_id`, so goal progress is derived from the same ledger entry rather than duplicated.
+4. Splitting one bucket's allocation across multiple goals is not supported by the scalar FK and is out of scope until a real use case appears; it would require a join table (`bucket_goal_allocations`) and is a breaking migration when it happens.
+5. Changing a goal's target amount never changes its funding bucket's allocation. The system shows whether the current allocation is on-trajectory, ahead, behind, or at risk instead.
+6. Changing a funding bucket's allocation recalculates the linked goal's forecast on next read. Forecasts are derived (rule 9 below) and are never persisted.
+7. Debt-payoff and promo-payoff goal forecasts must include interest and must use `debt_rate_history`, not only the debt's current APR, and must reuse `src/domain/debt/` amortization logic rather than a separate implementation.
+8. Direct `paycheck_allocations.goal_id` funding (not mediated by a bucket) remains supported for goals without a funding bucket — this proposal does not remove that path.
 
 ## Combine vs separate
 
@@ -127,7 +142,7 @@ erDiagram
 
 - Discretionary rollover policy default: **expire**
 - Required cash buffer: **profile-level** (`profiles.required_cash_buffer_cents`)
-- Goal progress: **explicit contributions only** (bucket spend does not reduce goal funding)
+- Goal progress: **derived from `goal_contributions` rows.** A goal linked via `budget_buckets.funded_goal_id` receives a system-generated contribution each time a realized paycheck allocation targets that bucket; unlinked goals accept manual contributions. Bucket _spend_ (transactions posted against the bucket) never reduces goal funding — only realized allocations do.
 - Cash withdrawals: type `cash_withdrawal`, status `pending_categorization` until categorized
 - Budget periods: **auto monthly** primary; optional paycheck-scoped targets
 
@@ -152,15 +167,17 @@ These are **separate** derived calculations (not stored tables):
 - **Safe to spend** — cash after obligations through next paycheck (may be negative)
 - **Budget remaining** — planned vs actual inside discretionary/lifestyle buckets for a period
 
-Goal-Safe Spend is a future concept; schema supports `funded_goal_id` on buckets and contribution linkage without implementing that engine yet.
+Goal-Safe Spend is a future concept; schema supports `funded_goal_id` on buckets (many buckets may fund one goal; a bucket funds at most one goal) and contribution linkage without implementing that engine yet.
 
 ## Deferred (not in Sprint 1 schema)
 
-- `debt_rate_history`
 - `scenarios` / `scenario_results` persistence
 - Multi-currency columns
 - Full Goal-Safe Spend optimizer
+- Debt-payoff interest/amortization forecast engine (Sprint 7 — see [sprints.md](sprints.md)); `debt_rate_history` is written starting Sprint 1 but the engine that consumes it for full payoff forecasting ships later
 - AI categorization
+
+`debt_rate_history` schema and write path land in Sprint 1 alongside goal funding, ahead of the engine that consumes it: APR-change history cannot be reconstructed retroactively, so a row must be inserted whenever a debt's `apr_basis_points` changes, independent of when amortization forecasting is built. Indexed by `(debt_id, effective_at)`.
 
 ## Signup seeding
 

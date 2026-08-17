@@ -35,7 +35,7 @@ export default async function DashboardPage() {
       horizonEnd: asOf,
     }),
     budgetService.calculateForDate(user.id, asOfDate),
-    goalsService.listActive(user.id),
+    goalsService.listActive(user.id, asOfDate),
   ]);
 
   return (

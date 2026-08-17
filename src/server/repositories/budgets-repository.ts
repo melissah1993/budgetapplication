@@ -10,6 +10,13 @@ export interface BudgetPeriodRecord {
   endsOn: string;
 }
 
+export interface BudgetBucketRecord {
+  id: string;
+  name: string;
+  bucketType: BudgetBucketTargetInput["bucketType"];
+  fundedGoalId: string | null;
+}
+
 export interface BudgetsRepository {
   getCurrentMonthlyPeriod(
     userId: string,
@@ -24,6 +31,15 @@ export interface BudgetsRepository {
     startsOn: string,
     endsOn: string,
   ): Promise<BudgetSpendEntry[]>;
+  getBucketById(
+    userId: string,
+    bucketId: string,
+  ): Promise<BudgetBucketRecord | null>;
+  setBucketFundedGoalId(
+    userId: string,
+    bucketId: string,
+    goalId: string | null,
+  ): Promise<void>;
 }
 
 export class SupabaseBudgetsRepository implements BudgetsRepository {
@@ -126,5 +142,45 @@ export class SupabaseBudgetsRepository implements BudgetsRepository {
         status: row.status,
         isExcludedFromSpending: row.is_excluded_from_spending,
       }));
+  }
+
+  async getBucketById(
+    userId: string,
+    bucketId: string,
+  ): Promise<BudgetBucketRecord | null> {
+    const { data, error } = await this.client
+      .from("budget_buckets")
+      .select("id, name, bucket_type, funded_goal_id")
+      .eq("user_id", userId)
+      .eq("id", bucketId)
+      .maybeSingle();
+
+    if (error) {
+      throw new Error("Failed to load budget bucket.");
+    }
+    if (!data) return null;
+
+    return {
+      id: data.id,
+      name: data.name,
+      bucketType: data.bucket_type,
+      fundedGoalId: data.funded_goal_id,
+    };
+  }
+
+  async setBucketFundedGoalId(
+    userId: string,
+    bucketId: string,
+    goalId: string | null,
+  ): Promise<void> {
+    const { error } = await this.client
+      .from("budget_buckets")
+      .update({ funded_goal_id: goalId })
+      .eq("user_id", userId)
+      .eq("id", bucketId);
+
+    if (error) {
+      throw new Error("Failed to update bucket funding link.");
+    }
   }
 }

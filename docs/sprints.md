@@ -7,3 +7,7 @@ Sprint Domain/backend UI built alongside it
 6 Reconciliation Month close / variance screen
 7 Debt engine Debt Command Center
 8 Scenario engine “Can I afford this?”
+
+Notes:
+
+- `debt_rate_history` schema (table + write-on-APR-change) lands in Sprint 1 with bucket-funded goals, since APR history can't be reconstructed retroactively. The amortization/payoff-forecast engine that reads it stays in Sprint 7.

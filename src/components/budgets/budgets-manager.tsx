@@ -269,9 +269,7 @@ function BucketGroup({
         <Label variant={BUCKET_TYPE_VARIANT[type]}>
           {BUCKET_TYPE_LABELS[type]}
         </Label>
-        <span className={styles.groupTotal}>
-          {formatUSD(groupTarget)} / mo
-        </span>
+        <span className={styles.groupTotal}>{formatUSD(groupTarget)} / mo</span>
       </div>
 
       {items.map((bucket) => (
@@ -286,8 +284,11 @@ function BucketGroup({
                 <Label variant="secondary">Archived</Label>
               ) : null}
               {bucket.limitMode !== "none" && bucket.limitAmount ? (
-                <Label variant={bucket.limitMode === "hard" ? "danger" : "attention"}>
-                  {LIMIT_MODE_LABELS[bucket.limitMode]} {formatUSD(bucket.limitAmount)}
+                <Label
+                  variant={bucket.limitMode === "hard" ? "danger" : "attention"}
+                >
+                  {LIMIT_MODE_LABELS[bucket.limitMode]}{" "}
+                  {formatUSD(bucket.limitAmount)}
                 </Label>
               ) : null}
             </div>
@@ -341,7 +342,10 @@ function DashboardBudgetPreview({ buckets }: { buckets: ManagedBucket[] }) {
   const monthlyTarget = totalActiveTarget(buckets);
 
   return (
-    <section className={styles.panel} aria-label="Dashboard integration preview">
+    <section
+      className={styles.panel}
+      aria-label="Dashboard integration preview"
+    >
       <div className={styles.panelHead}>
         <div className={styles.panelHeadLeft}>
           <Heading as="h2" variant="small">

@@ -5,6 +5,7 @@ import { getUser } from "@/lib/supabase/get-user";
 import { createClient } from "@/lib/supabase/server";
 import type { AppSupabaseClient } from "@/server/supabase-client";
 import type { Database } from "@/types/database";
+import { bucketFundedGoalLinkSchema } from "@/lib/validation/finance";
 
 type BucketType = Database["public"]["Enums"]["bucket_type"];
 type CapType = Database["public"]["Enums"]["cap_type"];
@@ -275,12 +276,30 @@ export async function saveSetupPlan(
       // Link each funding bucket to the goal it pays into. A bucket funds at
       // most one goal, so the last goal referencing a bucket wins.
       const goalIdForBucket = new Map<string, string>();
-      insertedGoals.forEach((row, i) => {
-        const fundKey = plan.goals[i]?.fundFromKey;
-        if (!fundKey) return;
+      for (let i = 0; i < insertedGoals.length; i += 1) {
+        const row = insertedGoals[i]!;
+        const goal = plan.goals[i];
+        const fundKey = goal?.fundFromKey;
+        if (!fundKey) continue;
         const bucketId = bucketIdByKey.get(fundKey);
-        if (bucketId) goalIdForBucket.set(bucketId, row.id);
-      });
+        const bucket = plan.buckets.find((item) => item.key === fundKey);
+        if (!bucketId || !bucket || !goal) continue;
+
+        const compatibility = bucketFundedGoalLinkSchema.safeParse({
+          bucketType: toDbBucketType(bucket),
+          goalType: GOAL_TYPE_MAP[goal.type] ?? "custom",
+          fundedGoalId: row.id,
+        });
+        if (!compatibility.success) {
+          return {
+            ok: false,
+            error:
+              compatibility.error.issues[0]?.message ??
+              "This bucket type cannot fund this goal type.",
+          };
+        }
+        goalIdForBucket.set(bucketId, row.id);
+      }
 
       for (const [bucketId, goalId] of goalIdForBucket) {
         const { error: linkError } = await supabase

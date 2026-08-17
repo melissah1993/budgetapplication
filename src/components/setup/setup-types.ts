@@ -120,11 +120,7 @@ export const LIMIT_LABELS: Record<LimitMode, string> = {
  * These exports back that screen; the setup wizard uses BucketPurpose above.
  */
 export type BucketType =
-  | "essential"
-  | "discretionary"
-  | "savings"
-  | "debt"
-  | "goal";
+  "essential" | "discretionary" | "savings" | "debt" | "goal";
 
 export const BUCKET_TYPE_LABELS: Record<BucketType, string> = {
   essential: "Essential",

@@ -156,6 +156,12 @@ Rules:
 7. Retirement balances are not emergency cash.
 8. Home equity is not spendable cash.
 9. Credit availability is not savings.
+10. A goal may be funded by at most one budget bucket; a bucket may fund at most one goal, but the same goal may be funded by more than one bucket.
+11. A bucket may only fund a goal of compatible purpose: savings-purpose buckets fund savings, sinking-fund, and future-purchase goals; debt-purpose buckets fund debt-payoff and promo-payoff goals.
+12. A goal linked to a funding bucket must not separately store its own recurring-contribution amount; the recurring rate is derived from the bucket's realized allocation.
+13. Changing a goal's target amount never changes its funding bucket's allocation. The system must instead show whether the current allocation is on-trajectory, ahead, behind, or at risk.
+14. Changing a funding bucket's allocation recalculates the linked goal's forecast on next read. Forecasts are never persisted.
+15. Debt-payoff goal forecasts must include interest and must use full APR history, not only the current APR.
 
 ## Scenario simulation
 

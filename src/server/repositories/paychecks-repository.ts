@@ -1,4 +1,8 @@
-import type { MoneyCents, SafeToSpendObligation } from "@/types/finance";
+import type {
+  AllocationStatus,
+  MoneyCents,
+  SafeToSpendObligation,
+} from "@/types/finance";
 import type { AppSupabaseClient } from "@/server/supabase-client";
 
 export interface NextPaycheck {
@@ -6,6 +10,16 @@ export interface NextPaycheck {
   expectedOn: string;
   expectedAmountCents: MoneyCents;
   status: string;
+}
+
+export interface PaycheckAllocationRecord {
+  id: string;
+  paycheckId: string;
+  bucketId: string | null;
+  goalId: string | null;
+  amountCents: MoneyCents;
+  status: AllocationStatus;
+  label: string;
 }
 
 export interface PaychecksRepository {
@@ -22,6 +36,19 @@ export interface PaychecksRepository {
     extraDebt: SafeToSpendObligation[];
     confirmedIncomeCents: MoneyCents;
   }>;
+  getAllocationById(
+    userId: string,
+    allocationId: string,
+  ): Promise<PaycheckAllocationRecord | null>;
+  updateAllocationStatus(
+    userId: string,
+    allocationId: string,
+    status: AllocationStatus,
+  ): Promise<void>;
+  getPaycheckExpectedOn(
+    userId: string,
+    paycheckId: string,
+  ): Promise<string | null>;
 }
 
 export class SupabasePaychecksRepository implements PaychecksRepository {
@@ -121,5 +148,67 @@ export class SupabasePaychecksRepository implements PaychecksRepository {
     }
 
     return { savings, goals, extraDebt, confirmedIncomeCents };
+  }
+
+  async getAllocationById(
+    userId: string,
+    allocationId: string,
+  ): Promise<PaycheckAllocationRecord | null> {
+    const { data, error } = await this.client
+      .from("paycheck_allocations")
+      .select(
+        "id, paycheck_id, bucket_id, goal_id, amount_cents, status, label",
+      )
+      .eq("user_id", userId)
+      .eq("id", allocationId)
+      .maybeSingle();
+
+    if (error) {
+      throw new Error("Failed to load paycheck allocation.");
+    }
+    if (!data) return null;
+
+    return {
+      id: data.id,
+      paycheckId: data.paycheck_id,
+      bucketId: data.bucket_id,
+      goalId: data.goal_id,
+      amountCents: BigInt(data.amount_cents),
+      status: data.status,
+      label: data.label,
+    };
+  }
+
+  async updateAllocationStatus(
+    userId: string,
+    allocationId: string,
+    status: AllocationStatus,
+  ): Promise<void> {
+    const { error } = await this.client
+      .from("paycheck_allocations")
+      .update({ status })
+      .eq("user_id", userId)
+      .eq("id", allocationId);
+
+    if (error) {
+      throw new Error("Failed to update allocation status.");
+    }
+  }
+
+  async getPaycheckExpectedOn(
+    userId: string,
+    paycheckId: string,
+  ): Promise<string | null> {
+    const { data, error } = await this.client
+      .from("paychecks")
+      .select("expected_on")
+      .eq("user_id", userId)
+      .eq("id", paycheckId)
+      .maybeSingle();
+
+    if (error) {
+      throw new Error("Failed to load paycheck.");
+    }
+    return data?.expected_on ?? null;
   }
 }

@@ -315,6 +315,22 @@ Used for predictable irregular expenses such as:
 
 A predictable expense should not be treated as an emergency when it can be funded over time.
 
+### Goal funding
+
+A goal's recurring funding may come from a linked budget bucket (`budget_buckets.funded_goal_id`) or from manual/ad hoc contributions.
+
+Rules:
+
+1. A bucket funds at most one goal; a goal may be funded by one or more buckets.
+2. Bucket purpose must match goal type: savings-purpose buckets fund savings, sinking-fund, and future-purchase goals; debt-purpose buckets fund debt-payoff and promo-payoff goals.
+3. The recurring contribution rate for a linked goal is the bucket's realized allocation, not a value re-entered on the goal.
+4. Goal trajectory output shows projected completion relative to the target date given the current funding rate — it never silently changes the bucket allocation when a target changes.
+5. Trajectory categories: ahead, on track, behind, at risk, insufficient data.
+
+### Debt-payoff goal forecasts
+
+Debt-payoff and promo-payoff goals project a payoff date and total interest using the linked debt's balance, current APR, APR history, and funding rate. This calculation must reuse the debt domain's amortization logic (`src/domain/debt/`) rather than a separate implementation, so debt projections stay consistent between the debt module and goal forecasts.
+
 ## Scenario model
 
 A scenario is a proposed future change.

@@ -649,7 +649,10 @@
 }
 
 .forecast[data-status="off"] {
-  border-left-color: var(--fgColor-attention, var(--bgColor-attention-emphasis));
+  border-left-color: var(
+    --fgColor-attention,
+    var(--bgColor-attention-emphasis)
+  );
   background: color-mix(
     in srgb,
     var(--bgColor-attention-emphasis) 8%,

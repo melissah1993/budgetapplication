@@ -126,7 +126,9 @@ export function BudgetFormDialog({
               step={10}
               leadingVisual="$"
               trailingVisual="/mo"
-              value={Number.isFinite(draft.monthlyTarget) ? draft.monthlyTarget : 0}
+              value={
+                Number.isFinite(draft.monthlyTarget) ? draft.monthlyTarget : 0
+              }
               validationStatus={
                 showErr && errors.monthlyTarget ? "error" : undefined
               }

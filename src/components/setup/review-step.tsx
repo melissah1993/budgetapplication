@@ -84,8 +84,8 @@ export function ReviewStep({
             as="p"
             style={{ color: "var(--fgColor-muted)", marginTop: "0.25rem" }}
           >
-            Here&apos;s your flight plan. Each goal is funded by a bucket &mdash;
-            double-check the numbers and trajectories before launch.
+            Here&apos;s your flight plan. Each goal is funded by a bucket
+            &mdash; double-check the numbers and trajectories before launch.
           </Text>
         </div>
       </div>
@@ -217,7 +217,6 @@ export function ReviewStep({
             goals.map((goal) => {
               const Icon = GOAL_TYPE_ICON[goal.type];
               const tracks = goalTracksCurrentAmount(goal.type);
-              const isDebt = goal.type === "debt_payoff";
               const fundingBucket =
                 selected.find((b) => b.id === goal.fundFromBucketId) ?? null;
               const forecast = forecastGoal(goal, fundingBucket);

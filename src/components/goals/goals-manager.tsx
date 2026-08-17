@@ -75,7 +75,8 @@ export function GoalsManager() {
   );
 
   const filtered = useMemo(() => {
-    const list = filter === "all" ? goals : goals.filter((g) => g.status === filter);
+    const list =
+      filter === "all" ? goals : goals.filter((g) => g.status === filter);
     return sortGoals(list);
   }, [goals, filter]);
 
@@ -188,7 +189,9 @@ export function GoalsManager() {
               down debt — and commit a monthly contribution.
             </Blankslate.Description>
             <Blankslate.PrimaryAction
-              onClick={() => setDialog({ mode: "create", goal: makeEmptyGoal() })}
+              onClick={() =>
+                setDialog({ mode: "create", goal: makeEmptyGoal() })
+              }
             >
               Create a goal
             </Blankslate.PrimaryAction>
@@ -273,12 +276,12 @@ function GoalCard({
 
       <div className={styles.amounts}>
         <span className={styles.amountCurrent}>
-          {isDebt ? formatUSD(goal.currentAmount) : formatUSD(goal.currentAmount)}
+          {isDebt
+            ? formatUSD(goal.currentAmount)
+            : formatUSD(goal.currentAmount)}
         </span>
         <span className={styles.amountTarget}>
-          {isDebt
-            ? "balance remaining"
-            : `of ${formatUSD(goal.targetAmount)}`}
+          {isDebt ? "balance remaining" : `of ${formatUSD(goal.targetAmount)}`}
         </span>
       </div>
 
@@ -386,11 +389,17 @@ function GoalCard({
  * transaction-derived progress arrive in a later sprint.
  */
 function DashboardGoalsPreview({ goals }: { goals: ManagedGoal[] }) {
-  const active = sortGoals(goals.filter((g) => g.status === "active")).slice(0, 3);
+  const active = sortGoals(goals.filter((g) => g.status === "active")).slice(
+    0,
+    3,
+  );
   const committed = totalMonthlyCommitted(goals);
 
   return (
-    <section className={styles.panel} aria-label="Dashboard integration preview">
+    <section
+      className={styles.panel}
+      aria-label="Dashboard integration preview"
+    >
       <div className={styles.panelHead}>
         <div className={styles.panelHeadLeft}>
           <Heading as="h2" variant="small">
@@ -404,9 +413,9 @@ function DashboardGoalsPreview({ goals }: { goals: ManagedGoal[] }) {
 
       <div className={styles.panelBody}>
         <Text as="p" size="small" style={{ color: "var(--fgColor-muted)" }}>
-          The dashboard surfaces your active goals and their progress.
-          Committed contributions total {formatUSD(committed)} per month and
-          reduce safe-to-spend once allocated.
+          The dashboard surfaces your active goals and their progress. Committed
+          contributions total {formatUSD(committed)} per month and reduce
+          safe-to-spend once allocated.
         </Text>
 
         {active.length === 0 ? (

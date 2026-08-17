@@ -163,7 +163,10 @@ export function goalProgressPct(goal: ManagedGoal): number {
     return goal.currentAmount <= 0 ? 100 : 0;
   }
   if (goal.targetAmount <= 0) return 0;
-  return Math.min(100, Math.round((goal.currentAmount / goal.targetAmount) * 100));
+  return Math.min(
+    100,
+    Math.round((goal.currentAmount / goal.targetAmount) * 100),
+  );
 }
 
 /** Whole dollars still needed to reach the target (savings-style goals). */
@@ -183,7 +186,12 @@ export function monthsToTarget(goal: ManagedGoal): number | null {
 export function totalMonthlyCommitted(goals: ManagedGoal[]): number {
   return goals
     .filter((g) => g.status === "active")
-    .reduce((sum, g) => sum + (Number.isFinite(g.monthlyContribution) ? g.monthlyContribution : 0), 0);
+    .reduce(
+      (sum, g) =>
+        sum +
+        (Number.isFinite(g.monthlyContribution) ? g.monthlyContribution : 0),
+      0,
+    );
 }
 
 /** Sort by status (active first), then priority, then name. */
@@ -219,7 +227,8 @@ export function validateGoal(
     errors.name = "Give this goal a name";
   } else if (
     others.some(
-      (g) => g.id !== draft.id && g.name.trim().toLowerCase() === name.toLowerCase(),
+      (g) =>
+        g.id !== draft.id && g.name.trim().toLowerCase() === name.toLowerCase(),
     )
   ) {
     errors.name = "A goal with this name already exists";
