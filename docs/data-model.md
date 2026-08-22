@@ -112,6 +112,14 @@ erDiagram
   import_rows ||--o| transactions : commits_to
 ```
 
+### Bucket-goal funding
+
+- Cardinality is many buckets → zero-or-one goal (`budget_buckets.funded_goal_id`). Many buckets may point at the same goal. A single bucket cannot point at more than one goal — there is no bucket-to-many-goals join table, and none is planned.
+- Compatibility: a goal may only be linked to a bucket whose `bucket_type` is compatible with the goal's purpose. `savings` and `goal` bucket types are both valid funding sources for savings-purpose goals (`emergency_fund`, `sinking_fund`, `future_purchase`, `travel`, `home_maintenance`, `investment`, `retirement`, `custom`); `debt` bucket type is the valid funding source for `debt_payoff` / `promo_payoff` goals. `essential` and `discretionary` buckets never fund a goal.
+- A single debt-purpose bucket funding multiple debts (e.g. one "Debt Payoff" bucket split across several cards) is **not** modeled as one-bucket-to-many-goals. The bucket exposes a single pooled recurring amount; `src/domain/debt/debt-optimizer.ts` is the sole authority for splitting that amount across debts per the active payoff strategy (avalanche/snowball/hybrid/etc.). Do not add a bucket-goal allocation/split table to represent this — it would duplicate logic the optimizer already owns.
+- A bucket's recurring `budget_bucket_targets` amount for the active period is the source of a linked goal's recurring/committed contribution. Do not also create a recurring `paycheck_allocations` row with `allocation_type = 'goal'` for the same cadence — that double-counts the commitment. Direct `goal_id`-targeted allocations are reserved for one-off contributions outside the bucket's recurring cadence (bonus, windfall, manual transfer).
+- Goal trajectory ("on/off track") is a derived read, never stored (see Principle 9). Non-debt savings-goal trajectory (linear projection from the bucket's recurring committed amount) is in scope once bucket-goal linking ships. Debt-goal trajectory must include interest and is blocked on `debt_rate_history` and the debt optimizer — see Deferred, below.
+
 ## Combine vs separate
 
 | Decision                                               | Rationale                                |
@@ -127,7 +135,7 @@ erDiagram
 
 - Discretionary rollover policy default: **expire**
 - Required cash buffer: **profile-level** (`profiles.required_cash_buffer_cents`)
-- Goal progress: **explicit contributions only** (bucket spend does not reduce goal funding)
+- Goal progress: **explicit contributions only** (bucket spend does not reduce goal funding). A bucket's recurring *allocation* (planned target) drives a linked goal's recurring committed contribution and forecast; this is distinct from bucket *spend* (actual transactions), which never affects goal funding.
 - Cash withdrawals: type `cash_withdrawal`, status `pending_categorization` until categorized
 - Budget periods: **auto monthly** primary; optional paycheck-scoped targets
 
@@ -137,7 +145,7 @@ erDiagram
 - `apr_basis_points >= 0`
 - Import dedup: unique `(user_id, dedup_hash)` on `import_rows` where not rejected
 - Promotion expiration indexed by `(debt_id, expires_on)`
-- `paycheck_allocations`: at most one of `recurring_bill_id`, `bucket_id`, `goal_id`, `debt_id`
+- `paycheck_allocations`: at most one of `recurring_bill_id`, `bucket_id`, `goal_id`, `debt_id`. When a goal is funded by a bucket, its recurring commitment is carried by the `bucket_id`-targeted allocation; a `goal_id`-targeted allocation represents a one-off contribution, not the recurring cadence.
 - Transactions indexed by `(user_id, occurred_at)`, `(account_id, occurred_at)`, `(user_id, status)`
 
 ## RLS
@@ -152,11 +160,11 @@ These are **separate** derived calculations (not stored tables):
 - **Safe to spend** — cash after obligations through next paycheck (may be negative)
 - **Budget remaining** — planned vs actual inside discretionary/lifestyle buckets for a period
 
-Goal-Safe Spend is a future concept; schema supports `funded_goal_id` on buckets and contribution linkage without implementing that engine yet.
+Goal-Safe Spend (spending guidance that accounts for goal delay) is a future concept; schema supports `funded_goal_id` on buckets and contribution linkage without implementing that engine yet. Narrower non-debt goal trajectory (see Bucket-goal funding, above) is not the same feature and may ship ahead of it — it does not require the full optimizer.
 
 ## Deferred (not in Sprint 1 schema)
 
-- `debt_rate_history`
+- `debt_rate_history` — required before any debt-goal forecast can be interest-aware (`rules.md` Debt #3). Until it ships (targeted for the Sprint 7 debt engine, alongside `debt-optimizer.ts`), debt-payoff goals expose linkage and actual funded amount only — no trajectory/forecast.
 - `scenarios` / `scenario_results` persistence
 - Multi-currency columns
 - Full Goal-Safe Spend optimizer

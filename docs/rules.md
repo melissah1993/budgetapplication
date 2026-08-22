@@ -63,7 +63,7 @@
 2. Biweekly schedules naturally produce occasional three-paycheck months.
 3. Three-paycheck months must be detected from actual dates, not hard-coded.
 4. A paycheck is not fully available until received.
-5. Each paycheck may allocate to bills, minimum debt payments, extra debt payments, savings, goals, spending, and buffer.
+5. Each paycheck may allocate to bills, minimum debt payments, extra debt payments, savings, goals, spending, and buffer. A goal-targeted allocation is a one-off contribution outside the funding bucket's recurring cadence — the recurring commitment for a bucket-funded goal is carried by the bucket-targeted allocation (see Savings and goals).
 6. Allocations cannot exceed paycheck net income unless explicitly funded from existing cash.
 7. Unallocated paycheck money must remain visible.
 8. A planned allocation is not complete until transferred or paid.
@@ -135,6 +135,7 @@ Rules:
 11. Paying off a card must not imply closing it.
 12. New purchases after payoff must be tracked as regression.
 13. “Payments made” is not equivalent to “debt reduced.”
+14. When a debt-purpose bucket funds more than one debt-payoff goal, the debt optimizer — not a stored bucket-goal split — determines how the bucket's pooled recurring amount is allocated across those debts (see Savings and goals #13).
 
 ## Promotional financing
 
@@ -156,6 +157,12 @@ Rules:
 7. Retirement balances are not emergency cash.
 8. Home equity is not spendable cash.
 9. Credit availability is not savings.
+10. A goal may be funded by at most one compatible bucket. Savings-purpose goals link to `savings`- or `goal`-type buckets; debt-payoff goals link to `debt`-type buckets. Essential and discretionary buckets never fund a goal.
+11. A bucket's recurring allocation, not a separate recurring paycheck allocation to the goal, is the source of a linked goal's recurring committed contribution. Do not fund the same cadence twice.
+12. Changing a bucket's allocation recalculates the forecast of any goal it funds. Changing a goal's target does not change the bucket's allocation — show whether the current allocation is on or off trajectory instead.
+13. One bucket funding multiple debt-payoff goals (e.g. a single "Debt Payoff" bucket split across several cards) is resolved by the debt optimizer, not by a bucket-goal link. The bucket exposes one pooled recurring amount; the optimizer allocates it across debts per the active strategy.
+14. Debt-payoff goal forecasts must include interest and therefore require APR rate history (see Debt #3). Until rate history and the debt optimizer ship, debt-goal forecasting is out of scope — only linkage and actual funded amount are shown.
+15. Non-debt goal trajectory may use a simple linear projection from the funding bucket's recurring committed amount. It is a derived projection, never stored as authoritative, and must be labeled as such.
 
 ## Scenario simulation
 
