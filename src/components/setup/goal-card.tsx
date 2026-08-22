@@ -20,6 +20,7 @@ import {
   compatibleFundingBuckets,
   formatUSD,
   goalTracksCurrentAmount,
+  isDebtWizardGoal,
 } from "./setup-types";
 import { GOAL_TYPE_ICON } from "./goal-icons";
 import styles from "./setup.module.css";
@@ -46,7 +47,7 @@ export function GoalCard({
   onRemove,
 }: GoalCardProps) {
   const Icon = GOAL_TYPE_ICON[goal.type];
-  const isDebt = goal.type === "debt_payoff";
+  const isDebt = isDebtWizardGoal(goal.type);
   const tracksCurrent = goalTracksCurrentAmount(goal.type);
   const fundingOptions = compatibleFundingBuckets(goal.type, buckets).filter(
     (bucket) =>

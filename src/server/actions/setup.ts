@@ -3,14 +3,16 @@
 import { revalidatePath } from "next/cache";
 import { getUser } from "@/lib/supabase/get-user";
 import { createClient } from "@/lib/supabase/server";
+import { dollarsToCents, toDbCents } from "@/lib/money/serialize";
+import {
+  WIZARD_GOAL_TYPE_TO_CANONICAL,
+  isDebtWizardGoal,
+} from "@/components/setup/setup-types";
 import {
   BucketGoalFundingError,
   BudgetsService,
 } from "@/server/services/budgets-service";
 import type { AppSupabaseClient } from "@/server/supabase-client";
-import type { Database } from "@/types/database";
-
-type GoalTypeDb = Database["public"]["Enums"]["goal_type"];
 
 /** Serializable bucket sent from the setup wizard (money in whole dollars). */
 export interface SetupBucketInput {
@@ -49,29 +51,12 @@ export interface SetupPlanInput {
 export type SaveSetupResult =
   { ok: true; alreadyOnboarded?: boolean } | { ok: false; error: string };
 
-/** Wizard goal types map onto the DB goal_type enum. */
-const GOAL_TYPE_MAP: Record<SetupGoalInput["type"], GoalTypeDb> = {
-  emergency_fund: "emergency_fund",
-  debt_payoff: "debt_payoff",
-  savings: "sinking_fund",
-  future_purchase: "future_purchase",
-  travel: "travel",
-  home_project: "home_maintenance",
-  retirement: "retirement",
-  custom: "custom",
-};
-
 /** Lower integers rank higher; the wizard exposes three tiers. */
 const PRIORITY_MAP: Record<SetupGoalInput["priority"], number> = {
   high: 1,
   medium: 2,
   low: 3,
 };
-
-function toCents(dollars: number): number {
-  const safe = Number.isFinite(dollars) ? dollars : 0;
-  return Math.max(0, Math.round(safe * 100));
-}
 
 function pad(n: number): string {
   return String(n).padStart(2, "0");
@@ -162,20 +147,28 @@ export async function saveSetupPlan(
     periodId = created.id;
   }
 
-  // Insert financial goals first so buckets can set funded_goal_id.
+  // Insert financial goals first so buckets can set funded_goal_id. Ids are
+  // generated here rather than read back from the insert: SQL does not promise
+  // RETURNING order matches the VALUES list, so zipping the response to
+  // plan.goals by index could link a bucket to the wrong goal.
+  const goalDbIdByClientId = new Map<string, string>();
   const goalRows = plan.goals.map((g) => {
-    const isDebt = g.type === "debt_payoff";
+    const isDebt = isDebtWizardGoal(g.type);
     const targetCents = isDebt
-      ? toCents(g.currentAmount)
-      : toCents(g.targetAmount);
-    const currentCents = isDebt ? 0 : toCents(g.currentAmount);
+      ? dollarsToCents(g.currentAmount)
+      : dollarsToCents(g.targetAmount);
+    const currentCents = isDebt ? 0n : dollarsToCents(g.currentAmount);
+
+    const id = crypto.randomUUID();
+    goalDbIdByClientId.set(g.id, id);
 
     return {
+      id,
       user_id: user.id,
       name: g.name.trim() || "Untitled goal",
-      goal_type: GOAL_TYPE_MAP[g.type] ?? "custom",
-      target_cents: targetCents,
-      current_cents: currentCents,
+      goal_type: WIZARD_GOAL_TYPE_TO_CANONICAL[g.type] ?? "custom",
+      target_cents: toDbCents(targetCents),
+      current_cents: toDbCents(currentCents),
       is_emergency: g.type === "emergency_fund",
       target_date: g.targetDate ? g.targetDate : null,
       priority: PRIORITY_MAP[g.priority] ?? 2,
@@ -183,21 +176,11 @@ export async function saveSetupPlan(
     };
   });
 
-  const goalDbIdByClientId = new Map<string, string>();
   if (goalRows.length > 0) {
-    const { data: insertedGoals, error: goalError } = await supabase
-      .from("goals")
-      .insert(goalRows)
-      .select("id");
+    const { error: goalError } = await supabase.from("goals").insert(goalRows);
 
-    if (goalError || !insertedGoals) {
+    if (goalError) {
       return { ok: false, error: "Could not save your goals." };
-    }
-
-    for (let i = 0; i < insertedGoals.length; i += 1) {
-      const clientId = plan.goals[i]?.id;
-      const dbId = insertedGoals[i]?.id;
-      if (clientId && dbId) goalDbIdByClientId.set(clientId, dbId);
     }
   }
 
@@ -237,7 +220,7 @@ export async function saveSetupPlan(
         periodId,
         insertedBuckets.map((row, i) => ({
           bucketId: row.id,
-          plannedCents: toCents(plan.buckets[i]?.monthlyTarget ?? 0),
+          plannedCents: dollarsToCents(plan.buckets[i]?.monthlyTarget ?? 0),
           capType: plan.buckets[i]?.limitMode ?? "none",
         })),
       );

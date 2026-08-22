@@ -4,6 +4,7 @@ import { formatCents } from "@/lib/money/format";
 import { SafeToSpendService } from "@/server/services/safe-to-spend-service";
 import { BudgetRemainingService } from "@/server/services/budget-remaining-service";
 import { GoalsService } from "@/server/services/goals-service";
+import { SupabaseGoalsRepository } from "@/server/repositories/goals-repository";
 import type { AppSupabaseClient } from "@/server/supabase-client";
 import { DashboardView } from "@/components/dashboard/dashboard-view";
 
@@ -25,9 +26,18 @@ export default async function DashboardPage() {
   const asOf = new Date().toISOString();
   const asOfDate = asOf.slice(0, 10);
 
-  const safeToSpendService = SafeToSpendService.withSupabaseClient(supabase);
+  // Both services read the same funding targets; sharing one repository lets
+  // it serve that chain once for this render instead of twice.
+  const goalsRepository = new SupabaseGoalsRepository(supabase);
+  const safeToSpendService = SafeToSpendService.withSupabaseClient(
+    supabase,
+    goalsRepository,
+  );
   const budgetService = BudgetRemainingService.withSupabaseClient(supabase);
-  const goalsService = GoalsService.withSupabaseClient(supabase);
+  const goalsService = GoalsService.withSupabaseClient(
+    supabase,
+    goalsRepository,
+  );
 
   const [safeToSpend, budgetRemaining, goals] = await Promise.all([
     safeToSpendService.calculate(user.id, {

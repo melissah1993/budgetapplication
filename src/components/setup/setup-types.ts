@@ -7,7 +7,10 @@
  * in the review/summary comments. No financial calculation logic lives here.
  */
 
-import { bucketMayFundGoal } from "@/domain/goals/bucket-goal-compatibility";
+import {
+  bucketMayFundGoal,
+  isDebtPurposeGoalType,
+} from "@/domain/goals/bucket-goal-compatibility";
 import type { GoalType as CanonicalGoalType } from "@/types/finance";
 
 export type BucketType = "essential" | "discretionary" | "savings" | "debt";
@@ -125,7 +128,7 @@ export const PRIORITY_VARIANT: Record<
 
 /** A goal type where a starting/current balance makes sense. */
 export function goalTracksCurrentAmount(type: GoalType): boolean {
-  return type !== "debt_payoff";
+  return !isDebtWizardGoal(type);
 }
 
 let idCounter = 0;
@@ -268,8 +271,14 @@ export const WIZARD_GOAL_TYPE_TO_CANONICAL: Record<
   custom: "custom",
 };
 
+/**
+ * Debt-purpose classification defers to the domain so the wizard cannot drift
+ * from the rule that gates debt forecasting (rules.md Savings and goals #14).
+ * Adding a debt-purpose type to `WIZARD_GOAL_TYPE_TO_CANONICAL` is enough —
+ * no UI-side list needs updating.
+ */
 export function isDebtWizardGoal(type: GoalType): boolean {
-  return type === "debt_payoff";
+  return isDebtPurposeGoalType(WIZARD_GOAL_TYPE_TO_CANONICAL[type]);
 }
 
 export function compatibleFundingBuckets(

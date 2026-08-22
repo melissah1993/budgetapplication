@@ -27,7 +27,12 @@ interface PersistedShape {
   step: number;
 }
 
-export function SetupWizard() {
+interface SetupWizardProps {
+  /** Server-derived YYYY-MM-DD, threaded to the review step's projections. */
+  asOfDate: string;
+}
+
+export function SetupWizard({ asOfDate }: SetupWizardProps) {
   const router = useRouter();
   const [state, setState] = useState<SetupState>(() => buildInitialState());
   const [step, setStep] = useState(0);
@@ -209,6 +214,7 @@ export function SetupWizard() {
           <ReviewStep
             buckets={state.buckets}
             goals={state.goals}
+            asOfDate={asOfDate}
             onEditBuckets={() => goTo(1)}
             onEditGoals={() => goTo(2)}
             onBack={() => goTo(2)}

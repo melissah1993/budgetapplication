@@ -54,6 +54,12 @@ class FakeBudgetsRepository implements BudgetsRepository {
   ): Promise<BudgetBucketRecord | null> {
     return this.buckets.find((bucket) => bucket.id === bucketId) ?? null;
   }
+  async listBucketsFundingGoal(
+    _userId: string,
+    goalId: string,
+  ): Promise<BudgetBucketRecord[]> {
+    return this.buckets.filter((bucket) => bucket.fundedGoalId === goalId);
+  }
   async insertBuckets(
     _userId: string,
     rows: BudgetBucketWrite[],
@@ -160,6 +166,55 @@ describe("BudgetsService bucket-goal funding", () => {
         fundedGoalId: GOAL_ID,
       }),
     ).rejects.toBeInstanceOf(BucketGoalFundingError);
+  });
+
+  it("rejects a second bucket funding an already-funded goal", async () => {
+    const { budgets, service: budgetsService } = service("emergency_fund");
+    budgets.buckets = [
+      {
+        id: BUCKET_ID,
+        name: "Emergency savings",
+        bucketType: "savings",
+        fundedGoalId: GOAL_ID,
+      },
+    ];
+
+    await expect(
+      budgetsService.createBucket(USER, {
+        name: "Extra savings",
+        bucketType: "savings",
+        fundedGoalId: GOAL_ID,
+      }),
+    ).rejects.toBeInstanceOf(BucketGoalFundingError);
+  });
+
+  it("rejects two buckets in one batch claiming the same goal", async () => {
+    const { service: budgetsService } = service("emergency_fund");
+    await expect(
+      budgetsService.createBuckets(USER, [
+        {
+          name: "Emergency savings",
+          bucketType: "savings",
+          fundedGoalId: GOAL_ID,
+        },
+        { name: "Extra savings", bucketType: "savings", fundedGoalId: GOAL_ID },
+      ]),
+    ).rejects.toBeInstanceOf(BucketGoalFundingError);
+  });
+
+  it("lets a bucket keep the goal it already funds on update", async () => {
+    const { budgets, service: budgetsService } = service("emergency_fund");
+    budgets.buckets = [
+      {
+        id: BUCKET_ID,
+        name: "Savings",
+        bucketType: "savings",
+        fundedGoalId: GOAL_ID,
+      },
+    ];
+
+    await budgetsService.updateBucket(USER, BUCKET_ID, { name: "Renamed" });
+    expect(budgets.buckets[0]?.fundedGoalId).toBe(GOAL_ID);
   });
 
   it("allows clearing a funded_goal_id on update", async () => {

@@ -10,8 +10,11 @@ import type { AppSupabaseClient } from "@/server/supabase-client";
 export class GoalsService {
   constructor(private readonly goals: GoalsRepository) {}
 
-  static withSupabaseClient(client: AppSupabaseClient): GoalsService {
-    return new GoalsService(new SupabaseGoalsRepository(client));
+  static withSupabaseClient(
+    client: AppSupabaseClient,
+    goals?: GoalsRepository,
+  ): GoalsService {
+    return new GoalsService(goals ?? new SupabaseGoalsRepository(client));
   }
 
   async listActive(userId: string, asOfDate: string): Promise<GoalSummary[]> {

@@ -46,14 +46,21 @@ export class SafeToSpendService {
     private readonly goals: GoalsRepository,
   ) {}
 
-  static withSupabaseClient(client: AppSupabaseClient): SafeToSpendService {
+  /**
+   * `goals` may be passed in so a caller rendering both this and GoalsService
+   * shares one repository, letting it collapse their overlapping reads.
+   */
+  static withSupabaseClient(
+    client: AppSupabaseClient,
+    goals?: GoalsRepository,
+  ): SafeToSpendService {
     return new SafeToSpendService(
       new SupabaseAccountsRepository(client),
       new SupabaseProfilesRepository(client),
       new SupabaseBillsRepository(client),
       new SupabaseDebtsRepository(client),
       new SupabasePaychecksRepository(client),
-      new SupabaseGoalsRepository(client),
+      goals ?? new SupabaseGoalsRepository(client),
     );
   }
 

@@ -51,8 +51,20 @@ export class BudgetsService {
     inputs: BucketWriteInput[],
   ): Promise<BudgetBucketRecord[]> {
     const rows: BudgetBucketWrite[] = [];
+    const claimedGoalIds = new Set<string>();
+
     for (const input of inputs) {
       const parsed = bucketWriteSchema.parse(input);
+      // Two buckets in one batch cannot both claim a goal; neither is
+      // persisted yet, so the stored-state check below would miss it.
+      if (parsed.fundedGoalId) {
+        if (claimedGoalIds.has(parsed.fundedGoalId)) {
+          throw new BucketGoalFundingError(
+            "A goal may be funded by at most one bucket.",
+          );
+        }
+        claimedGoalIds.add(parsed.fundedGoalId);
+      }
       await this.assertFundedGoalCompatible(
         userId,
         parsed.bucketType,
@@ -97,6 +109,7 @@ export class BudgetsService {
       userId,
       next.bucketType,
       next.fundedGoalId,
+      bucketId,
     );
 
     return this.budgets.updateBucket(userId, bucketId, next);
@@ -110,16 +123,38 @@ export class BudgetsService {
     return this.budgets.insertTargets(userId, periodId, rows);
   }
 
+  /**
+   * Enforces both halves of rules.md Savings and goals #10: the bucket type
+   * must suit the goal's purpose, and a goal may be funded by at most one
+   * bucket. The exclusivity half is also backed by a partial unique index on
+   * `budget_buckets.funded_goal_id`, which is what actually settles a race
+   * between two concurrent writers — this check exists to return a readable
+   * error rather than a constraint violation.
+   */
   private async assertFundedGoalCompatible(
     userId: string,
     bucketType: BucketType,
     fundedGoalId: string | null,
+    excludeBucketId?: string,
   ): Promise<void> {
     if (!fundedGoalId) return;
 
-    const goal = await this.goals.getGoal(userId, fundedGoalId);
+    const [goal, existingFunders] = await Promise.all([
+      this.goals.getGoal(userId, fundedGoalId),
+      this.budgets.listBucketsFundingGoal(userId, fundedGoalId),
+    ]);
+
     if (!goal) {
       throw new BucketGoalFundingError("Goal not found for this bucket link.");
+    }
+
+    const conflict = existingFunders.find(
+      (bucket) => bucket.id !== excludeBucketId,
+    );
+    if (conflict) {
+      throw new BucketGoalFundingError(
+        `"${goal.name}" is already funded by "${conflict.name}". A goal may be funded by at most one bucket.`,
+      );
     }
 
     const error = bucketGoalCompatibilityError(bucketType, goal.goalType);

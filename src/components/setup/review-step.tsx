@@ -19,6 +19,7 @@ import {
   CalendarIcon,
 } from "@primer/octicons-react";
 import { projectNonDebtGoalTrajectory } from "@/domain/goals/goal-trajectory";
+import { dollarsToCents } from "@/lib/money/serialize";
 import {
   type Bucket,
   type BucketType,
@@ -42,16 +43,14 @@ const TYPE_SWATCH: Record<BucketType, string> = {
   debt: "var(--bgColor-danger-emphasis)",
 };
 
-function dollarsToCents(amount: number): bigint {
-  return BigInt(Math.max(0, Math.round(amount * 100)));
-}
-
 function GoalFundingNote({
   goal,
   selectedBuckets,
+  asOfDate,
 }: {
   goal: Goal;
   selectedBuckets: Bucket[];
+  asOfDate: string;
 }) {
   const fundingBucket = selectedBuckets.find(
     (bucket) => bucket.id === goal.fundingBucketId,
@@ -65,7 +64,7 @@ function GoalFundingNote({
         targetCents: dollarsToCents(goal.targetAmount),
         currentCents: dollarsToCents(goal.currentAmount),
         recurringCommittedCents: dollarsToCents(fundingBucket.monthlyTarget),
-        asOfDate: new Date().toISOString().slice(0, 10),
+        asOfDate,
         targetDate: goal.targetDate || null,
       });
   const statusLabel =
@@ -99,6 +98,12 @@ function GoalFundingNote({
 interface ReviewStepProps {
   buckets: Bucket[];
   goals: Goal[];
+  /**
+   * Server-derived YYYY-MM-DD. Taken as a prop rather than read from the
+   * browser clock so this preview and the dashboard agree on "today" across
+   * timezones and UTC day boundaries.
+   */
+  asOfDate: string;
   onEditBuckets: () => void;
   onEditGoals: () => void;
   onBack: () => void;
@@ -110,6 +115,7 @@ interface ReviewStepProps {
 export function ReviewStep({
   buckets,
   goals,
+  asOfDate,
   onEditBuckets,
   onEditGoals,
   onBack,
@@ -339,7 +345,11 @@ export function ReviewStep({
                     </Text>
                   ) : null}
 
-                  <GoalFundingNote goal={goal} selectedBuckets={selected} />
+                  <GoalFundingNote
+                    goal={goal}
+                    selectedBuckets={selected}
+                    asOfDate={asOfDate}
+                  />
                 </div>
               );
             })

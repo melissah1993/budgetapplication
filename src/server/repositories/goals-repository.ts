@@ -51,6 +51,19 @@ function toGoalRecord(row: {
 }
 
 export class SupabaseGoalsRepository implements GoalsRepository {
+  /**
+   * Funding targets are read by both the safe-to-spend and goals paths, which
+   * a dashboard render runs concurrently. Caching the in-flight promise
+   * collapses those into one query chain when the same instance is shared.
+   *
+   * Request-scoped: construct one per request (as the route handlers do) —
+   * a longer-lived instance would serve stale targets.
+   */
+  private readonly fundingTargets = new Map<
+    string,
+    Promise<GoalFundingTarget[]>
+  >();
+
   constructor(private readonly client: AppSupabaseClient) {}
 
   async listActiveGoals(userId: string): Promise<GoalRecord[]> {
@@ -87,7 +100,22 @@ export class SupabaseGoalsRepository implements GoalsRepository {
     return toGoalRecord(data);
   }
 
-  async listFundingTargetsForActivePeriod(
+  listFundingTargetsForActivePeriod(
+    userId: string,
+    asOfDate: string,
+  ): Promise<GoalFundingTarget[]> {
+    const key = `${userId}:${asOfDate}`;
+    const inFlight = this.fundingTargets.get(key);
+    if (inFlight) return inFlight;
+
+    const pending = this.fetchFundingTargetsForActivePeriod(userId, asOfDate);
+    this.fundingTargets.set(key, pending);
+    // Don't cache a failure — a retry within the same request should re-query.
+    pending.catch(() => this.fundingTargets.delete(key));
+    return pending;
+  }
+
+  private async fetchFundingTargetsForActivePeriod(
     userId: string,
     asOfDate: string,
   ): Promise<GoalFundingTarget[]> {

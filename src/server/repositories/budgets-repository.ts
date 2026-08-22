@@ -2,7 +2,9 @@ import type {
   BucketType,
   BudgetBucketTargetInput,
   BudgetSpendEntry,
+  MoneyCents,
 } from "@/types/finance";
+import { toDbCents } from "@/lib/money/serialize";
 import type { AppSupabaseClient } from "@/server/supabase-client";
 
 export interface BudgetBucketRecord {
@@ -20,7 +22,7 @@ export interface BudgetBucketWrite {
 
 export interface BudgetBucketTargetWrite {
   bucketId: string;
-  plannedCents: number;
+  plannedCents: MoneyCents;
   capType: "none" | "soft" | "hard";
 }
 
@@ -48,6 +50,11 @@ export interface BudgetsRepository {
     userId: string,
     bucketId: string,
   ): Promise<BudgetBucketRecord | null>;
+  /** Buckets already pointing at `goalId` — at most one is allowed. */
+  listBucketsFundingGoal(
+    userId: string,
+    goalId: string,
+  ): Promise<BudgetBucketRecord[]>;
   insertBuckets(
     userId: string,
     rows: BudgetBucketWrite[],
@@ -189,6 +196,28 @@ export class SupabaseBudgetsRepository implements BudgetsRepository {
     };
   }
 
+  async listBucketsFundingGoal(
+    userId: string,
+    goalId: string,
+  ): Promise<BudgetBucketRecord[]> {
+    const { data, error } = await this.client
+      .from("budget_buckets")
+      .select("id, name, bucket_type, funded_goal_id")
+      .eq("user_id", userId)
+      .eq("funded_goal_id", goalId);
+
+    if (error) {
+      throw new Error("Failed to load buckets funding this goal.");
+    }
+
+    return (data ?? []).map((row) => ({
+      id: row.id,
+      name: row.name,
+      bucketType: row.bucket_type,
+      fundedGoalId: row.funded_goal_id,
+    }));
+  }
+
   async insertBuckets(
     userId: string,
     rows: BudgetBucketWrite[],
@@ -266,7 +295,7 @@ export class SupabaseBudgetsRepository implements BudgetsRepository {
         user_id: userId,
         period_id: periodId,
         bucket_id: row.bucketId,
-        planned_cents: row.plannedCents,
+        planned_cents: toDbCents(row.plannedCents),
         cap_type: row.capType,
       })),
     );
