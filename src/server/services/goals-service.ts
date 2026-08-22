@@ -1,9 +1,8 @@
 import { isDebtPurposeGoalType } from "@/domain/goals/bucket-goal-compatibility";
 import { projectNonDebtGoalTrajectory } from "@/domain/goals/goal-trajectory";
-import type { GoalSummary, SafeToSpendObligation } from "@/types/finance";
+import type { GoalSummary } from "@/types/finance";
 import {
   SupabaseGoalsRepository,
-  type CommittedGoalContributions,
   type GoalsRepository,
 } from "@/server/repositories/goals-repository";
 import type { AppSupabaseClient } from "@/server/supabase-client";
@@ -50,21 +49,5 @@ export class GoalsService {
             }),
       };
     });
-  }
-
-  listCommittedInHorizon(
-    userId: string,
-    asOfDate: string,
-  ): Promise<CommittedGoalContributions> {
-    return this.goals.listCommittedContributions(userId, asOfDate);
-  }
-
-  listCommittedObligations(
-    userId: string,
-    asOfDate: string,
-  ): Promise<SafeToSpendObligation[]> {
-    return this.listCommittedInHorizon(userId, asOfDate).then(
-      (bundle) => bundle.obligations,
-    );
   }
 }

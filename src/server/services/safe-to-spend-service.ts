@@ -1,5 +1,6 @@
 import type { SafeToSpendResult } from "@/types/finance";
 import { calculateSafeToSpend } from "@/domain/cash-flow/safe-to-spend";
+import { resolveCommittedGoalContributions } from "@/domain/goals/resolve-goal-commitments";
 import {
   SupabaseAccountsRepository,
   type AccountsRepository,
@@ -72,7 +73,7 @@ export class SafeToSpendService {
       committedBills,
       committedMinimumDebtPayments,
       allocationBundle,
-      goalContributions,
+      recurringFundingTargets,
     ] = await Promise.all([
       this.accounts.listSpendableBalances(userId),
       this.profiles.getRequiredCashBufferCents(userId),
@@ -82,22 +83,20 @@ export class SafeToSpendService {
         userId,
         effectiveHorizonEnd,
       ),
-      this.goals.listCommittedContributions(userId, asOfDate),
+      this.goals.listRecurringFundingCommitments(userId, asOfDate),
     ]);
 
-    const fundingBucketIds = new Set(goalContributions.fundingBucketIds);
-
-    // Recurring bucket-funded commitments are sourced from active targets.
-    // Do not also count paycheck allocations to those same buckets, and do
-    // not treat allocation_type=goal as the recurring commitment.
-    const committedSavings = allocationBundle.savings.filter(
-      (item) =>
-        !item.sourceBucketId || !fundingBucketIds.has(item.sourceBucketId),
-    );
-    const committedExtraDebtPayments = allocationBundle.extraDebt.filter(
-      (item) =>
-        !item.sourceBucketId || !fundingBucketIds.has(item.sourceBucketId),
-    );
+    // Dated bucket allocations inside the horizon are the precise commitment;
+    // a funding bucket's whole-period target only stands in when nothing is
+    // scheduled for it. Each row is therefore reserved exactly once.
+    const committedGoalContributions = resolveCommittedGoalContributions({
+      recurringFundingTargets,
+      scheduledBucketAllocations: [
+        ...allocationBundle.savings,
+        ...allocationBundle.extraDebt,
+      ],
+      oneOffGoalAllocations: allocationBundle.goals,
+    });
 
     return calculateSafeToSpend({
       horizonStart: horizon.horizonStart,
@@ -106,9 +105,9 @@ export class SafeToSpendService {
       confirmedIncomeCents: allocationBundle.confirmedIncomeCents,
       committedBills,
       committedMinimumDebtPayments,
-      committedExtraDebtPayments,
-      committedSavings,
-      committedGoalContributions: goalContributions.obligations,
+      committedExtraDebtPayments: allocationBundle.extraDebt,
+      committedSavings: allocationBundle.savings,
+      committedGoalContributions,
       requiredCashBufferCents,
       pendingAuthorizationsCents: 0n,
     });

@@ -6,7 +6,6 @@ import type { BillsRepository } from "@/server/repositories/bills-repository";
 import type { DebtsRepository } from "@/server/repositories/debts-repository";
 import type { PaychecksRepository } from "@/server/repositories/paychecks-repository";
 import type {
-  CommittedGoalContributions,
   GoalFundingTarget,
   GoalsRepository,
 } from "@/server/repositories/goals-repository";
@@ -70,12 +69,7 @@ class FakePaychecksRepository implements PaychecksRepository {
 }
 
 class FakeGoalsRepository implements GoalsRepository {
-  constructor(
-    private readonly contributions: CommittedGoalContributions = {
-      obligations: [],
-      fundingBucketIds: [],
-    },
-  ) {}
+  constructor(private readonly recurring: SafeToSpendObligation[] = []) {}
 
   async listActiveGoals(): Promise<GoalRecord[]> {
     return [];
@@ -86,10 +80,12 @@ class FakeGoalsRepository implements GoalsRepository {
   async listFundingTargetsForActivePeriod(): Promise<GoalFundingTarget[]> {
     return [];
   }
-  async listCommittedContributions(): Promise<CommittedGoalContributions> {
-    return this.contributions;
+  async listRecurringFundingCommitments(): Promise<SafeToSpendObligation[]> {
+    return this.recurring;
   }
 }
+
+const FUNDING_BUCKET = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";
 
 const checking = {
   accountId: "11111111-1111-1111-1111-111111111111",
@@ -149,24 +145,16 @@ describe("SafeToSpendService", () => {
     expect(result.assumptions.length).toBeGreaterThan(0);
   });
 
-  it("uses bucket-target recurring commitments and one-off goal allocations once", async () => {
+  it("reserves the period target and a one-off goal allocation when nothing is scheduled", async () => {
     const result = await service({
-      goals: new FakeGoalsRepository({
-        obligations: [
-          {
-            id: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
-            label: "Savings → Emergency Fund",
-            amountCents: 25_000n,
-            sourceBucketId: "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
-          },
-          {
-            id: "cccccccc-cccc-cccc-cccc-cccccccccccc",
-            label: "Bonus to Emergency Fund",
-            amountCents: 5_000n,
-          },
-        ],
-        fundingBucketIds: ["bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"],
-      }),
+      goals: new FakeGoalsRepository([
+        {
+          id: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+          label: "Savings → Emergency Fund",
+          amountCents: 25_000n,
+          sourceBucketId: FUNDING_BUCKET,
+        },
+      ]),
       paychecks: new FakePaychecksRepository({
         savings: [],
         extraDebt: [],
@@ -183,34 +171,32 @@ describe("SafeToSpendService", () => {
       horizonEnd: "2026-08-15T00:00:00.000Z",
     });
 
-    const goalLines = result.lineItems.filter(
-      (item) => item.type === "goal_contribution",
-    );
-    expect(goalLines).toHaveLength(2);
+    expect(
+      result.lineItems.filter((item) => item.type === "goal_contribution"),
+    ).toHaveLength(2);
     expect(result.amountCents).toBe(120_000n);
   });
 
-  it("does not also reserve a savings allocation to a funding bucket", async () => {
-    const fundingBucketId = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";
+  it("reserves only the scheduled allocation, not the whole period target", async () => {
+    // Biweekly user: $200/month funding bucket paid $100 per paycheck. Before
+    // the next paycheck only $100 is committed — reserving the full $200 would
+    // understate safe-to-spend by $100.
     const result = await service({
-      goals: new FakeGoalsRepository({
-        obligations: [
-          {
-            id: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
-            label: "Savings → Emergency Fund",
-            amountCents: 25_000n,
-            sourceBucketId: fundingBucketId,
-          },
-        ],
-        fundingBucketIds: [fundingBucketId],
-      }),
+      goals: new FakeGoalsRepository([
+        {
+          id: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+          label: "Savings → Emergency Fund",
+          amountCents: 20_000n,
+          sourceBucketId: FUNDING_BUCKET,
+        },
+      ]),
       paychecks: new FakePaychecksRepository({
         savings: [
           {
             id: "dddddddd-dddd-dddd-dddd-dddddddddddd",
             label: "Savings bucket",
-            amountCents: 25_000n,
-            sourceBucketId: fundingBucketId,
+            amountCents: 10_000n,
+            sourceBucketId: FUNDING_BUCKET,
           },
         ],
         goals: [],
@@ -223,10 +209,10 @@ describe("SafeToSpendService", () => {
 
     expect(
       result.lineItems.filter((item) => item.type === "committed_savings"),
-    ).toHaveLength(0);
+    ).toHaveLength(1);
     expect(
       result.lineItems.filter((item) => item.type === "goal_contribution"),
-    ).toHaveLength(1);
-    expect(result.amountCents).toBe(125_000n);
+    ).toHaveLength(0);
+    expect(result.amountCents).toBe(140_000n);
   });
 });

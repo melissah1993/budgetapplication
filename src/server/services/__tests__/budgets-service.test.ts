@@ -9,11 +9,15 @@ import type {
   BudgetsRepository,
 } from "@/server/repositories/budgets-repository";
 import type {
-  CommittedGoalContributions,
   GoalFundingTarget,
   GoalsRepository,
 } from "@/server/repositories/goals-repository";
-import type { BucketType, GoalRecord, GoalType } from "@/types/finance";
+import type {
+  BucketType,
+  GoalRecord,
+  GoalType,
+  SafeToSpendObligation,
+} from "@/types/finance";
 
 const USER = "11111111-1111-1111-1111-111111111111";
 const GOAL_ID = "22222222-2222-2222-2222-222222222222";
@@ -93,8 +97,8 @@ class FakeGoalsRepository implements GoalsRepository {
   async listFundingTargetsForActivePeriod(): Promise<GoalFundingTarget[]> {
     return [];
   }
-  async listCommittedContributions(): Promise<CommittedGoalContributions> {
-    return { obligations: [], fundingBucketIds: [] };
+  async listRecurringFundingCommitments(): Promise<SafeToSpendObligation[]> {
+    return [];
   }
 }
 

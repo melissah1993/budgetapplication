@@ -15,12 +15,6 @@ export interface GoalFundingTarget {
   plannedCents: bigint;
 }
 
-export interface CommittedGoalContributions {
-  /** Recurring bucket targets plus one-off `allocation_type = 'goal'` rows. */
-  obligations: SafeToSpendObligation[];
-  fundingBucketIds: string[];
-}
-
 export interface GoalsRepository {
   listActiveGoals(userId: string): Promise<GoalRecord[]>;
   getGoal(userId: string, goalId: string): Promise<GoalRecord | null>;
@@ -28,10 +22,10 @@ export interface GoalsRepository {
     userId: string,
     asOfDate: string,
   ): Promise<GoalFundingTarget[]>;
-  listCommittedContributions(
+  listRecurringFundingCommitments(
     userId: string,
     asOfDate: string,
-  ): Promise<CommittedGoalContributions>;
+  ): Promise<SafeToSpendObligation[]>;
 }
 
 function toGoalRecord(row: {
@@ -150,79 +144,49 @@ export class SupabaseGoalsRepository implements GoalsRepository {
   }
 
   /**
-   * Recurring commitment for a bucket-funded goal comes from the funding
-   * bucket's active `budget_bucket_targets` row. `allocation_type = 'goal'`
-   * rows are one-off contributions only and must not stand in as the
-   * recurring commitment (rules.md Savings #11, Paychecks #5).
+   * Recurring commitment for a bucket-funded goal, sourced from the funding
+   * bucket's active `budget_bucket_targets` row (rules.md Savings and goals
+   * #11). These amounts cover the whole budget period; scoping them to a
+   * safe-to-spend horizon is `resolveCommittedGoalContributions`' job.
+   *
+   * One-off `allocation_type = 'goal'` contributions are deliberately not read
+   * here — `PaychecksRepository.listCommittedAllocationsInHorizon` already
+   * returns them scoped to the horizon, and reading them again unscoped would
+   * reserve contributions dated well beyond it.
    */
-  async listCommittedContributions(
+  async listRecurringFundingCommitments(
     userId: string,
     asOfDate: string,
-  ): Promise<CommittedGoalContributions> {
+  ): Promise<SafeToSpendObligation[]> {
     const fundingTargets = await this.listFundingTargetsForActivePeriod(
       userId,
       asOfDate,
     );
-    const fundingBucketIds = [
-      ...new Set(fundingTargets.map((target) => target.bucketId)),
-    ];
+    if (fundingTargets.length === 0) return [];
 
     const goalIds = [
       ...new Set(fundingTargets.map((target) => target.fundedGoalId)),
     ];
-    const goalNameById = new Map<string, string>();
-    if (goalIds.length > 0) {
-      const { data: goals, error: goalError } = await this.client
-        .from("goals")
-        .select("id, name")
-        .eq("user_id", userId)
-        .in("id", goalIds);
-
-      if (goalError) {
-        throw new Error("Failed to load funded goals.");
-      }
-      for (const goal of goals ?? []) {
-        goalNameById.set(goal.id, goal.name);
-      }
-    }
-
-    const recurring: SafeToSpendObligation[] = fundingTargets.map((target) => {
-      const goalName = goalNameById.get(target.fundedGoalId) ?? "Goal";
-      return {
-        id: target.targetId,
-        label: `${target.bucketName} → ${goalName}`,
-        amountCents: target.plannedCents,
-        sourceBucketId: target.bucketId,
-      };
-    });
-
-    const { data: oneOffRows, error: oneOffError } = await this.client
-      .from("paycheck_allocations")
-      .select("id, label, amount_cents, allocation_type, status, goal_id")
+    const { data: goals, error: goalError } = await this.client
+      .from("goals")
+      .select("id, name")
       .eq("user_id", userId)
-      .eq("allocation_type", "goal")
-      .in("status", ["planned", "reserved", "transferred"]);
+      .in("id", goalIds);
 
-    if (oneOffError) {
-      throw new Error("Failed to load one-off goal contributions.");
+    if (goalError) {
+      throw new Error("Failed to load funded goals.");
     }
 
-    const seen = new Set(recurring.map((item) => item.id));
-    const oneOffs: SafeToSpendObligation[] = [];
-    for (const row of oneOffRows ?? []) {
-      if (seen.has(row.id)) continue;
-      seen.add(row.id);
-      oneOffs.push({
-        id: row.id,
-        label: row.label,
-        amountCents: BigInt(row.amount_cents),
-      });
-    }
+    const goalNameById = new Map(
+      (goals ?? []).map((goal) => [goal.id, goal.name]),
+    );
 
-    return {
-      obligations: [...recurring, ...oneOffs],
-      fundingBucketIds,
-    };
+    return fundingTargets.map((target) => ({
+      id: target.targetId,
+      label: `${target.bucketName} → ${goalNameById.get(target.fundedGoalId) ?? "Goal"}`,
+      amountCents: target.plannedCents,
+      sourceBucketId: target.bucketId,
+    }));
   }
 
   private async findActiveMonthlyPeriodId(

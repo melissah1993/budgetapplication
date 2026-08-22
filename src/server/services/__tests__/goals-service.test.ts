@@ -1,11 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { GoalsService } from "@/server/services/goals-service";
 import type {
-  CommittedGoalContributions,
   GoalFundingTarget,
   GoalsRepository,
 } from "@/server/repositories/goals-repository";
-import type { GoalRecord } from "@/types/finance";
+import type { GoalRecord, SafeToSpendObligation } from "@/types/finance";
 
 const SAVINGS_GOAL: GoalRecord = {
   id: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
@@ -44,8 +43,8 @@ class FakeGoalsRepository implements GoalsRepository {
   async listFundingTargetsForActivePeriod(): Promise<GoalFundingTarget[]> {
     return this.funding;
   }
-  async listCommittedContributions(): Promise<CommittedGoalContributions> {
-    return { obligations: [], fundingBucketIds: [] };
+  async listRecurringFundingCommitments(): Promise<SafeToSpendObligation[]> {
+    return [];
   }
 }
 
