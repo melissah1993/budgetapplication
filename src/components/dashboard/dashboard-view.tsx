@@ -29,6 +29,8 @@ export interface DashboardViewProps {
     current: string;
     target: string;
     progress: number;
+    fundingLabel: string | null;
+    trajectoryLabel: string | null;
   }[];
 }
 
@@ -246,6 +248,16 @@ export function DashboardView({
                   progress={goal.progress}
                   aria-label={`${goal.name} progress`}
                 />
+                {goal.fundingLabel ? (
+                  <Text size="small" style={{ color: "var(--fgColor-muted)" }}>
+                    {goal.fundingLabel}
+                  </Text>
+                ) : null}
+                {goal.trajectoryLabel ? (
+                  <Text size="small" style={{ color: "var(--fgColor-muted)" }}>
+                    {goal.trajectoryLabel}
+                  </Text>
+                ) : null}
               </li>
             ))}
           </ul>

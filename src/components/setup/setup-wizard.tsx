@@ -41,7 +41,15 @@ export function SetupWizard() {
       const raw = sessionStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw) as PersistedShape;
-        if (parsed.state) setState(parsed.state);
+        if (parsed.state) {
+          setState({
+            ...parsed.state,
+            goals: (parsed.state.goals ?? []).map((goal) => ({
+              ...goal,
+              fundingBucketId: goal.fundingBucketId ?? null,
+            })),
+          });
+        }
         // Never restore straight into the completion screen.
         if (typeof parsed.step === "number") {
           setStep(Math.min(parsed.step, 3));
@@ -100,18 +108,21 @@ export function SetupWizard() {
     const selected = state.buckets.filter((b) => b.selected);
     const plan: SetupPlanInput = {
       buckets: selected.map((b) => ({
+        id: b.id,
         name: b.name,
         monthlyTarget: b.monthlyTarget,
         type: b.type,
         limitMode: b.limitMode,
       })),
       goals: state.goals.map((g) => ({
+        id: g.id,
         name: g.name,
         type: g.type,
         targetAmount: g.targetAmount,
         currentAmount: g.currentAmount,
         targetDate: g.targetDate,
         priority: g.priority,
+        fundingBucketId: g.fundingBucketId,
       })),
     };
 
@@ -187,6 +198,7 @@ export function SetupWizard() {
         {step === 2 ? (
           <GoalsStep
             goals={state.goals}
+            buckets={state.buckets}
             onChange={setGoals}
             onBack={() => goTo(1)}
             onContinue={() => goTo(3)}

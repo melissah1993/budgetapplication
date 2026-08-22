@@ -44,6 +44,8 @@ export interface SafeToSpendObligation {
   label: string;
   amountCents: MoneyCents;
   dueDate?: string;
+  /** Present when the obligation originates from a budget bucket allocation. */
+  sourceBucketId?: string;
 }
 
 export interface ReimbursementRecord {
@@ -242,12 +244,50 @@ export interface ReconciliationVariance {
   references: Record<string, string>;
 }
 
-export interface GoalSummary {
+export type GoalType =
+  | "emergency_fund"
+  | "debt_payoff"
+  | "promo_payoff"
+  | "sinking_fund"
+  | "future_purchase"
+  | "retirement"
+  | "investment"
+  | "travel"
+  | "home_maintenance"
+  | "custom";
+
+export interface GoalFundingBucket {
+  bucketId: string;
+  bucketName: string;
+  bucketType: BucketType;
+  recurringCommittedCents: MoneyCents;
+}
+
+export type GoalTrajectoryStatus = "funded" | "on_track" | "off_track";
+
+/** Derived linear projection — never stored as authoritative money. */
+export interface GoalTrajectory {
+  status: GoalTrajectoryStatus;
+  projectedCompletionDate: string | null;
+  monthsRemaining: number | null;
+  remainingCents: MoneyCents;
+  recurringCommittedCents: MoneyCents;
+  assumptions: string[];
+}
+
+export interface GoalRecord {
   id: string;
   name: string;
+  goalType: GoalType;
   targetCents: MoneyCents;
   currentCents: MoneyCents;
   status: "active" | "paused" | "completed" | "cancelled";
   priority: number;
   targetDate?: string | null;
+}
+
+export interface GoalSummary extends GoalRecord {
+  fundingBuckets: GoalFundingBucket[];
+  /** Null for debt-purpose goals — forecast is out of scope until rate history. */
+  trajectory: GoalTrajectory | null;
 }

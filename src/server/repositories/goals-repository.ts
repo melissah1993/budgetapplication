@@ -1,19 +1,69 @@
-import type { GoalSummary, SafeToSpendObligation } from "@/types/finance";
+import type {
+  BucketType,
+  GoalRecord,
+  GoalType,
+  SafeToSpendObligation,
+} from "@/types/finance";
 import type { AppSupabaseClient } from "@/server/supabase-client";
 
+export interface GoalFundingTarget {
+  bucketId: string;
+  bucketName: string;
+  bucketType: BucketType;
+  fundedGoalId: string;
+  targetId: string;
+  plannedCents: bigint;
+}
+
+export interface CommittedGoalContributions {
+  /** Recurring bucket targets plus one-off `allocation_type = 'goal'` rows. */
+  obligations: SafeToSpendObligation[];
+  fundingBucketIds: string[];
+}
+
 export interface GoalsRepository {
-  listActiveGoals(userId: string): Promise<GoalSummary[]>;
-  listCommittedContributions(userId: string): Promise<SafeToSpendObligation[]>;
+  listActiveGoals(userId: string): Promise<GoalRecord[]>;
+  getGoal(userId: string, goalId: string): Promise<GoalRecord | null>;
+  listFundingTargetsForActivePeriod(
+    userId: string,
+    asOfDate: string,
+  ): Promise<GoalFundingTarget[]>;
+  listCommittedContributions(
+    userId: string,
+    asOfDate: string,
+  ): Promise<CommittedGoalContributions>;
+}
+
+function toGoalRecord(row: {
+  id: string;
+  name: string;
+  goal_type: GoalType;
+  target_cents: number;
+  current_cents: number;
+  status: GoalRecord["status"];
+  priority: number;
+  target_date: string | null;
+}): GoalRecord {
+  return {
+    id: row.id,
+    name: row.name,
+    goalType: row.goal_type,
+    targetCents: BigInt(row.target_cents),
+    currentCents: BigInt(row.current_cents),
+    status: row.status,
+    priority: row.priority,
+    targetDate: row.target_date,
+  };
 }
 
 export class SupabaseGoalsRepository implements GoalsRepository {
   constructor(private readonly client: AppSupabaseClient) {}
 
-  async listActiveGoals(userId: string): Promise<GoalSummary[]> {
+  async listActiveGoals(userId: string): Promise<GoalRecord[]> {
     const { data, error } = await this.client
       .from("goals")
       .select(
-        "id, name, target_cents, current_cents, status, priority, target_date",
+        "id, name, goal_type, target_cents, current_cents, status, priority, target_date",
       )
       .eq("user_id", userId)
       .eq("status", "active")
@@ -23,35 +73,174 @@ export class SupabaseGoalsRepository implements GoalsRepository {
       throw new Error("Failed to load goals.");
     }
 
-    return (data ?? []).map((goal) => ({
-      id: goal.id,
-      name: goal.name,
-      targetCents: BigInt(goal.target_cents),
-      currentCents: BigInt(goal.current_cents),
-      status: goal.status,
-      priority: goal.priority,
-      targetDate: goal.target_date,
-    }));
+    return (data ?? []).map(toGoalRecord);
   }
 
+  async getGoal(userId: string, goalId: string): Promise<GoalRecord | null> {
+    const { data, error } = await this.client
+      .from("goals")
+      .select(
+        "id, name, goal_type, target_cents, current_cents, status, priority, target_date",
+      )
+      .eq("user_id", userId)
+      .eq("id", goalId)
+      .maybeSingle();
+
+    if (error) {
+      throw new Error("Failed to load goal.");
+    }
+    if (!data) return null;
+    return toGoalRecord(data);
+  }
+
+  async listFundingTargetsForActivePeriod(
+    userId: string,
+    asOfDate: string,
+  ): Promise<GoalFundingTarget[]> {
+    const periodId = await this.findActiveMonthlyPeriodId(userId, asOfDate);
+    if (!periodId) return [];
+
+    const { data: buckets, error: bucketError } = await this.client
+      .from("budget_buckets")
+      .select("id, name, bucket_type, funded_goal_id")
+      .eq("user_id", userId)
+      .eq("is_active", true)
+      .not("funded_goal_id", "is", null);
+
+    if (bucketError) {
+      throw new Error("Failed to load funding buckets.");
+    }
+
+    const fundingBuckets = (buckets ?? []).filter(
+      (bucket): bucket is typeof bucket & { funded_goal_id: string } =>
+        Boolean(bucket.funded_goal_id),
+    );
+    if (fundingBuckets.length === 0) return [];
+
+    const bucketIds = fundingBuckets.map((bucket) => bucket.id);
+    const { data: targets, error: targetError } = await this.client
+      .from("budget_bucket_targets")
+      .select("id, bucket_id, planned_cents")
+      .eq("user_id", userId)
+      .eq("period_id", periodId)
+      .in("bucket_id", bucketIds);
+
+    if (targetError) {
+      throw new Error("Failed to load funding bucket targets.");
+    }
+
+    const bucketById = new Map(
+      fundingBuckets.map((bucket) => [bucket.id, bucket]),
+    );
+
+    return (targets ?? []).flatMap((target) => {
+      const bucket = bucketById.get(target.bucket_id);
+      if (!bucket?.funded_goal_id) return [];
+      return [
+        {
+          bucketId: bucket.id,
+          bucketName: bucket.name,
+          bucketType: bucket.bucket_type,
+          fundedGoalId: bucket.funded_goal_id,
+          targetId: target.id,
+          plannedCents: BigInt(target.planned_cents),
+        },
+      ];
+    });
+  }
+
+  /**
+   * Recurring commitment for a bucket-funded goal comes from the funding
+   * bucket's active `budget_bucket_targets` row. `allocation_type = 'goal'`
+   * rows are one-off contributions only and must not stand in as the
+   * recurring commitment (rules.md Savings #11, Paychecks #5).
+   */
   async listCommittedContributions(
     userId: string,
-  ): Promise<SafeToSpendObligation[]> {
-    const { data, error } = await this.client
+    asOfDate: string,
+  ): Promise<CommittedGoalContributions> {
+    const fundingTargets = await this.listFundingTargetsForActivePeriod(
+      userId,
+      asOfDate,
+    );
+    const fundingBucketIds = [
+      ...new Set(fundingTargets.map((target) => target.bucketId)),
+    ];
+
+    const goalIds = [
+      ...new Set(fundingTargets.map((target) => target.fundedGoalId)),
+    ];
+    const goalNameById = new Map<string, string>();
+    if (goalIds.length > 0) {
+      const { data: goals, error: goalError } = await this.client
+        .from("goals")
+        .select("id, name")
+        .eq("user_id", userId)
+        .in("id", goalIds);
+
+      if (goalError) {
+        throw new Error("Failed to load funded goals.");
+      }
+      for (const goal of goals ?? []) {
+        goalNameById.set(goal.id, goal.name);
+      }
+    }
+
+    const recurring: SafeToSpendObligation[] = fundingTargets.map((target) => {
+      const goalName = goalNameById.get(target.fundedGoalId) ?? "Goal";
+      return {
+        id: target.targetId,
+        label: `${target.bucketName} → ${goalName}`,
+        amountCents: target.plannedCents,
+        sourceBucketId: target.bucketId,
+      };
+    });
+
+    const { data: oneOffRows, error: oneOffError } = await this.client
       .from("paycheck_allocations")
-      .select("id, label, amount_cents, allocation_type, status")
+      .select("id, label, amount_cents, allocation_type, status, goal_id")
       .eq("user_id", userId)
       .eq("allocation_type", "goal")
       .in("status", ["planned", "reserved", "transferred"]);
 
-    if (error) {
-      throw new Error("Failed to load committed goal contributions.");
+    if (oneOffError) {
+      throw new Error("Failed to load one-off goal contributions.");
     }
 
-    return (data ?? []).map((row) => ({
-      id: row.id,
-      label: row.label,
-      amountCents: BigInt(row.amount_cents),
-    }));
+    const seen = new Set(recurring.map((item) => item.id));
+    const oneOffs: SafeToSpendObligation[] = [];
+    for (const row of oneOffRows ?? []) {
+      if (seen.has(row.id)) continue;
+      seen.add(row.id);
+      oneOffs.push({
+        id: row.id,
+        label: row.label,
+        amountCents: BigInt(row.amount_cents),
+      });
+    }
+
+    return {
+      obligations: [...recurring, ...oneOffs],
+      fundingBucketIds,
+    };
+  }
+
+  private async findActiveMonthlyPeriodId(
+    userId: string,
+    asOfDate: string,
+  ): Promise<string | null> {
+    const { data, error } = await this.client
+      .from("budget_periods")
+      .select("id")
+      .eq("user_id", userId)
+      .eq("period_type", "monthly")
+      .lte("starts_on", asOfDate)
+      .gte("ends_on", asOfDate)
+      .maybeSingle();
+
+    if (error) {
+      throw new Error("Failed to load budget period.");
+    }
+    return data?.id ?? null;
   }
 }

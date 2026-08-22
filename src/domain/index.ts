@@ -34,3 +34,10 @@ export {
 } from "./reconciliation/variances";
 export { simulatePurchase } from "./scenarios/simulate-purchase";
 export { simulatePayment } from "./scenarios/simulate-payment";
+export {
+  bucketMayFundGoal,
+  bucketGoalCompatibilityError,
+  isDebtPurposeGoalType,
+  isSavingsPurposeGoalType,
+} from "./goals/bucket-goal-compatibility";
+export { projectNonDebtGoalTrajectory } from "./goals/goal-trajectory";

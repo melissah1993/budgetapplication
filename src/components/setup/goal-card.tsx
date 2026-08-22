@@ -11,11 +11,13 @@ import {
 } from "@primer/react";
 import { TrashIcon } from "@primer/octicons-react";
 import {
+  type Bucket,
   type Goal,
   type GoalType,
   type Priority,
   GOAL_TYPE_LABELS,
   GOAL_TYPE_ORDER,
+  compatibleFundingBuckets,
   formatUSD,
   goalTracksCurrentAmount,
 } from "./setup-types";
@@ -26,6 +28,8 @@ const PRIORITY_ORDER: Priority[] = ["high", "medium", "low"];
 
 interface GoalCardProps {
   goal: Goal;
+  buckets: Bucket[];
+  claimedBucketIds: string[];
   onChange: (patch: Partial<Goal>) => void;
   onRemove: () => void;
 }
@@ -34,10 +38,21 @@ interface GoalCardProps {
  * Reusable goal editor card. Likely to become a shared Mission Control
  * component (reused on the Goals management screen).
  */
-export function GoalCard({ goal, onChange, onRemove }: GoalCardProps) {
+export function GoalCard({
+  goal,
+  buckets,
+  claimedBucketIds,
+  onChange,
+  onRemove,
+}: GoalCardProps) {
   const Icon = GOAL_TYPE_ICON[goal.type];
   const isDebt = goal.type === "debt_payoff";
   const tracksCurrent = goalTracksCurrentAmount(goal.type);
+  const fundingOptions = compatibleFundingBuckets(goal.type, buckets).filter(
+    (bucket) =>
+      bucket.id === goal.fundingBucketId ||
+      !claimedBucketIds.includes(bucket.id),
+  );
 
   const nameInvalid = goal.name.trim().length === 0;
   const targetInvalid = !isDebt && goal.targetAmount <= 0;
@@ -96,7 +111,17 @@ export function GoalCard({ goal, onChange, onRemove }: GoalCardProps) {
           <Select
             block
             value={goal.type}
-            onChange={(e) => onChange({ type: e.target.value as GoalType })}
+            onChange={(e) => {
+              const nextType = e.target.value as GoalType;
+              const stillCompatible = compatibleFundingBuckets(
+                nextType,
+                buckets,
+              ).some((bucket) => bucket.id === goal.fundingBucketId);
+              onChange({
+                type: nextType,
+                fundingBucketId: stillCompatible ? goal.fundingBucketId : null,
+              });
+            }}
           >
             {GOAL_TYPE_ORDER.map((t) => (
               <Select.Option key={t} value={t}>
@@ -167,6 +192,33 @@ export function GoalCard({ goal, onChange, onRemove }: GoalCardProps) {
             onChange={(e) => onChange({ targetDate: e.target.value })}
           />
         </FormControl>
+
+        <div className={styles.full}>
+          <FormControl>
+            <FormControl.Label>Funding bucket</FormControl.Label>
+            <Select
+              block
+              value={goal.fundingBucketId ?? ""}
+              onChange={(e) =>
+                onChange({
+                  fundingBucketId: e.target.value ? e.target.value : null,
+                })
+              }
+            >
+              <Select.Option value="">None</Select.Option>
+              {fundingOptions.map((bucket) => (
+                <Select.Option key={bucket.id} value={bucket.id}>
+                  {bucket.name || "Untitled bucket"}
+                </Select.Option>
+              ))}
+            </Select>
+            <FormControl.Caption>
+              {isDebt
+                ? "A debt bucket can fund this payoff goal. Forecast comes later."
+                : "A savings bucket's monthly target is this goal's recurring commitment."}
+            </FormControl.Caption>
+          </FormControl>
+        </div>
       </div>
 
       <div className={styles.field}>

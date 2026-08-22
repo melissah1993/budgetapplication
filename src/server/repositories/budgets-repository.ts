@@ -1,8 +1,28 @@
 import type {
+  BucketType,
   BudgetBucketTargetInput,
   BudgetSpendEntry,
 } from "@/types/finance";
 import type { AppSupabaseClient } from "@/server/supabase-client";
+
+export interface BudgetBucketRecord {
+  id: string;
+  name: string;
+  bucketType: BucketType;
+  fundedGoalId: string | null;
+}
+
+export interface BudgetBucketWrite {
+  name: string;
+  bucketType: BucketType;
+  fundedGoalId: string | null;
+}
+
+export interface BudgetBucketTargetWrite {
+  bucketId: string;
+  plannedCents: number;
+  capType: "none" | "soft" | "hard";
+}
 
 export interface BudgetPeriodRecord {
   id: string;
@@ -24,6 +44,24 @@ export interface BudgetsRepository {
     startsOn: string,
     endsOn: string,
   ): Promise<BudgetSpendEntry[]>;
+  getBucket(
+    userId: string,
+    bucketId: string,
+  ): Promise<BudgetBucketRecord | null>;
+  insertBuckets(
+    userId: string,
+    rows: BudgetBucketWrite[],
+  ): Promise<BudgetBucketRecord[]>;
+  updateBucket(
+    userId: string,
+    bucketId: string,
+    patch: Partial<BudgetBucketWrite>,
+  ): Promise<BudgetBucketRecord>;
+  insertTargets(
+    userId: string,
+    periodId: string,
+    rows: BudgetBucketTargetWrite[],
+  ): Promise<void>;
 }
 
 export class SupabaseBudgetsRepository implements BudgetsRepository {
@@ -126,5 +164,115 @@ export class SupabaseBudgetsRepository implements BudgetsRepository {
         status: row.status,
         isExcludedFromSpending: row.is_excluded_from_spending,
       }));
+  }
+
+  async getBucket(
+    userId: string,
+    bucketId: string,
+  ): Promise<BudgetBucketRecord | null> {
+    const { data, error } = await this.client
+      .from("budget_buckets")
+      .select("id, name, bucket_type, funded_goal_id")
+      .eq("user_id", userId)
+      .eq("id", bucketId)
+      .maybeSingle();
+
+    if (error) {
+      throw new Error("Failed to load budget bucket.");
+    }
+    if (!data) return null;
+    return {
+      id: data.id,
+      name: data.name,
+      bucketType: data.bucket_type,
+      fundedGoalId: data.funded_goal_id,
+    };
+  }
+
+  async insertBuckets(
+    userId: string,
+    rows: BudgetBucketWrite[],
+  ): Promise<BudgetBucketRecord[]> {
+    if (rows.length === 0) return [];
+
+    const { data, error } = await this.client
+      .from("budget_buckets")
+      .insert(
+        rows.map((row) => ({
+          user_id: userId,
+          name: row.name,
+          bucket_type: row.bucketType,
+          funded_goal_id: row.fundedGoalId,
+        })),
+      )
+      .select("id, name, bucket_type, funded_goal_id");
+
+    if (error || !data) {
+      throw new Error("Failed to create budget buckets.");
+    }
+
+    return data.map((row) => ({
+      id: row.id,
+      name: row.name,
+      bucketType: row.bucket_type,
+      fundedGoalId: row.funded_goal_id,
+    }));
+  }
+
+  async updateBucket(
+    userId: string,
+    bucketId: string,
+    patch: Partial<BudgetBucketWrite>,
+  ): Promise<BudgetBucketRecord> {
+    const update: {
+      name?: string;
+      bucket_type?: BucketType;
+      funded_goal_id?: string | null;
+    } = {};
+    if (patch.name !== undefined) update.name = patch.name;
+    if (patch.bucketType !== undefined) update.bucket_type = patch.bucketType;
+    if (patch.fundedGoalId !== undefined)
+      update.funded_goal_id = patch.fundedGoalId;
+
+    const { data, error } = await this.client
+      .from("budget_buckets")
+      .update(update)
+      .eq("user_id", userId)
+      .eq("id", bucketId)
+      .select("id, name, bucket_type, funded_goal_id")
+      .single();
+
+    if (error || !data) {
+      throw new Error("Failed to update budget bucket.");
+    }
+
+    return {
+      id: data.id,
+      name: data.name,
+      bucketType: data.bucket_type,
+      fundedGoalId: data.funded_goal_id,
+    };
+  }
+
+  async insertTargets(
+    userId: string,
+    periodId: string,
+    rows: BudgetBucketTargetWrite[],
+  ): Promise<void> {
+    if (rows.length === 0) return;
+
+    const { error } = await this.client.from("budget_bucket_targets").insert(
+      rows.map((row) => ({
+        user_id: userId,
+        period_id: periodId,
+        bucket_id: row.bucketId,
+        planned_cents: row.plannedCents,
+        cap_type: row.capType,
+      })),
+    );
+
+    if (error) {
+      throw new Error("Failed to save budget targets.");
+    }
   }
 }

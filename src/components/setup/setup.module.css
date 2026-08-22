@@ -420,7 +420,7 @@
   gap: 0.75rem;
 }
 
-.goalFields .full {
+.full {
   grid-column: 1 / -1;
 }
 

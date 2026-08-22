@@ -82,18 +82,22 @@ export class SafeToSpendService {
         userId,
         effectiveHorizonEnd,
       ),
-      this.goals.listCommittedContributions(userId),
+      this.goals.listCommittedContributions(userId, asOfDate),
     ]);
 
-    const committedGoalContributions = [
-      ...allocationBundle.goals,
-      ...goalContributions.filter(
-        (item) =>
-          !allocationBundle.goals.some(
-            (allocation) => allocation.id === item.id,
-          ),
-      ),
-    ];
+    const fundingBucketIds = new Set(goalContributions.fundingBucketIds);
+
+    // Recurring bucket-funded commitments are sourced from active targets.
+    // Do not also count paycheck allocations to those same buckets, and do
+    // not treat allocation_type=goal as the recurring commitment.
+    const committedSavings = allocationBundle.savings.filter(
+      (item) =>
+        !item.sourceBucketId || !fundingBucketIds.has(item.sourceBucketId),
+    );
+    const committedExtraDebtPayments = allocationBundle.extraDebt.filter(
+      (item) =>
+        !item.sourceBucketId || !fundingBucketIds.has(item.sourceBucketId),
+    );
 
     return calculateSafeToSpend({
       horizonStart: horizon.horizonStart,
@@ -102,9 +106,9 @@ export class SafeToSpendService {
       confirmedIncomeCents: allocationBundle.confirmedIncomeCents,
       committedBills,
       committedMinimumDebtPayments,
-      committedExtraDebtPayments: allocationBundle.extraDebt,
-      committedSavings: allocationBundle.savings,
-      committedGoalContributions,
+      committedExtraDebtPayments,
+      committedSavings,
+      committedGoalContributions: goalContributions.obligations,
       requiredCashBufferCents,
       pendingAuthorizationsCents: 0n,
     });

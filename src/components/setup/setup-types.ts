@@ -7,6 +7,9 @@
  * in the review/summary comments. No financial calculation logic lives here.
  */
 
+import { bucketMayFundGoal } from "@/domain/goals/bucket-goal-compatibility";
+import type { GoalType as CanonicalGoalType } from "@/types/finance";
+
 export type BucketType = "essential" | "discretionary" | "savings" | "debt";
 
 export type LimitMode = "none" | "soft" | "hard";
@@ -47,6 +50,8 @@ export interface Goal {
   /** ISO date (YYYY-MM-DD) or empty when not set. */
   targetDate: string;
   priority: Priority;
+  /** Client id of the selected funding bucket, if any. */
+  fundingBucketId: string | null;
 }
 
 export interface SetupState {
@@ -248,7 +253,35 @@ export const STARTER_BUCKETS: Omit<Bucket, "id">[] = [
   },
 ];
 
-/** Sensible default type when a user adds a brand-new goal of each kind. */
+/** Wizard goal types map onto the persisted goal_type enum. */
+export const WIZARD_GOAL_TYPE_TO_CANONICAL: Record<
+  GoalType,
+  CanonicalGoalType
+> = {
+  emergency_fund: "emergency_fund",
+  debt_payoff: "debt_payoff",
+  savings: "sinking_fund",
+  future_purchase: "future_purchase",
+  travel: "travel",
+  home_project: "home_maintenance",
+  retirement: "retirement",
+  custom: "custom",
+};
+
+export function isDebtWizardGoal(type: GoalType): boolean {
+  return type === "debt_payoff";
+}
+
+export function compatibleFundingBuckets(
+  goalType: GoalType,
+  buckets: Bucket[],
+): Bucket[] {
+  const canonical = WIZARD_GOAL_TYPE_TO_CANONICAL[goalType];
+  return buckets.filter(
+    (bucket) => bucket.selected && bucketMayFundGoal(bucket.type, canonical),
+  );
+}
+
 export const GOAL_TYPE_DEFAULT_PRIORITY: Record<GoalType, Priority> = {
   emergency_fund: "high",
   debt_payoff: "high",
@@ -269,6 +302,7 @@ export const STARTER_GOALS: Omit<Goal, "id">[] = [
     currentAmount: 24000,
     targetDate: "",
     priority: "high",
+    fundingBucketId: null,
   },
   {
     name: "Wedding Travel",
@@ -277,6 +311,7 @@ export const STARTER_GOALS: Omit<Goal, "id">[] = [
     currentAmount: 0,
     targetDate: "2026-09-01",
     priority: "medium",
+    fundingBucketId: null,
   },
   {
     name: "Pay Off Credit Card",
@@ -285,6 +320,7 @@ export const STARTER_GOALS: Omit<Goal, "id">[] = [
     currentAmount: 3400,
     targetDate: "",
     priority: "high",
+    fundingBucketId: null,
   },
 ];
 

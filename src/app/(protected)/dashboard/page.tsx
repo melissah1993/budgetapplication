@@ -35,7 +35,7 @@ export default async function DashboardPage() {
       horizonEnd: asOf,
     }),
     budgetService.calculateForDate(user.id, asOfDate),
-    goalsService.listActive(user.id),
+    goalsService.listActive(user.id, asOfDate),
   ]);
 
   return (
@@ -66,13 +66,39 @@ export default async function DashboardPage() {
             }
           : null
       }
-      goals={goals.map((goal) => ({
-        id: goal.id,
-        name: goal.name,
-        current: formatCents(goal.currentCents),
-        target: formatCents(goal.targetCents),
-        progress: progressPercent(goal.currentCents, goal.targetCents),
-      }))}
+      goals={goals.map((goal) => {
+        const fundingLabel =
+          goal.fundingBuckets.length > 0
+            ? `Funded by ${goal.fundingBuckets.map((bucket) => bucket.bucketName).join(", ")}`
+            : null;
+        const trajectory = goal.trajectory;
+        const statusLabel =
+          trajectory?.status === "funded"
+            ? "Funded"
+            : trajectory?.status === "on_track"
+              ? "On track"
+              : trajectory?.status === "off_track"
+                ? "Off track"
+                : null;
+        const trajectoryLabel =
+          trajectory?.projectedCompletionDate && statusLabel
+            ? `Projected ${trajectory.projectedCompletionDate} · ${statusLabel}`
+            : fundingLabel && !trajectory
+              ? null
+              : statusLabel && goal.fundingBuckets.length > 0
+                ? `${statusLabel} · projection`
+                : null;
+
+        return {
+          id: goal.id,
+          name: goal.name,
+          current: formatCents(goal.currentCents),
+          target: formatCents(goal.targetCents),
+          progress: progressPercent(goal.currentCents, goal.targetCents),
+          fundingLabel,
+          trajectoryLabel,
+        };
+      })}
     />
   );
 }

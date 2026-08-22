@@ -135,7 +135,7 @@ erDiagram
 
 - Discretionary rollover policy default: **expire**
 - Required cash buffer: **profile-level** (`profiles.required_cash_buffer_cents`)
-- Goal progress: **explicit contributions only** (bucket spend does not reduce goal funding). A bucket's recurring *allocation* (planned target) drives a linked goal's recurring committed contribution and forecast; this is distinct from bucket *spend* (actual transactions), which never affects goal funding.
+- Goal progress: **explicit contributions only** (bucket spend does not reduce goal funding). A bucket's recurring _allocation_ (planned target) drives a linked goal's recurring committed contribution and forecast; this is distinct from bucket _spend_ (actual transactions), which never affects goal funding.
 - Cash withdrawals: type `cash_withdrawal`, status `pending_categorization` until categorized
 - Budget periods: **auto monthly** primary; optional paycheck-scoped targets
 

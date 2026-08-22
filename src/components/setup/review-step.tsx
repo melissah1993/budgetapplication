@@ -18,6 +18,7 @@ import {
   ArrowLeftIcon,
   CalendarIcon,
 } from "@primer/octicons-react";
+import { projectNonDebtGoalTrajectory } from "@/domain/goals/goal-trajectory";
 import {
   type Bucket,
   type BucketType,
@@ -29,6 +30,7 @@ import {
   formatUSD,
   formatTargetDate,
   goalTracksCurrentAmount,
+  isDebtWizardGoal,
 } from "./setup-types";
 import { GOAL_TYPE_ICON } from "./goal-icons";
 import styles from "./setup.module.css";
@@ -39,6 +41,60 @@ const TYPE_SWATCH: Record<BucketType, string> = {
   savings: "var(--bgColor-success-emphasis)",
   debt: "var(--bgColor-danger-emphasis)",
 };
+
+function dollarsToCents(amount: number): bigint {
+  return BigInt(Math.max(0, Math.round(amount * 100)));
+}
+
+function GoalFundingNote({
+  goal,
+  selectedBuckets,
+}: {
+  goal: Goal;
+  selectedBuckets: Bucket[];
+}) {
+  const fundingBucket = selectedBuckets.find(
+    (bucket) => bucket.id === goal.fundingBucketId,
+  );
+  if (!fundingBucket) return null;
+
+  const isDebt = isDebtWizardGoal(goal.type);
+  const trajectory = isDebt
+    ? null
+    : projectNonDebtGoalTrajectory({
+        targetCents: dollarsToCents(goal.targetAmount),
+        currentCents: dollarsToCents(goal.currentAmount),
+        recurringCommittedCents: dollarsToCents(fundingBucket.monthlyTarget),
+        asOfDate: new Date().toISOString().slice(0, 10),
+        targetDate: goal.targetDate || null,
+      });
+  const statusLabel =
+    trajectory?.status === "funded"
+      ? "Funded"
+      : trajectory?.status === "on_track"
+        ? "On track"
+        : trajectory?.status === "off_track"
+          ? "Off track"
+          : null;
+
+  return (
+    <>
+      <Text size="small" style={{ color: "var(--fgColor-muted)" }}>
+        Funded by {fundingBucket.name || "Untitled bucket"}
+      </Text>
+      {trajectory?.projectedCompletionDate ? (
+        <Text size="small" style={{ color: "var(--fgColor-muted)" }}>
+          Projected {formatTargetDate(trajectory.projectedCompletionDate)}
+          {statusLabel ? ` · ${statusLabel}` : ""}
+        </Text>
+      ) : statusLabel && !isDebt ? (
+        <Text size="small" style={{ color: "var(--fgColor-muted)" }}>
+          {statusLabel} · projection
+        </Text>
+      ) : null}
+    </>
+  );
+}
 
 interface ReviewStepProps {
   buckets: Bucket[];
@@ -282,6 +338,8 @@ export function ReviewStep({
                       {formatTargetDate(goal.targetDate)}
                     </Text>
                   ) : null}
+
+                  <GoalFundingNote goal={goal} selectedBuckets={selected} />
                 </div>
               );
             })

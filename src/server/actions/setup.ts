@@ -3,15 +3,18 @@
 import { revalidatePath } from "next/cache";
 import { getUser } from "@/lib/supabase/get-user";
 import { createClient } from "@/lib/supabase/server";
+import {
+  BucketGoalFundingError,
+  BudgetsService,
+} from "@/server/services/budgets-service";
 import type { AppSupabaseClient } from "@/server/supabase-client";
 import type { Database } from "@/types/database";
 
-type BucketType = Database["public"]["Enums"]["bucket_type"];
-type CapType = Database["public"]["Enums"]["cap_type"];
 type GoalTypeDb = Database["public"]["Enums"]["goal_type"];
 
 /** Serializable bucket sent from the setup wizard (money in whole dollars). */
 export interface SetupBucketInput {
+  id: string;
   name: string;
   monthlyTarget: number;
   type: "essential" | "discretionary" | "savings" | "debt";
@@ -20,6 +23,7 @@ export interface SetupBucketInput {
 
 /** Serializable goal sent from the setup wizard (money in whole dollars). */
 export interface SetupGoalInput {
+  id: string;
   name: string;
   type:
     | "emergency_fund"
@@ -34,6 +38,7 @@ export interface SetupGoalInput {
   currentAmount: number;
   targetDate: string;
   priority: "high" | "medium" | "low";
+  fundingBucketId: string | null;
 }
 
 export interface SetupPlanInput {
@@ -157,41 +162,7 @@ export async function saveSetupPlan(
     periodId = created.id;
   }
 
-  // Insert budget buckets, preserving order so we can zip targets back on.
-  const bucketRows = plan.buckets.map((b) => ({
-    user_id: user.id,
-    name: b.name.trim() || "Untitled bucket",
-    bucket_type: b.type as BucketType,
-  }));
-
-  if (bucketRows.length > 0) {
-    const { data: insertedBuckets, error: bucketError } = await supabase
-      .from("budget_buckets")
-      .insert(bucketRows)
-      .select("id");
-
-    if (bucketError || !insertedBuckets) {
-      return { ok: false, error: "Could not create your budget buckets." };
-    }
-
-    const targetRows = insertedBuckets.map((row, i) => ({
-      user_id: user.id,
-      period_id: periodId,
-      bucket_id: row.id,
-      planned_cents: toCents(plan.buckets[i]?.monthlyTarget ?? 0),
-      cap_type: (plan.buckets[i]?.limitMode ?? "none") as CapType,
-    }));
-
-    const { error: targetError } = await supabase
-      .from("budget_bucket_targets")
-      .insert(targetRows);
-
-    if (targetError) {
-      return { ok: false, error: "Could not save your budget targets." };
-    }
-  }
-
-  // Insert financial goals. Debt payoff goals track the balance as the target.
+  // Insert financial goals first so buckets can set funded_goal_id.
   const goalRows = plan.goals.map((g) => {
     const isDebt = g.type === "debt_payoff";
     const targetCents = isDebt
@@ -212,10 +183,77 @@ export async function saveSetupPlan(
     };
   });
 
+  const goalDbIdByClientId = new Map<string, string>();
   if (goalRows.length > 0) {
-    const { error: goalError } = await supabase.from("goals").insert(goalRows);
-    if (goalError) {
+    const { data: insertedGoals, error: goalError } = await supabase
+      .from("goals")
+      .insert(goalRows)
+      .select("id");
+
+    if (goalError || !insertedGoals) {
       return { ok: false, error: "Could not save your goals." };
+    }
+
+    for (let i = 0; i < insertedGoals.length; i += 1) {
+      const clientId = plan.goals[i]?.id;
+      const dbId = insertedGoals[i]?.id;
+      if (clientId && dbId) goalDbIdByClientId.set(clientId, dbId);
+    }
+  }
+
+  const claimedBuckets = new Set<string>();
+  for (const goal of plan.goals) {
+    if (!goal.fundingBucketId) continue;
+    if (claimedBuckets.has(goal.fundingBucketId)) {
+      return { ok: false, error: "A bucket can fund at most one goal." };
+    }
+    claimedBuckets.add(goal.fundingBucketId);
+  }
+
+  const fundedGoalIdByBucketClientId = new Map<string, string>();
+  for (const goal of plan.goals) {
+    if (!goal.fundingBucketId) continue;
+    const goalDbId = goalDbIdByClientId.get(goal.id);
+    if (goalDbId) {
+      fundedGoalIdByBucketClientId.set(goal.fundingBucketId, goalDbId);
+    }
+  }
+
+  const budgetsService = BudgetsService.withSupabaseClient(supabase);
+
+  if (plan.buckets.length > 0) {
+    try {
+      const insertedBuckets = await budgetsService.createBuckets(
+        user.id,
+        plan.buckets.map((b) => ({
+          name: b.name.trim() || "Untitled bucket",
+          bucketType: b.type,
+          fundedGoalId: fundedGoalIdByBucketClientId.get(b.id) ?? null,
+        })),
+      );
+
+      await budgetsService.createTargets(
+        user.id,
+        periodId,
+        insertedBuckets.map((row, i) => ({
+          bucketId: row.id,
+          plannedCents: toCents(plan.buckets[i]?.monthlyTarget ?? 0),
+          capType: plan.buckets[i]?.limitMode ?? "none",
+        })),
+      );
+    } catch (error) {
+      const insertedGoalIds = [...goalDbIdByClientId.values()];
+      if (insertedGoalIds.length > 0) {
+        await supabase
+          .from("goals")
+          .delete()
+          .eq("user_id", user.id)
+          .in("id", insertedGoalIds);
+      }
+      if (error instanceof BucketGoalFundingError) {
+        return { ok: false, error: error.message };
+      }
+      return { ok: false, error: "Could not create your budget buckets." };
     }
   }
 
