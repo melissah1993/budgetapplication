@@ -446,8 +446,17 @@ Every pull request should run:
 4. typecheck
 5. unit tests
 6. production build
-7. optional integration tests with local Supabase
-8. optional Playwright tests
+7. migrations applied to an empty database (`supabase db reset`)
+8. optional integration tests with local Supabase
+9. optional Playwright tests
+
+Step 7 runs as the `migrations` job in `.github/workflows/ci.yml`. It exists
+because `db-migrate.yml` applies migrations to the real database on merge, so
+a pull request is the last point at which bad SQL is cheap to catch. The job
+also regenerates types from the migrated schema and diffs them against
+`src/types/database.ts`; that comparison is currently non-blocking, because
+the committed types were generated from the remote project rather than from
+migrations. Make it blocking once it reports clean.
 
 ## Environments
 
@@ -474,15 +483,21 @@ Do not self-host initially. Home infrastructure adds operational work without va
 
 `.github/workflows/db-migrate.yml` runs `supabase db push` against the linked
 Supabase project whenever a change under `supabase/migrations/` merges to
-`main`. It requires three GitHub Actions secrets, set outside source control:
+`main`. The job targets the `production` GitHub Environment and requires
+three secrets scoped to that environment, set outside source control:
 
 - `SUPABASE_ACCESS_TOKEN` — personal access token from `supabase login`
 - `SUPABASE_PROJECT_ID` — the target project's ref
 - `SUPABASE_DB_PASSWORD` — the target project's database password
 
-Because this applies schema changes directly to the real database on merge,
-migrations should be reviewed with the same care as any other schema change
-before merging to `main`.
+Required-reviewer environment protection rules need a paid GitHub plan for
+private repos, so this currently runs unattended on merge without a manual
+approval gate. That's an accepted tradeoff pre-launch (no real user data
+at risk yet); revisit adding a review gate — either an upgraded plan's
+required reviewers, or switching to `workflow_dispatch` — before this
+points at a database with real users. Because this applies schema changes
+directly to the real database on merge, migrations should be reviewed with
+the same care as any other schema change before merging to `main`.
 
 ## AI-agent guidance
 
