@@ -1,6 +1,7 @@
 "use client";
 
-import { Heading, Text, Label, ProgressBar, Flash } from "@primer/react";
+import NextLink from "next/link";
+import { Heading, Text, Label, ProgressBar, Flash, Link } from "@primer/react";
 import {
   RocketIcon,
   MeterIcon,
@@ -32,15 +33,35 @@ export interface DashboardViewProps {
     fundingLabel: string | null;
     trajectoryLabel: string | null;
   }[];
+  /**
+   * True until `profiles.onboarded_at` is stamped. Nothing else in the app
+   * links back to /setup, so skipping first-run setup left no way to resume it.
+   */
+  setupIncomplete?: boolean;
 }
 
 export function DashboardView({
   safeToSpend,
   budget,
   goals,
+  setupIncomplete = false,
 }: DashboardViewProps) {
   return (
     <section className={surface.grid}>
+      {setupIncomplete ? (
+        <Flash variant="warning">
+          <InfoIcon />
+          <Text>
+            Your financial setup isn&apos;t finished, so these projections are
+            based on defaults.{" "}
+            <Link as={NextLink} href="/setup">
+              Finish setup
+            </Link>
+            .
+          </Text>
+        </Flash>
+      ) : null}
+
       {/* Mission status hero */}
       <div className={`${surface.panel} ${surface.hero}`}>
         <div className={surface.panelHead}>

@@ -398,6 +398,13 @@
   gap: 0.625rem;
 }
 
+.goalCardTitle {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .goalTypeIcon {
   display: inline-flex;
   align-items: center;

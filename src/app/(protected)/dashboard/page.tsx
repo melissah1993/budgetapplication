@@ -40,17 +40,25 @@ export default async function DashboardPage() {
     goalsRepository,
   );
 
-  const [safeToSpend, budgetRemaining, goals] = await Promise.all([
+  const [safeToSpend, budgetRemaining, goals, profile] = await Promise.all([
     safeToSpendService.calculate(user.id, {
       horizonStart: asOf,
       horizonEnd: asOf,
     }),
     budgetService.calculateForDate(user.id, asOfDate),
     goalsService.listActive(user.id, asOfDate),
+    // Drives the "finish setup" prompt below — nothing else in the app links
+    // back to /setup, so a skipped first run was otherwise unrecoverable.
+    supabase
+      .from("profiles")
+      .select("onboarded_at")
+      .eq("id", user.id)
+      .maybeSingle(),
   ]);
 
   return (
     <DashboardView
+      setupIncomplete={!profile.data?.onboarded_at}
       safeToSpend={{
         amount: formatCents(safeToSpend.amountCents),
         nextPaycheckDate: safeToSpend.nextPaycheckDate ?? null,
