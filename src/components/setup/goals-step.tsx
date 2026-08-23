@@ -8,11 +8,17 @@ import {
   ArrowLeftIcon,
 } from "@primer/octicons-react";
 import { GoalCard } from "./goal-card";
-import { type Goal, GOAL_TYPE_DEFAULT_PRIORITY, nextId } from "./setup-types";
+import {
+  type Bucket,
+  type Goal,
+  GOAL_TYPE_DEFAULT_PRIORITY,
+  nextId,
+} from "./setup-types";
 import styles from "./setup.module.css";
 
 interface GoalsStepProps {
   goals: Goal[];
+  buckets: Bucket[];
   onChange: (goals: Goal[]) => void;
   onBack: () => void;
   onContinue: () => void;
@@ -20,6 +26,7 @@ interface GoalsStepProps {
 
 export function GoalsStep({
   goals,
+  buckets,
   onChange,
   onBack,
   onContinue,
@@ -41,6 +48,7 @@ export function GoalsStep({
       currentAmount: 0,
       targetDate: "",
       priority: GOAL_TYPE_DEFAULT_PRIORITY.savings,
+      fundingBucketId: null,
     };
     onChange([...goals, fresh]);
   }
@@ -91,6 +99,12 @@ export function GoalsStep({
             <GoalCard
               key={goal.id}
               goal={goal}
+              buckets={buckets}
+              claimedBucketIds={goals
+                .filter(
+                  (other) => other.id !== goal.id && other.fundingBucketId,
+                )
+                .map((other) => other.fundingBucketId as string)}
               onChange={(patch) => patchGoal(goal.id, patch)}
               onRemove={() => removeGoal(goal.id)}
             />

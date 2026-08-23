@@ -95,7 +95,7 @@ export class SupabasePaychecksRepository implements PaychecksRepository {
 
     const { data: allocations, error: allocationError } = await this.client
       .from("paycheck_allocations")
-      .select("id, label, amount_cents, allocation_type, status")
+      .select("id, label, amount_cents, allocation_type, status, bucket_id")
       .eq("user_id", userId)
       .in("paycheck_id", paycheckIds)
       .in("status", ["planned", "reserved", "transferred"]);
@@ -113,6 +113,7 @@ export class SupabasePaychecksRepository implements PaychecksRepository {
         id: allocation.id,
         label: allocation.label,
         amountCents: BigInt(allocation.amount_cents),
+        sourceBucketId: allocation.bucket_id ?? undefined,
       };
       if (allocation.allocation_type === "savings") savings.push(obligation);
       if (allocation.allocation_type === "goal") goals.push(obligation);

@@ -7,6 +7,13 @@
  * in the review/summary comments. No financial calculation logic lives here.
  */
 
+import {
+  bucketMayFundGoal,
+  isDebtPurposeGoalType,
+} from "@/domain/goals/bucket-goal-compatibility";
+import { formatIsoDate } from "@/lib/dates/format";
+import type { GoalType as CanonicalGoalType } from "@/types/finance";
+
 export type BucketType = "essential" | "discretionary" | "savings" | "debt";
 
 export type LimitMode = "none" | "soft" | "hard";
@@ -47,6 +54,8 @@ export interface Goal {
   /** ISO date (YYYY-MM-DD) or empty when not set. */
   targetDate: string;
   priority: Priority;
+  /** Client id of the selected funding bucket, if any. */
+  fundingBucketId: string | null;
 }
 
 export interface SetupState {
@@ -120,7 +129,7 @@ export const PRIORITY_VARIANT: Record<
 
 /** A goal type where a starting/current balance makes sense. */
 export function goalTracksCurrentAmount(type: GoalType): boolean {
-  return type !== "debt_payoff";
+  return !isDebtWizardGoal(type);
 }
 
 let idCounter = 0;
@@ -248,7 +257,41 @@ export const STARTER_BUCKETS: Omit<Bucket, "id">[] = [
   },
 ];
 
-/** Sensible default type when a user adds a brand-new goal of each kind. */
+/** Wizard goal types map onto the persisted goal_type enum. */
+export const WIZARD_GOAL_TYPE_TO_CANONICAL: Record<
+  GoalType,
+  CanonicalGoalType
+> = {
+  emergency_fund: "emergency_fund",
+  debt_payoff: "debt_payoff",
+  savings: "sinking_fund",
+  future_purchase: "future_purchase",
+  travel: "travel",
+  home_project: "home_maintenance",
+  retirement: "retirement",
+  custom: "custom",
+};
+
+/**
+ * Debt-purpose classification defers to the domain so the wizard cannot drift
+ * from the rule that gates debt forecasting (rules.md Savings and goals #14).
+ * Adding a debt-purpose type to `WIZARD_GOAL_TYPE_TO_CANONICAL` is enough —
+ * no UI-side list needs updating.
+ */
+export function isDebtWizardGoal(type: GoalType): boolean {
+  return isDebtPurposeGoalType(WIZARD_GOAL_TYPE_TO_CANONICAL[type]);
+}
+
+export function compatibleFundingBuckets(
+  goalType: GoalType,
+  buckets: Bucket[],
+): Bucket[] {
+  const canonical = WIZARD_GOAL_TYPE_TO_CANONICAL[goalType];
+  return buckets.filter(
+    (bucket) => bucket.selected && bucketMayFundGoal(bucket.type, canonical),
+  );
+}
+
 export const GOAL_TYPE_DEFAULT_PRIORITY: Record<GoalType, Priority> = {
   emergency_fund: "high",
   debt_payoff: "high",
@@ -269,6 +312,7 @@ export const STARTER_GOALS: Omit<Goal, "id">[] = [
     currentAmount: 24000,
     targetDate: "",
     priority: "high",
+    fundingBucketId: null,
   },
   {
     name: "Wedding Travel",
@@ -277,6 +321,7 @@ export const STARTER_GOALS: Omit<Goal, "id">[] = [
     currentAmount: 0,
     targetDate: "2026-09-01",
     priority: "medium",
+    fundingBucketId: null,
   },
   {
     name: "Pay Off Credit Card",
@@ -285,6 +330,7 @@ export const STARTER_GOALS: Omit<Goal, "id">[] = [
     currentAmount: 3400,
     targetDate: "",
     priority: "high",
+    fundingBucketId: null,
   },
 ];
 
@@ -308,12 +354,8 @@ export function formatUSD(amount: number, opts?: { cents?: boolean }): string {
 
 export function formatTargetDate(iso: string): string {
   if (!iso) return "No target date";
-  const [y, m, d] = iso.split("-").map(Number);
-  if (!y || !m || !d) return "No target date";
-  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-US", {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-    timeZone: "UTC",
-  });
+  const formatted = formatIsoDate(iso);
+  // formatIsoDate echoes unparseable input; the wizard prefers the empty-state
+  // wording for a malformed target date.
+  return formatted === iso ? "No target date" : formatted;
 }

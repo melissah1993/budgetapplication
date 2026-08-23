@@ -1,5 +1,6 @@
 import type { SafeToSpendResult } from "@/types/finance";
 import { calculateSafeToSpend } from "@/domain/cash-flow/safe-to-spend";
+import { resolveCommittedGoalContributions } from "@/domain/goals/resolve-goal-commitments";
 import {
   SupabaseAccountsRepository,
   type AccountsRepository,
@@ -45,14 +46,21 @@ export class SafeToSpendService {
     private readonly goals: GoalsRepository,
   ) {}
 
-  static withSupabaseClient(client: AppSupabaseClient): SafeToSpendService {
+  /**
+   * `goals` may be passed in so a caller rendering both this and GoalsService
+   * shares one repository, letting it collapse their overlapping reads.
+   */
+  static withSupabaseClient(
+    client: AppSupabaseClient,
+    goals?: GoalsRepository,
+  ): SafeToSpendService {
     return new SafeToSpendService(
       new SupabaseAccountsRepository(client),
       new SupabaseProfilesRepository(client),
       new SupabaseBillsRepository(client),
       new SupabaseDebtsRepository(client),
       new SupabasePaychecksRepository(client),
-      new SupabaseGoalsRepository(client),
+      goals ?? new SupabaseGoalsRepository(client),
     );
   }
 
@@ -72,7 +80,7 @@ export class SafeToSpendService {
       committedBills,
       committedMinimumDebtPayments,
       allocationBundle,
-      goalContributions,
+      recurringFundingTargets,
     ] = await Promise.all([
       this.accounts.listSpendableBalances(userId),
       this.profiles.getRequiredCashBufferCents(userId),
@@ -82,18 +90,20 @@ export class SafeToSpendService {
         userId,
         effectiveHorizonEnd,
       ),
-      this.goals.listCommittedContributions(userId),
+      this.goals.listRecurringFundingCommitments(userId, asOfDate),
     ]);
 
-    const committedGoalContributions = [
-      ...allocationBundle.goals,
-      ...goalContributions.filter(
-        (item) =>
-          !allocationBundle.goals.some(
-            (allocation) => allocation.id === item.id,
-          ),
-      ),
-    ];
+    // Dated bucket allocations inside the horizon are the precise commitment;
+    // a funding bucket's whole-period target only stands in when nothing is
+    // scheduled for it. Each row is therefore reserved exactly once.
+    const committedGoalContributions = resolveCommittedGoalContributions({
+      recurringFundingTargets,
+      scheduledBucketAllocations: [
+        ...allocationBundle.savings,
+        ...allocationBundle.extraDebt,
+      ],
+      oneOffGoalAllocations: allocationBundle.goals,
+    });
 
     return calculateSafeToSpend({
       horizonStart: horizon.horizonStart,

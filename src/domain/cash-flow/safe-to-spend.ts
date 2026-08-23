@@ -145,6 +145,7 @@ export function calculateSafeToSpend(
       "Emergency savings are excluded from safe-to-spend unless an emergency withdrawal is explicitly modeled.",
       "Pending or expected reimbursements are not counted as available cash until received.",
       "Confirmed income reflects amounts expected to post before the horizon end only.",
+      "Goal funding from a budget bucket is reserved from that bucket's scheduled paycheck allocations when it has any in this horizon, and from its full period target otherwise.",
       "Credit card available credit is never treated as cash.",
       "A negative result means committed obligations exceed available cash before the next paycheck; it is not clamped to zero.",
     ],

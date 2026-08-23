@@ -114,7 +114,7 @@ erDiagram
 
 ### Bucket-goal funding
 
-- Cardinality is many buckets → zero-or-one goal (`budget_buckets.funded_goal_id`). Many buckets may point at the same goal. A single bucket cannot point at more than one goal — there is no bucket-to-many-goals join table, and none is planned.
+- Cardinality is at most one bucket → zero-or-one goal (`budget_buckets.funded_goal_id`). A goal may be funded by at most one bucket (rules.md Savings and goals #10; partial unique index `budget_buckets_funded_goal_id_key`). A single bucket cannot point at more than one goal — there is no bucket-to-many-goals join table, and none is planned. Debt-payoff that looks like “one bucket, several debts” is not a second bucket-goal link; see the debt-optimizer note below.
 - Compatibility: a goal may only be linked to a bucket whose `bucket_type` is compatible with the goal's purpose. `savings` and `goal` bucket types are both valid funding sources for savings-purpose goals (`emergency_fund`, `sinking_fund`, `future_purchase`, `travel`, `home_maintenance`, `investment`, `retirement`, `custom`); `debt` bucket type is the valid funding source for `debt_payoff` / `promo_payoff` goals. `essential` and `discretionary` buckets never fund a goal.
 - A single debt-purpose bucket funding multiple debts (e.g. one "Debt Payoff" bucket split across several cards) is **not** modeled as one-bucket-to-many-goals. The bucket exposes a single pooled recurring amount; `src/domain/debt/debt-optimizer.ts` is the sole authority for splitting that amount across debts per the active payoff strategy (avalanche/snowball/hybrid/etc.). Do not add a bucket-goal allocation/split table to represent this — it would duplicate logic the optimizer already owns.
 - A bucket's recurring `budget_bucket_targets` amount for the active period is the source of a linked goal's recurring/committed contribution. Do not also create a recurring `paycheck_allocations` row with `allocation_type = 'goal'` for the same cadence — that double-counts the commitment. Direct `goal_id`-targeted allocations are reserved for one-off contributions outside the bucket's recurring cadence (bonus, windfall, manual transfer).
@@ -135,7 +135,7 @@ erDiagram
 
 - Discretionary rollover policy default: **expire**
 - Required cash buffer: **profile-level** (`profiles.required_cash_buffer_cents`)
-- Goal progress: **explicit contributions only** (bucket spend does not reduce goal funding). A bucket's recurring *allocation* (planned target) drives a linked goal's recurring committed contribution and forecast; this is distinct from bucket *spend* (actual transactions), which never affects goal funding.
+- Goal progress: **explicit contributions only** (bucket spend does not reduce goal funding). A bucket's recurring _allocation_ (planned target) drives a linked goal's recurring committed contribution and forecast; this is distinct from bucket _spend_ (actual transactions), which never affects goal funding.
 - Cash withdrawals: type `cash_withdrawal`, status `pending_categorization` until categorized
 - Budget periods: **auto monthly** primary; optional paycheck-scoped targets
 

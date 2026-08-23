@@ -1,4 +1,6 @@
-import type { GoalSummary, SafeToSpendObligation } from "@/types/finance";
+import { isDebtPurposeGoalType } from "@/domain/goals/bucket-goal-compatibility";
+import { projectNonDebtGoalTrajectory } from "@/domain/goals/goal-trajectory";
+import type { GoalSummary } from "@/types/finance";
 import {
   SupabaseGoalsRepository,
   type GoalsRepository,
@@ -8,15 +10,47 @@ import type { AppSupabaseClient } from "@/server/supabase-client";
 export class GoalsService {
   constructor(private readonly goals: GoalsRepository) {}
 
-  static withSupabaseClient(client: AppSupabaseClient): GoalsService {
-    return new GoalsService(new SupabaseGoalsRepository(client));
+  static withSupabaseClient(
+    client: AppSupabaseClient,
+    goals?: GoalsRepository,
+  ): GoalsService {
+    return new GoalsService(goals ?? new SupabaseGoalsRepository(client));
   }
 
-  listActive(userId: string): Promise<GoalSummary[]> {
-    return this.goals.listActiveGoals(userId);
-  }
+  async listActive(userId: string, asOfDate: string): Promise<GoalSummary[]> {
+    const [goals, fundingTargets] = await Promise.all([
+      this.goals.listActiveGoals(userId),
+      this.goals.listFundingTargetsForActivePeriod(userId, asOfDate),
+    ]);
 
-  listCommittedInHorizon(userId: string): Promise<SafeToSpendObligation[]> {
-    return this.goals.listCommittedContributions(userId);
+    return goals.map((goal) => {
+      const funding = fundingTargets.filter(
+        (target) => target.fundedGoalId === goal.id,
+      );
+      const recurringCommittedCents = funding.reduce(
+        (sum, target) => sum + target.plannedCents,
+        0n,
+      );
+      const fundingBuckets = funding.map((target) => ({
+        bucketId: target.bucketId,
+        bucketName: target.bucketName,
+        bucketType: target.bucketType,
+        recurringCommittedCents: target.plannedCents,
+      }));
+
+      return {
+        ...goal,
+        fundingBuckets,
+        trajectory: isDebtPurposeGoalType(goal.goalType)
+          ? null
+          : projectNonDebtGoalTrajectory({
+              targetCents: goal.targetCents,
+              currentCents: goal.currentCents,
+              recurringCommittedCents,
+              asOfDate,
+              targetDate: goal.targetDate,
+            }),
+      };
+    });
   }
 }

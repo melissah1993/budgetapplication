@@ -18,6 +18,9 @@ import {
   ArrowLeftIcon,
   CalendarIcon,
 } from "@primer/octicons-react";
+import { projectNonDebtGoalTrajectory } from "@/domain/goals/goal-trajectory";
+import { formatGoalTrajectory } from "@/features/goals/trajectory-display";
+import { dollarsToCents } from "@/lib/money/serialize";
 import {
   type Bucket,
   type BucketType,
@@ -29,6 +32,7 @@ import {
   formatUSD,
   formatTargetDate,
   goalTracksCurrentAmount,
+  isDebtWizardGoal,
 } from "./setup-types";
 import { GOAL_TYPE_ICON } from "./goal-icons";
 import styles from "./setup.module.css";
@@ -40,9 +44,55 @@ const TYPE_SWATCH: Record<BucketType, string> = {
   debt: "var(--bgColor-danger-emphasis)",
 };
 
+function GoalFundingNote({
+  goal,
+  selectedBuckets,
+  asOfDate,
+}: {
+  goal: Goal;
+  selectedBuckets: Bucket[];
+  asOfDate: string;
+}) {
+  const fundingBucket = selectedBuckets.find(
+    (bucket) => bucket.id === goal.fundingBucketId,
+  );
+  if (!fundingBucket) return null;
+
+  const trajectoryLabel = isDebtWizardGoal(goal.type)
+    ? null
+    : formatGoalTrajectory(
+        projectNonDebtGoalTrajectory({
+          targetCents: dollarsToCents(goal.targetAmount),
+          currentCents: dollarsToCents(goal.currentAmount),
+          recurringCommittedCents: dollarsToCents(fundingBucket.monthlyTarget),
+          asOfDate,
+          targetDate: goal.targetDate || null,
+        }),
+      );
+
+  return (
+    <>
+      <Text size="small" style={{ color: "var(--fgColor-muted)" }}>
+        Funded by {fundingBucket.name || "Untitled bucket"}
+      </Text>
+      {trajectoryLabel ? (
+        <Text size="small" style={{ color: "var(--fgColor-muted)" }}>
+          {trajectoryLabel}
+        </Text>
+      ) : null}
+    </>
+  );
+}
+
 interface ReviewStepProps {
   buckets: Bucket[];
   goals: Goal[];
+  /**
+   * Server-derived YYYY-MM-DD. Taken as a prop rather than read from the
+   * browser clock so this preview and the dashboard agree on "today" across
+   * timezones and UTC day boundaries.
+   */
+  asOfDate: string;
   onEditBuckets: () => void;
   onEditGoals: () => void;
   onBack: () => void;
@@ -54,6 +104,7 @@ interface ReviewStepProps {
 export function ReviewStep({
   buckets,
   goals,
+  asOfDate,
   onEditBuckets,
   onEditGoals,
   onBack,
@@ -282,6 +333,12 @@ export function ReviewStep({
                       {formatTargetDate(goal.targetDate)}
                     </Text>
                   ) : null}
+
+                  <GoalFundingNote
+                    goal={goal}
+                    selectedBuckets={selected}
+                    asOfDate={asOfDate}
+                  />
                 </div>
               );
             })

@@ -28,5 +28,7 @@ export default async function SetupPage() {
     redirect("/dashboard");
   }
 
-  return <SetupWizard />;
+  // "Today" comes from the server so the wizard's trajectory preview matches
+  // what the dashboard computes after launch.
+  return <SetupWizard asOfDate={new Date().toISOString().slice(0, 10)} />;
 }

@@ -4,6 +4,8 @@ import { formatCents } from "@/lib/money/format";
 import { SafeToSpendService } from "@/server/services/safe-to-spend-service";
 import { BudgetRemainingService } from "@/server/services/budget-remaining-service";
 import { GoalsService } from "@/server/services/goals-service";
+import { SupabaseGoalsRepository } from "@/server/repositories/goals-repository";
+import { formatGoalTrajectory } from "@/features/goals/trajectory-display";
 import type { AppSupabaseClient } from "@/server/supabase-client";
 import { DashboardView } from "@/components/dashboard/dashboard-view";
 
@@ -25,9 +27,18 @@ export default async function DashboardPage() {
   const asOf = new Date().toISOString();
   const asOfDate = asOf.slice(0, 10);
 
-  const safeToSpendService = SafeToSpendService.withSupabaseClient(supabase);
+  // Both services read the same funding targets; sharing one repository lets
+  // it serve that chain once for this render instead of twice.
+  const goalsRepository = new SupabaseGoalsRepository(supabase);
+  const safeToSpendService = SafeToSpendService.withSupabaseClient(
+    supabase,
+    goalsRepository,
+  );
   const budgetService = BudgetRemainingService.withSupabaseClient(supabase);
-  const goalsService = GoalsService.withSupabaseClient(supabase);
+  const goalsService = GoalsService.withSupabaseClient(
+    supabase,
+    goalsRepository,
+  );
 
   const [safeToSpend, budgetRemaining, goals] = await Promise.all([
     safeToSpendService.calculate(user.id, {
@@ -35,7 +46,7 @@ export default async function DashboardPage() {
       horizonEnd: asOf,
     }),
     budgetService.calculateForDate(user.id, asOfDate),
-    goalsService.listActive(user.id),
+    goalsService.listActive(user.id, asOfDate),
   ]);
 
   return (
@@ -66,13 +77,26 @@ export default async function DashboardPage() {
             }
           : null
       }
-      goals={goals.map((goal) => ({
-        id: goal.id,
-        name: goal.name,
-        current: formatCents(goal.currentCents),
-        target: formatCents(goal.targetCents),
-        progress: progressPercent(goal.currentCents, goal.targetCents),
-      }))}
+      goals={goals.map((goal) => {
+        const fundingLabel =
+          goal.fundingBuckets.length > 0
+            ? `Funded by ${goal.fundingBuckets.map((bucket) => bucket.bucketName).join(", ")}`
+            : null;
+        const trajectoryLabel =
+          goal.fundingBuckets.length > 0
+            ? formatGoalTrajectory(goal.trajectory)
+            : null;
+
+        return {
+          id: goal.id,
+          name: goal.name,
+          current: formatCents(goal.currentCents),
+          target: formatCents(goal.targetCents),
+          progress: progressPercent(goal.currentCents, goal.targetCents),
+          fundingLabel,
+          trajectoryLabel,
+        };
+      })}
     />
   );
 }
