@@ -97,12 +97,22 @@ export function SetupWizard({ asOfDate }: SetupWizardProps) {
     [],
   );
 
+  /** Setup is done — the plan is saved, so the draft is no longer needed. */
   const finishAndExit = useCallback(() => {
     try {
       sessionStorage.removeItem(STORAGE_KEY);
     } catch {
       // no-op
     }
+    router.push("/dashboard");
+  }, [router]);
+
+  /**
+   * "Maybe later" is a pause, not a completion: nothing has been saved yet, so
+   * keep the draft in sessionStorage. Clearing it here meant a commander who
+   * stepped out lost everything they had entered.
+   */
+  const skipForNow = useCallback(() => {
     router.push("/dashboard");
   }, [router]);
 
@@ -188,7 +198,7 @@ export function SetupWizard({ asOfDate }: SetupWizardProps) {
 
       <div className={styles.stage}>
         {step === 0 ? (
-          <WelcomeStep onBegin={() => goTo(1)} onSkip={finishAndExit} />
+          <WelcomeStep onBegin={() => goTo(1)} onSkip={skipForNow} />
         ) : null}
 
         {step === 1 ? (

@@ -49,11 +49,18 @@ export function GoalCard({
   const Icon = GOAL_TYPE_ICON[goal.type];
   const isDebt = isDebtWizardGoal(goal.type);
   const tracksCurrent = goalTracksCurrentAmount(goal.type);
-  const fundingOptions = compatibleFundingBuckets(goal.type, buckets).filter(
+  const compatibleBuckets = compatibleFundingBuckets(goal.type, buckets);
+  const fundingOptions = compatibleBuckets.filter(
     (bucket) =>
       bucket.id === goal.fundingBucketId ||
       !claimedBucketIds.includes(bucket.id),
   );
+  // An empty dropdown has two very different causes, and the caption below has
+  // to tell them apart: no compatible bucket is selected at all, or every
+  // compatible bucket already funds another goal (one bucket, one goal).
+  const noCompatibleBucket = compatibleBuckets.length === 0;
+  const allCompatibleClaimed =
+    !noCompatibleBucket && fundingOptions.length === 0;
 
   const nameInvalid = goal.name.trim().length === 0;
   const targetInvalid = !isDebt && goal.targetAmount <= 0;
@@ -77,7 +84,20 @@ export function GoalCard({
           <Icon size={18} />
         </span>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <Text size="small" style={{ color: "var(--fgColor-muted)" }}>
+          <Text
+            weight="semibold"
+            className={styles.goalCardTitle}
+            style={{
+              color: goal.name.trim() ? undefined : "var(--fgColor-muted)",
+            }}
+          >
+            {goal.name.trim() || "New goal"}
+          </Text>
+          <Text
+            as="p"
+            size="small"
+            style={{ color: "var(--fgColor-muted)", margin: 0 }}
+          >
             {GOAL_TYPE_LABELS[goal.type]}
           </Text>
         </div>
@@ -214,9 +234,15 @@ export function GoalCard({
               ))}
             </Select>
             <FormControl.Caption>
-              {isDebt
-                ? "A debt bucket can fund this payoff goal. Forecast comes later."
-                : "A savings bucket's monthly target is this goal's recurring commitment."}
+              {noCompatibleBucket
+                ? isDebt
+                  ? "No debt bucket is selected. Go back to Buckets and select one to fund this payoff."
+                  : "No savings bucket is selected. Go back to Buckets and select one to fund this goal."
+                : allCompatibleClaimed
+                  ? "Every compatible bucket already funds another goal. A bucket can fund only one."
+                  : isDebt
+                    ? "A debt bucket can fund this payoff goal. Forecast comes later."
+                    : "A savings bucket's monthly target is this goal's recurring commitment."}
             </FormControl.Caption>
           </FormControl>
         </div>
