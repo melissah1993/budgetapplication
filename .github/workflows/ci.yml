@@ -38,3 +38,39 @@ jobs:
 
       - name: Build
         run: pnpm build
+
+  migrations:
+    name: Migrations apply from scratch
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.111.0
+
+      - name: Start local Supabase stack
+        run: supabase start
+
+      # Applies every migration to an empty database, in order. Catches SQL
+      # that only works against a hand-modified schema — the failure mode
+      # 20260822130000_add_profiles_onboarded_at.sql was written to fix.
+      - name: Reset database from migrations
+        run: supabase db reset
+
+      # Regenerates types from the freshly-migrated local schema and compares
+      # them to the committed file. Drift here means src/types/database.ts was
+      # generated from a database whose schema no migration reproduces.
+      #
+      # Non-blocking for now: the committed types were generated from the
+      # remote project, so this may already be dirty. Once it reports clean,
+      # drop continue-on-error to make it a real gate.
+      - name: Check generated types match migrations
+        continue-on-error: true
+        run: |
+          supabase gen types typescript --local > /tmp/database.ts
+          diff -u src/types/database.ts /tmp/database.ts
+
+      - name: Stop stack
+        if: always()
+        run: supabase stop

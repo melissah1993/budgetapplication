@@ -446,8 +446,17 @@ Every pull request should run:
 4. typecheck
 5. unit tests
 6. production build
-7. optional integration tests with local Supabase
-8. optional Playwright tests
+7. migrations applied to an empty database (`supabase db reset`)
+8. optional integration tests with local Supabase
+9. optional Playwright tests
+
+Step 7 runs as the `migrations` job in `.github/workflows/ci.yml`. It exists
+because `db-migrate.yml` applies migrations to the real database on merge, so
+a pull request is the last point at which bad SQL is cheap to catch. The job
+also regenerates types from the migrated schema and diffs them against
+`src/types/database.ts`; that comparison is currently non-blocking, because
+the committed types were generated from the remote project rather than from
+migrations. Make it blocking once it reports clean.
 
 ## Environments
 
