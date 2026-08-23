@@ -5,6 +5,7 @@ import { SafeToSpendService } from "@/server/services/safe-to-spend-service";
 import { BudgetRemainingService } from "@/server/services/budget-remaining-service";
 import { GoalsService } from "@/server/services/goals-service";
 import { SupabaseGoalsRepository } from "@/server/repositories/goals-repository";
+import { formatGoalTrajectory } from "@/features/goals/trajectory-display";
 import type { AppSupabaseClient } from "@/server/supabase-client";
 import { DashboardView } from "@/components/dashboard/dashboard-view";
 
@@ -81,23 +82,10 @@ export default async function DashboardPage() {
           goal.fundingBuckets.length > 0
             ? `Funded by ${goal.fundingBuckets.map((bucket) => bucket.bucketName).join(", ")}`
             : null;
-        const trajectory = goal.trajectory;
-        const statusLabel =
-          trajectory?.status === "funded"
-            ? "Funded"
-            : trajectory?.status === "on_track"
-              ? "On track"
-              : trajectory?.status === "off_track"
-                ? "Off track"
-                : null;
         const trajectoryLabel =
-          trajectory?.projectedCompletionDate && statusLabel
-            ? `Projected ${trajectory.projectedCompletionDate} · ${statusLabel}`
-            : fundingLabel && !trajectory
-              ? null
-              : statusLabel && goal.fundingBuckets.length > 0
-                ? `${statusLabel} · projection`
-                : null;
+          goal.fundingBuckets.length > 0
+            ? formatGoalTrajectory(goal.trajectory)
+            : null;
 
         return {
           id: goal.id,

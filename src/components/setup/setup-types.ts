@@ -11,6 +11,7 @@ import {
   bucketMayFundGoal,
   isDebtPurposeGoalType,
 } from "@/domain/goals/bucket-goal-compatibility";
+import { formatIsoDate } from "@/lib/dates/format";
 import type { GoalType as CanonicalGoalType } from "@/types/finance";
 
 export type BucketType = "essential" | "discretionary" | "savings" | "debt";
@@ -353,12 +354,8 @@ export function formatUSD(amount: number, opts?: { cents?: boolean }): string {
 
 export function formatTargetDate(iso: string): string {
   if (!iso) return "No target date";
-  const [y, m, d] = iso.split("-").map(Number);
-  if (!y || !m || !d) return "No target date";
-  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-US", {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-    timeZone: "UTC",
-  });
+  const formatted = formatIsoDate(iso);
+  // formatIsoDate echoes unparseable input; the wizard prefers the empty-state
+  // wording for a malformed target date.
+  return formatted === iso ? "No target date" : formatted;
 }

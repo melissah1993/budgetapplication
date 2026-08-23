@@ -19,6 +19,7 @@ import {
   CalendarIcon,
 } from "@primer/octicons-react";
 import { projectNonDebtGoalTrajectory } from "@/domain/goals/goal-trajectory";
+import { formatGoalTrajectory } from "@/features/goals/trajectory-display";
 import { dollarsToCents } from "@/lib/money/serialize";
 import {
   type Bucket,
@@ -57,38 +58,26 @@ function GoalFundingNote({
   );
   if (!fundingBucket) return null;
 
-  const isDebt = isDebtWizardGoal(goal.type);
-  const trajectory = isDebt
+  const trajectoryLabel = isDebtWizardGoal(goal.type)
     ? null
-    : projectNonDebtGoalTrajectory({
-        targetCents: dollarsToCents(goal.targetAmount),
-        currentCents: dollarsToCents(goal.currentAmount),
-        recurringCommittedCents: dollarsToCents(fundingBucket.monthlyTarget),
-        asOfDate,
-        targetDate: goal.targetDate || null,
-      });
-  const statusLabel =
-    trajectory?.status === "funded"
-      ? "Funded"
-      : trajectory?.status === "on_track"
-        ? "On track"
-        : trajectory?.status === "off_track"
-          ? "Off track"
-          : null;
+    : formatGoalTrajectory(
+        projectNonDebtGoalTrajectory({
+          targetCents: dollarsToCents(goal.targetAmount),
+          currentCents: dollarsToCents(goal.currentAmount),
+          recurringCommittedCents: dollarsToCents(fundingBucket.monthlyTarget),
+          asOfDate,
+          targetDate: goal.targetDate || null,
+        }),
+      );
 
   return (
     <>
       <Text size="small" style={{ color: "var(--fgColor-muted)" }}>
         Funded by {fundingBucket.name || "Untitled bucket"}
       </Text>
-      {trajectory?.projectedCompletionDate ? (
+      {trajectoryLabel ? (
         <Text size="small" style={{ color: "var(--fgColor-muted)" }}>
-          Projected {formatTargetDate(trajectory.projectedCompletionDate)}
-          {statusLabel ? ` · ${statusLabel}` : ""}
-        </Text>
-      ) : statusLabel && !isDebt ? (
-        <Text size="small" style={{ color: "var(--fgColor-muted)" }}>
-          {statusLabel} · projection
+          {trajectoryLabel}
         </Text>
       ) : null}
     </>
