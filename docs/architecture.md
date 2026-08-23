@@ -254,6 +254,11 @@ domain/
     reimbursements.ts
   budgets/
     calculate-budget-remaining.ts
+  goals/
+    bucket-goal-compatibility.ts
+    goal-trajectory.ts
+    resolve-goal-commitments.ts
+    required-monthly-allocation.ts
   categorization/
     apply-rules.ts
   reconciliation/
