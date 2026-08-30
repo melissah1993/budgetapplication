@@ -142,7 +142,10 @@ erDiagram
 ## Constraints and indexes
 
 - Money columns non-negative where applicable
+- `goals.target_cents >= 0` (zero is a legitimate cleared-debt or undecided target)
 - `apr_basis_points >= 0`
+- One monthly `budget_periods` row per user per calendar month: unique `(user_id, year, month)` where `period_type = 'monthly'`
+- Tenant composite keys: `UNIQUE (user_id, id)` on `goals`, `budget_buckets`, and `budget_periods`. Cross-table links are composite FKs so a row cannot point at another tenant's parent: `budget_buckets (user_id, funded_goal_id) → goals (user_id, id)` (`ON DELETE SET NULL`); `budget_bucket_targets (user_id, bucket_id) → budget_buckets (user_id, id)` and `(user_id, period_id) → budget_periods (user_id, id)` (`ON DELETE CASCADE`)
 - Import dedup: unique `(user_id, dedup_hash)` on `import_rows` where not rejected
 - Promotion expiration indexed by `(debt_id, expires_on)`
 - `paycheck_allocations`: at most one of `recurring_bill_id`, `bucket_id`, `goal_id`, `debt_id`. When a goal is funded by a bucket, its recurring commitment is carried by the `bucket_id`-targeted allocation; a `goal_id`-targeted allocation represents a one-off contribution, not the recurring cadence.
