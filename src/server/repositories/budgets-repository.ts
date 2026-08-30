@@ -15,6 +15,7 @@ export interface BudgetBucketRecord {
 }
 
 export interface BudgetBucketWrite {
+  id?: string;
   name: string;
   bucketType: BucketType;
   fundedGoalId: string | null;
@@ -228,6 +229,7 @@ export class SupabaseBudgetsRepository implements BudgetsRepository {
       .from("budget_buckets")
       .insert(
         rows.map((row) => ({
+          ...(row.id ? { id: row.id } : {}),
           user_id: userId,
           name: row.name,
           bucket_type: row.bucketType,
