@@ -58,6 +58,15 @@ jobs:
       - name: Reset database from migrations
         run: supabase db reset
 
+      # F9 / F10 / F12 / F19: composite tenant FKs, unique monthly periods,
+      # nonnegative goal targets, and four RLS policies per user-owned table.
+      # Runs as postgres against the freshly-reset local database.
+      - name: Schema hardening integration tests
+        run: |
+          docker exec -i supabase_db_mission-control \
+            psql -U postgres -d postgres -v ON_ERROR_STOP=1 \
+            < scripts/schema-hardening.integration.sql
+
       # Regenerates types from the freshly-migrated local schema and compares
       # them to the committed file. Drift here means src/types/database.ts was
       # generated from a database whose schema no migration reproduces.

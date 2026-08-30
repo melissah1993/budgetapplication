@@ -147,17 +147,17 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "budget_bucket_targets_bucket_id_fkey"
-            columns: ["bucket_id"]
+            columns: ["user_id", "bucket_id"]
             isOneToOne: false
             referencedRelation: "budget_buckets"
-            referencedColumns: ["id"]
+            referencedColumns: ["user_id", "id"]
           },
           {
             foreignKeyName: "budget_bucket_targets_period_id_fkey"
-            columns: ["period_id"]
+            columns: ["user_id", "period_id"]
             isOneToOne: false
             referencedRelation: "budget_periods"
-            referencedColumns: ["id"]
+            referencedColumns: ["user_id", "id"]
           },
         ]
       }
@@ -204,10 +204,10 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "budget_buckets_funded_goal_id_fkey"
-            columns: ["funded_goal_id"]
+            columns: ["user_id", "funded_goal_id"]
             isOneToOne: false
             referencedRelation: "goals"
-            referencedColumns: ["id"]
+            referencedColumns: ["user_id", "id"]
           },
           {
             foreignKeyName: "budget_buckets_parent_id_fkey"
