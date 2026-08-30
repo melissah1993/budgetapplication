@@ -1,3 +1,4 @@
+import { resolveEffectiveTarget } from "@/domain/budgets/resolve-effective-target";
 import type {
   BucketType,
   GoalRecord,
@@ -119,14 +120,14 @@ export class SupabaseGoalsRepository implements GoalsRepository {
     userId: string,
     asOfDate: string,
   ): Promise<GoalFundingTarget[]> {
-    const periodId = await this.findActiveMonthlyPeriodId(userId, asOfDate);
-    if (!periodId) return [];
-
     const { data: buckets, error: bucketError } = await this.client
       .from("budget_buckets")
-      .select("id, name, bucket_type, funded_goal_id")
+      .select(
+        "id, name, bucket_type, funded_goal_id, default_monthly_target_cents, default_cap_type",
+      )
       .eq("user_id", userId)
       .eq("is_active", true)
+      .is("archived_at", null)
       .not("funded_goal_id", "is", null);
 
     if (bucketError) {
@@ -139,35 +140,58 @@ export class SupabaseGoalsRepository implements GoalsRepository {
     );
     if (fundingBuckets.length === 0) return [];
 
-    const bucketIds = fundingBuckets.map((bucket) => bucket.id);
-    const { data: targets, error: targetError } = await this.client
-      .from("budget_bucket_targets")
-      .select("id, bucket_id, planned_cents")
-      .eq("user_id", userId)
-      .eq("period_id", periodId)
-      .in("bucket_id", bucketIds);
+    const periodId = await this.findActiveMonthlyPeriodId(userId, asOfDate);
+    const targetByBucket = new Map<
+      string,
+      { id: string; plannedCents: bigint; capType: "none" | "soft" | "hard" }
+    >();
 
-    if (targetError) {
-      throw new Error("Failed to load funding bucket targets.");
+    if (periodId) {
+      const bucketIds = fundingBuckets.map((bucket) => bucket.id);
+      const { data: targets, error: targetError } = await this.client
+        .from("budget_bucket_targets")
+        .select("id, bucket_id, planned_cents, cap_type")
+        .eq("user_id", userId)
+        .eq("period_id", periodId)
+        .in("bucket_id", bucketIds);
+
+      if (targetError) {
+        throw new Error("Failed to load funding bucket targets.");
+      }
+
+      for (const target of targets ?? []) {
+        targetByBucket.set(target.bucket_id, {
+          id: target.id,
+          plannedCents: BigInt(target.planned_cents),
+          capType: target.cap_type,
+        });
+      }
     }
 
-    const bucketById = new Map(
-      fundingBuckets.map((bucket) => [bucket.id, bucket]),
-    );
-
-    return (targets ?? []).flatMap((target) => {
-      const bucket = bucketById.get(target.bucket_id);
-      if (!bucket?.funded_goal_id) return [];
-      return [
+    return fundingBuckets.map((bucket) => {
+      const periodTarget = targetByBucket.get(bucket.id) ?? null;
+      const effective = resolveEffectiveTarget(
+        periodTarget
+          ? {
+              plannedCents: periodTarget.plannedCents,
+              capType: periodTarget.capType,
+            }
+          : null,
         {
-          bucketId: bucket.id,
-          bucketName: bucket.name,
-          bucketType: bucket.bucket_type,
-          fundedGoalId: bucket.funded_goal_id,
-          targetId: target.id,
-          plannedCents: BigInt(target.planned_cents),
+          defaultMonthlyTargetCents: BigInt(
+            bucket.default_monthly_target_cents,
+          ),
+          defaultCapType: bucket.default_cap_type,
         },
-      ];
+      );
+      return {
+        bucketId: bucket.id,
+        bucketName: bucket.name,
+        bucketType: bucket.bucket_type,
+        fundedGoalId: bucket.funded_goal_id,
+        targetId: periodTarget?.id ?? bucket.id,
+        plannedCents: effective.plannedCents,
+      };
     });
   }
 

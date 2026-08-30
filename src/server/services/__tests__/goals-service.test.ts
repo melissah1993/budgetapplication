@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { resolveEffectiveTarget } from "@/domain/budgets/resolve-effective-target";
 import { GoalsService } from "@/server/services/goals-service";
 import type {
   GoalFundingTarget,
@@ -93,5 +94,31 @@ describe("GoalsService", () => {
     expect(goal?.fundingBuckets[0]?.bucketName).toBe("Debt Payoff");
     expect(goal?.currentCents).toBe(50_000n);
     expect(goal?.trajectory).toBeNull();
+  });
+
+  it("stays on track when the funding bucket has a default but no period target row", async () => {
+    const effective = resolveEffectiveTarget(null, {
+      defaultMonthlyTargetCents: 20_000n,
+      defaultCapType: "none",
+    });
+    const service = new GoalsService(
+      new FakeGoalsRepository(
+        [SAVINGS_GOAL],
+        [
+          {
+            bucketId: "cccccccc-cccc-cccc-cccc-cccccccccccc",
+            bucketName: "Savings",
+            bucketType: "savings",
+            fundedGoalId: SAVINGS_GOAL.id,
+            targetId: "cccccccc-cccc-cccc-cccc-cccccccccccc",
+            plannedCents: effective.plannedCents,
+          },
+        ],
+      ),
+    );
+
+    const [goal] = await service.listActive("user-1", "2026-09-01");
+    expect(goal?.trajectory?.status).toBe("on_track");
+    expect(goal?.trajectory?.recurringCommittedCents).toBe(20_000n);
   });
 });

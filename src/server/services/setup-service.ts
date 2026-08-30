@@ -38,12 +38,16 @@ export async function persistSetupBuckets(
 
   await budgets.createBuckets(
     userId,
-    writes.map(({ id, name, bucketType, fundedGoalId }) => ({
-      id,
-      name,
-      bucketType,
-      fundedGoalId,
-    })),
+    writes.map(
+      ({ id, name, bucketType, fundedGoalId, plannedCents, capType }) => ({
+        id,
+        name,
+        bucketType,
+        fundedGoalId,
+        defaultMonthlyTargetCents: plannedCents,
+        defaultCapType: capType,
+      }),
+    ),
   );
 
   await budgets.createTargets(

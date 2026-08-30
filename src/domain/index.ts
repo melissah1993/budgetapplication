@@ -24,6 +24,7 @@ export {
 } from "./debt/rank-debts";
 export { getReimbursementStatus } from "./reimbursements/reimbursements";
 export { calculateBudgetRemaining } from "./budgets/calculate-budget-remaining";
+export { resolveEffectiveTarget } from "./budgets/resolve-effective-target";
 export {
   applyCategorizationRules,
   suggestTransactionTypeFromDirection,
