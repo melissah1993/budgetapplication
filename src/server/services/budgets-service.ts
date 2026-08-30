@@ -22,6 +22,7 @@ export class BucketGoalFundingError extends Error {
 }
 
 const bucketWriteSchema = z.object({
+  id: z.string().uuid().optional(),
   name: z.string().trim().min(1).max(120),
   bucketType: z.enum(["essential", "discretionary", "debt", "savings", "goal"]),
   fundedGoalId: z.string().uuid().nullable(),

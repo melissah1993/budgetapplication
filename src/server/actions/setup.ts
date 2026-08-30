@@ -12,6 +12,7 @@ import {
   BucketGoalFundingError,
   BudgetsService,
 } from "@/server/services/budgets-service";
+import { persistSetupBuckets } from "@/server/services/setup-service";
 import type { AppSupabaseClient } from "@/server/supabase-client";
 
 /** Serializable bucket sent from the setup wizard (money in whole dollars). */
@@ -206,23 +207,12 @@ export async function saveSetupPlan(
 
   if (plan.buckets.length > 0) {
     try {
-      const insertedBuckets = await budgetsService.createBuckets(
-        user.id,
-        plan.buckets.map((b) => ({
-          name: b.name.trim() || "Untitled bucket",
-          bucketType: b.type,
-          fundedGoalId: fundedGoalIdByBucketClientId.get(b.id) ?? null,
-        })),
-      );
-
-      await budgetsService.createTargets(
+      await persistSetupBuckets(
+        budgetsService,
         user.id,
         periodId,
-        insertedBuckets.map((row, i) => ({
-          bucketId: row.id,
-          plannedCents: dollarsToCents(plan.buckets[i]?.monthlyTarget ?? 0),
-          capType: plan.buckets[i]?.limitMode ?? "none",
-        })),
+        plan.buckets,
+        fundedGoalIdByBucketClientId,
       );
     } catch (error) {
       const insertedGoalIds = [...goalDbIdByClientId.values()];
