@@ -495,25 +495,50 @@ The UI shows consequences, not simply approval or rejection.
 
 # Design System Tracker
 
-| Item                   | Status            | Decision                    |
-| ---------------------- | ----------------- | --------------------------- |
-| Component foundation   | Exploring         | Primer currently used by v0 |
-| Typography             | TBD               |                             |
-| Spacing scale          | TBD               |                             |
-| Radius                 | TBD               |                             |
-| Accent color           | Exploring         | Bright mission/status green |
-| Background hierarchy   | Exploring         | Dark space / flight-deck    |
-| Surface treatment      | Exploring         | Glass / technical panels    |
-| Dark mode              | Primary direction |                             |
-| Light mode             | Future decision   |                             |
-| Responsive breakpoints | TBD               |                             |
-| Icon system            | TBD               |                             |
+| Item                   | Status              | Decision                                                                                                                                                                                                              |
+| ---------------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Component foundation   | **Decided**         | Primer React + Primer Primitives is the production foundation, formally resolving the "Primer Decision" below                                                                                                         |
+| Typography             | **Defined**         | Role scale mapped onto Primer's existing type tokens — see "Typography Scale" below                                                                                                                                   |
+| Spacing scale          | **Defined**         | `--mc-space-1`…`--mc-space-8` (4/8/12/16/24/32/48/64px), aliasing Primer's `--base-size-*` — `src/app/globals.css`                                                                                                    |
+| Radius                 | **Defined**         | `--mc-radius-control` (6px, Primer `--borderRadius-medium`) and `--mc-radius-surface` (12px, Primer `--borderRadius-large`) — `src/app/globals.css`                                                                   |
+| Accent color           | **Decided**         | Deep sophisticated blue (`#1e4a6e`, light theme) — not bright green. Dark theme's accent is unchanged for now.                                                                                                        |
+| Background hierarchy   | **Decided (light)** | Warm off-white canvas, white raised cards (`--mc-surface-card`), deep charcoal text, light theme only. Dark theme's space/flight-deck background is unchanged until `docs/design-refresh-07-backdrop-scope.md` ships. |
+| Surface treatment      | Exploring           | Glass / technical panels (dark mode only, pending the backdrop-scope ticket)                                                                                                                                          |
+| Dark mode              | Preserved           | Kept as a selectable theme (not the forced default) once `docs/design-refresh-02-theme-toggle.md` ships                                                                                                               |
+| Light mode             | **Default**         | New default theme once the theme-toggle ticket ships; tokens defined in `src/app/globals.css` as of this ticket                                                                                                       |
+| Responsive breakpoints | TBD                 |                                                                                                                                                                                                                       |
+| Icon system            | Decided             | `@primer/octicons-react` (already in use throughout)                                                                                                                                                                  |
 
-## Primer Decision
+### Typography Scale (Design Refresh Ticket 1)
+
+Roles map onto Primer Primitives' existing functional typography tokens (`@primer/primitives/dist/css/functional/typography/typography.css`) rather than inventing new sizes. Two roles have no Primer equivalent and get a Mission Control-specific token instead, defined in `src/app/globals.css`.
+
+| Role             | Source                                                        | Notes                                                                                                                                                                                             |
+| ---------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Display          | `--text-display-shorthand`                                    | Rare — setup wizard hero only                                                                                                                                                                     |
+| H1               | `--text-title-shorthand-large`                                | Page title                                                                                                                                                                                        |
+| H2               | `--text-title-shorthand-medium`                               | Section title                                                                                                                                                                                     |
+| H3               | `--text-title-shorthand-small`                                | Card / subsection title                                                                                                                                                                           |
+| Body             | `--text-body-shorthand-medium`                                | Default body text                                                                                                                                                                                 |
+| Small            | `--text-body-shorthand-small`                                 | Captions, metadata                                                                                                                                                                                |
+| Label            | `--text-caption-shorthand`                                    | Eyebrow / uppercase tag — apply `text-transform: uppercase` and letter-spacing at the component level; Primer's caption token doesn't include those                                               |
+| Financial Metric | `--mc-financial-metric-size` / `--mc-financial-metric-weight` | New token (Primer has no equivalent at this size); always paired with `font-variant-numeric: tabular-nums`. Formalizes the existing `.statBig` pattern in `src/components/ui/surface.module.css`. |
+| Table Numeric    | `--text-body-shorthand-small` + `tabular-nums`                | Inline figures in rows/tables; no new token needed                                                                                                                                                |
+
+## Primer Decision — Resolved
+
+**Decided: Option A. Primer React + Primer Primitives is the production foundation.**
+
+Production code already uses Primer throughout (not shadcn/ui as `docs/architecture.md`'s original stack list suggested), and `docs/design-refresh-01-tokens.md` builds the new design-token layer on top of Primer Primitives rather than replacing it. `docs/architecture.md`'s "Initial stack" section has been updated in the same change to list Primer React + Primer Primitives in place of shadcn/ui, so it no longer contradicts the actual implementation.
+
+Tailwind remains in the codebase (`src/app/globals.css`, `src/components/ui/page-heading.tsx`) but should not expand — `page-heading.tsx` is a one-off holdout to be migrated onto Primer tokens when a ticket touches it. `styled-components` (`src/components/styled-components-registry.tsx`) stays scoped to the auth module's existing CSS-module setup.
+
+Do not allow a fourth UI system to accumulate. New components go through Primer + the Mission Control token layer in `src/app/globals.css`.
+
+<details>
+<summary>Original options considered (resolved above)</summary>
 
 v0 currently uses Primer. This is acceptable during prototyping.
-
-Before production UI expands significantly, choose explicitly:
 
 ### Option A — Primer becomes production foundation
 
@@ -523,7 +548,7 @@ Update architecture documentation and standardize on Primer.
 
 Cursor translates approved interactions into the production component system.
 
-Do not allow multiple UI systems to accumulate accidentally.
+</details>
 
 ---
 

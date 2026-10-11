@@ -17,8 +17,8 @@ The architecture should prioritize:
 
 - Next.js App Router
 - TypeScript strict mode
-- Tailwind CSS
-- shadcn/ui
+- Primer React + Primer Primitives (production UI and design-token foundation — see `docs/ui-tracking.md`'s "Primer Decision" for why this replaces the shadcn/ui direction originally listed here)
+- Tailwind CSS (legacy; not expanded — see `docs/ui-tracking.md`)
 - Supabase Postgres
 - Supabase Auth
 - Supabase Row Level Security
