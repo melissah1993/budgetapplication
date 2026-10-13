@@ -188,5 +188,52 @@ BEGIN
   END IF;
 END $$;
 
+-- ---------------------------------------------------------------------------
+-- Table privileges: a signed-in user can reach every RLS-protected table, and
+-- cannot reach any table that has no RLS to scope it. A migration that adds a
+-- table without granting it (or grants one without RLS) fails here.
+-- ---------------------------------------------------------------------------
+DO $$
+DECLARE
+  ungranted text;
+  unprotected text;
+BEGIN
+  SELECT string_agg(c.relname, ', ' ORDER BY c.relname)
+  INTO ungranted
+  FROM pg_class c
+  JOIN pg_namespace n ON n.oid = c.relnamespace
+  WHERE n.nspname = 'public'
+    AND c.relkind = 'r'
+    AND c.relrowsecurity
+    AND NOT (
+      has_table_privilege('authenticated', c.oid, 'SELECT')
+      AND has_table_privilege('authenticated', c.oid, 'INSERT')
+      AND has_table_privilege('authenticated', c.oid, 'UPDATE')
+      AND has_table_privilege('authenticated', c.oid, 'DELETE')
+    );
+
+  IF ungranted IS NOT NULL THEN
+    RAISE EXCEPTION 'RLS tables not granted to authenticated: %', ungranted;
+  END IF;
+
+  SELECT string_agg(c.relname, ', ' ORDER BY c.relname)
+  INTO unprotected
+  FROM pg_class c
+  JOIN pg_namespace n ON n.oid = c.relnamespace
+  WHERE n.nspname = 'public'
+    AND c.relkind = 'r'
+    AND NOT c.relrowsecurity
+    AND (
+      has_table_privilege('authenticated', c.oid, 'SELECT')
+      OR has_table_privilege('authenticated', c.oid, 'INSERT')
+      OR has_table_privilege('authenticated', c.oid, 'UPDATE')
+      OR has_table_privilege('authenticated', c.oid, 'DELETE')
+    );
+
+  IF unprotected IS NOT NULL THEN
+    RAISE EXCEPTION 'tables without RLS are reachable by authenticated: %', unprotected;
+  END IF;
+END $$;
+
 DELETE FROM auth.users
 WHERE email LIKE 'schema.hardening.%@example.test';

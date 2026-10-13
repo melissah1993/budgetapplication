@@ -176,6 +176,8 @@ erDiagram
 Every user-owned table has SELECT/INSERT/UPDATE/DELETE policies scoped to `auth.uid()` (`profiles` uses `id = auth.uid()`).  
 Server services must also derive `userId` from the session and never trust client-supplied ownership fields.
 
+Table privileges are granted explicitly in migrations, not inherited from project defaults: `authenticated` gets `SELECT, INSERT, UPDATE, DELETE` on RLS-enabled tables only, `service_role` gets all tables, and `anon` gets nothing. A migration that creates a user-owned table must enable RLS, add all four policies, **and** grant the table to `authenticated` and `service_role`. `scripts/schema-hardening.integration.sql` fails CI if an RLS table is not granted, or if a table without RLS is reachable by `authenticated`.
+
 ## Safe-to-spend vs budget-remaining
 
 These are **separate** derived calculations (not stored tables):
