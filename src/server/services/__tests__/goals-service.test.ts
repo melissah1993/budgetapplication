@@ -11,8 +11,7 @@ const SAVINGS_GOAL: GoalRecord = {
   id: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
   name: "Emergency Fund",
   goalType: "emergency_fund",
-  targetCents: 100_000n,
-  currentCents: 20_000n,
+  amounts: { kind: "savings", targetCents: 100_000n, fundedCents: 20_000n },
   status: "active",
   priority: 1,
   targetDate: "2027-01-01",
@@ -22,8 +21,11 @@ const DEBT_GOAL: GoalRecord = {
   id: "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
   name: "Pay off card",
   goalType: "debt_payoff",
-  targetCents: 340_000n,
-  currentCents: 50_000n,
+  amounts: {
+    kind: "debt",
+    startingBalanceCents: 340_000n,
+    paidDownCents: 50_000n,
+  },
   status: "active",
   priority: 1,
   targetDate: "2026-12-01",
@@ -92,7 +94,11 @@ describe("GoalsService", () => {
 
     const [goal] = await service.listActive("user-1", "2026-08-22");
     expect(goal?.fundingBuckets[0]?.bucketName).toBe("Debt Payoff");
-    expect(goal?.currentCents).toBe(50_000n);
+    expect(goal?.amounts).toEqual({
+      kind: "debt",
+      startingBalanceCents: 340_000n,
+      paidDownCents: 50_000n,
+    });
     expect(goal?.trajectory).toBeNull();
   });
 

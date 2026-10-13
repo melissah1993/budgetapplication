@@ -1,4 +1,3 @@
-import { isDebtPurposeGoalType } from "@/domain/goals/bucket-goal-compatibility";
 import type {
   SafeToSpendAssessment,
   SafeToSpendRequirement,
@@ -105,25 +104,31 @@ function toGoalView(goal: GoalSummary): GoalView {
       ? `Funded by ${goal.fundingBuckets.map((bucket) => bucket.bucketName).join(", ")}`
       : "No funding source";
 
-  // A debt goal stores the balance to eliminate as its target, so a
-  // "funded / target" ratio would read as 0% forever. Show the balance for
-  // what it is, and say plainly that no forecast exists yet.
-  if (isDebtPurposeGoalType(goal.goalType)) {
+  // A debt goal is a balance to eliminate, not an amount to accumulate. Show
+  // it as that, with no progress bar — a real payoff picture needs the
+  // current balance and interest — and say plainly that no forecast exists.
+  if (goal.amounts.kind === "debt") {
+    const { startingBalanceCents, paidDownCents } = goal.amounts;
+    const startingBalance = `Starting balance ${formatCents(startingBalanceCents)}`;
     return {
       id: goal.id,
       name: goal.name,
-      amountLabel: `Starting balance ${formatCents(goal.targetCents)}`,
+      amountLabel:
+        paidDownCents > 0n
+          ? `${formatCents(paidDownCents)} paid · ${startingBalance}`
+          : startingBalance,
       progress: null,
       fundingLabel,
       forecastLabel: DEBT_FORECAST_UNAVAILABLE,
     };
   }
 
+  const { fundedCents, targetCents } = goal.amounts;
   return {
     id: goal.id,
     name: goal.name,
-    amountLabel: `${formatCents(goal.currentCents)} / ${formatCents(goal.targetCents)}`,
-    progress: progressPercent(goal.currentCents, goal.targetCents),
+    amountLabel: `${formatCents(fundedCents)} / ${formatCents(targetCents)}`,
+    progress: progressPercent(fundedCents, targetCents),
     fundingLabel,
     forecastLabel:
       goal.fundingBuckets.length > 0

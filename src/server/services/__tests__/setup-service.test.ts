@@ -142,8 +142,11 @@ describe("buildSetupPlanRows", () => {
 
     expect(rows.goals.find((goal) => goal.name === "Trip")).toMatchObject({
       goalType: "travel",
-      targetCents: 200_000n,
-      currentCents: 30_000n,
+      amounts: {
+        kind: "savings",
+        targetCents: 200_000n,
+        fundedCents: 30_000n,
+      },
       targetDate: "2027-06-01",
       priority: 2,
     });
@@ -156,8 +159,11 @@ describe("buildSetupPlanRows", () => {
       rows.goals.find((goal) => goal.name === "Pay Off Card"),
     ).toMatchObject({
       goalType: "debt_payoff",
-      targetCents: 340_000n,
-      currentCents: 0n,
+      amounts: {
+        kind: "debt",
+        startingBalanceCents: 340_000n,
+        paidDownCents: 0n,
+      },
       targetDate: null,
       priority: 1,
     });

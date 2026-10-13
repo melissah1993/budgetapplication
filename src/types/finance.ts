@@ -283,12 +283,32 @@ export interface GoalTrajectory {
   assumptions: string[];
 }
 
+/**
+ * A goal's money, named for what it means. Savings goals accumulate toward a
+ * target; debt goals pay down a balance. The two are never interchangeable,
+ * so each has its own field names (see src/domain/goals/goal-amounts.ts).
+ */
+export type GoalAmounts =
+  | {
+      kind: "savings";
+      /** The amount to accumulate. */
+      targetCents: MoneyCents;
+      /** The amount funded so far — the authoritative figure for progress. */
+      fundedCents: MoneyCents;
+    }
+  | {
+      kind: "debt";
+      /** The balance to eliminate, as entered when the goal was created. */
+      startingBalanceCents: MoneyCents;
+      /** The amount paid toward it so far. */
+      paidDownCents: MoneyCents;
+    };
+
 export interface GoalRecord {
   id: string;
   name: string;
   goalType: GoalType;
-  targetCents: MoneyCents;
-  currentCents: MoneyCents;
+  amounts: GoalAmounts;
   status: "active" | "paused" | "completed" | "cancelled";
   priority: number;
   targetDate?: string | null;

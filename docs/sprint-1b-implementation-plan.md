@@ -2,10 +2,11 @@
 
 Execution plan for the findings in [sprint-1b-review.md](sprint-1b-review.md). Every open finding — Blocker through Low — is assigned to a ticket below.
 
-> **Status (2026-10-13).** Tickets 1–5 and 12 are implemented; 6–11 and 13 remain. Per-ticket status is in [mission-control-mvp-sprint-tracker.md](mission-control-mvp-sprint-tracker.md). Three things differ from the text below:
+> **Status (2026-10-13).** Tickets 1–6 and 12 are implemented; 7–11 and 13 remain. Per-ticket status is in [mission-control-mvp-sprint-tracker.md](mission-control-mvp-sprint-tracker.md). Four things differ from the text below:
 >
 > - Tickets 4, 5, and 12 landed together in one pull request at the owner's direction, not one PR each.
 > - Ticket 5's function is `save_setup_plan(p_plan jsonb, p_year integer, p_month integer)`. The month is passed in so that setup and every read share one definition of "current month" (the user's timezone). Setup archives the signup starter buckets instead of deleting them, which is the change Ticket 8 asked for.
+> - Ticket 6 goes one step past documenting the convention: goal amounts are a tagged type in application code, so a debt balance cannot be read as a savings target. `is_emergency` is derived by a trigger rather than a generated column, so that code deployed before the migration keeps working.
 > - Ticket 12 gates Safe to Spend on three inputs — a spendable account, an upcoming paycheck, and a recurring bill — rather than the two listed below. This is recorded as `rules.md` Safe to spend #8.
 
 Read [sprint-1b-review.md](sprint-1b-review.md) first. This document gives the sequence, the acceptance criteria, and the boundaries; the review gives the reasoning. Do not re-derive a decision the review already made.

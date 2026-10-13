@@ -42,8 +42,7 @@ function goal(overrides: Partial<GoalSummary> = {}): GoalSummary {
     id: "44444444-4444-4444-4444-444444444444",
     name: "Trip",
     goalType: "travel",
-    targetCents: 200_000n,
-    currentCents: 50_000n,
+    amounts: { kind: "savings", targetCents: 200_000n, fundedCents: 50_000n },
     status: "active",
     priority: 2,
     targetDate: null,
@@ -226,8 +225,11 @@ describe("buildDashboardViewModel — goals", () => {
         goal({
           name: "Pay Off Card",
           goalType: "debt_payoff",
-          targetCents: 340_000n,
-          currentCents: 0n,
+          amounts: {
+            kind: "debt",
+            startingBalanceCents: 340_000n,
+            paidDownCents: 0n,
+          },
           trajectory: null,
         }),
       ],
@@ -238,5 +240,24 @@ describe("buildDashboardViewModel — goals", () => {
       progress: null,
       forecastLabel: DEBT_FORECAST_UNAVAILABLE,
     });
+  });
+
+  it("shows what has been paid toward a debt goal without implying a balance", () => {
+    const view = model({
+      goals: [
+        goal({
+          goalType: "debt_payoff",
+          amounts: {
+            kind: "debt",
+            startingBalanceCents: 340_000n,
+            paidDownCents: 50_000n,
+          },
+          trajectory: null,
+        }),
+      ],
+    }).goals[0];
+
+    expect(view?.amountLabel).toBe("$500.00 paid · Starting balance $3400.00");
+    expect(view?.progress).toBeNull();
   });
 });

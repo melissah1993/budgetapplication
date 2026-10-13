@@ -140,6 +140,22 @@ erDiagram
 - A bucket's recurring `budget_bucket_targets` amount for the active period is the source of a linked goal's recurring/committed contribution. Do not also create a recurring `paycheck_allocations` row with `allocation_type = 'goal'` for the same cadence — that double-counts the commitment. Direct `goal_id`-targeted allocations are reserved for one-off contributions outside the bucket's recurring cadence (bonus, windfall, manual transfer).
 - Goal trajectory ("on/off track") is a derived read, never stored (see Principle 9). Non-debt savings-goal trajectory (linear projection from the bucket's recurring committed amount) is in scope once bucket-goal linking ships. Debt-goal trajectory must include interest and is blocked on `debt_rate_history` and the debt optimizer — see Deferred, below.
 
+### Goal amounts
+
+A `goals` row has two amount columns, `target_cents` and `current_cents`. What they mean depends on the goal's purpose, and the two meanings are never interchangeable:
+
+| Goal purpose                              | `target_cents`                                   | `current_cents`             |
+| ----------------------------------------- | ------------------------------------------------ | --------------------------- |
+| Savings (every type except the two below) | The amount to accumulate                         | The amount funded so far    |
+| Debt (`debt_payoff`, `promo_payoff`)      | The balance to eliminate, as entered at creation | The amount paid down so far |
+
+Application code never reads the raw pair. `src/domain/goals/goal-amounts.ts` maps it to a tagged `GoalAmounts` value at the repository boundary — `{ kind: "savings", targetCents, fundedCents }` or `{ kind: "debt", startingBalanceCents, paidDownCents }` — and back again on write, so a debt balance cannot be passed where a savings target is expected. That file is the only place the convention is encoded.
+
+- **Funded amount.** `goals.current_cents` is the authoritative funded (or paid-down) amount. It is what setup writes and what the Goals tab will edit.
+- **`goal_contributions` is not wired.** The table exists, but nothing writes to it or reads from it, and progress must not be derived from it — every goal created in setup would read as $0 funded. When contributions are activated alongside paycheck allocations, `current_cents` becomes a maintained rollup (opening amount plus contributions), updated only by the service that records a contribution.
+- **The debt half is an interim convention.** It holds a starting balance, not a live one: nothing updates it as the real balance changes. It expires when debts are tracked (Phase 5): the goal is linked through `goals.linked_debt_id`, and balance, APR, and minimum payment are read from the `debts` row. **Never add balance, APR, or minimum-payment columns to `goals`.** Until then the UI calls this figure "Starting balance", never "Target", and shows no forecast (`rules.md` Savings and goals #14).
+- **`goals.is_emergency` is derived and deprecated.** `goal_type = 'emergency_fund'` is the source of truth. A trigger sets `is_emergency` from `goal_type` on every insert and update, so a written value is ignored and the two cannot disagree. Application code neither reads nor writes it; drop the column in a later migration. (Emergency _accounts_ are a separate fact: `financial_accounts.is_emergency_savings`, which is what safe-to-spend reads.)
+
 ## Combine vs separate
 
 | Decision                                               | Rationale                                |
@@ -155,7 +171,7 @@ erDiagram
 
 - Discretionary rollover policy default: **expire**
 - Required cash buffer: **profile-level** (`profiles.required_cash_buffer_cents`)
-- Goal progress: **explicit contributions only** (bucket spend does not reduce goal funding). A bucket's recurring _allocation_ (planned target) drives a linked goal's recurring committed contribution and forecast; this is distinct from bucket _spend_ (actual transactions), which never affects goal funding.
+- Goal progress: the goal's stored funded amount (`goals.current_cents` — see Goal amounts). Bucket spend does not reduce goal funding. A bucket's recurring _allocation_ (planned target) drives a linked goal's recurring committed contribution and forecast; this is distinct from bucket _spend_ (actual transactions), which never affects goal funding.
 - Cash withdrawals: type `cash_withdrawal`, status `pending_categorization` until categorized
 - Budget periods: **auto monthly** primary; optional paycheck-scoped targets
 

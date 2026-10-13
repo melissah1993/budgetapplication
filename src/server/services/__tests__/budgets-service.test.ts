@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { interpretStoredGoalAmounts } from "@/domain/goals/goal-amounts";
 import {
   BucketGoalFundingError,
   BucketNameConflictError,
@@ -42,8 +43,10 @@ function goalRecord(goalType: GoalType): GoalRecord {
     id: GOAL_ID,
     name: "Test goal",
     goalType,
-    targetCents: 100_000n,
-    currentCents: 0n,
+    amounts: interpretStoredGoalAmounts(goalType, {
+      targetCents: 100_000n,
+      currentCents: 0n,
+    }),
     status: "active",
     priority: 1,
     targetDate: null,

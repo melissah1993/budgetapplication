@@ -6,6 +6,7 @@ import { WIZARD_GOAL_TYPE_TO_CANONICAL } from "@/components/setup/setup-types";
 import { isoDateInTimeZone } from "@/lib/dates/time-zone";
 import { parseUtcDate } from "@/lib/dates/utc";
 import { dollarsToCents } from "@/lib/money/serialize";
+import type { GoalAmounts } from "@/types/finance";
 import type { ValidatedSetupPlan } from "@/lib/validation/setup-plan";
 import {
   SupabaseProfilesRepository,
@@ -75,17 +76,25 @@ export function buildSetupPlanRows(
       }
     }
 
+    // The wizard collects a debt goal's balance in `currentAmount` ("Current
+    // balance") and has no target for it — the target is a $0 balance.
+    const amounts: GoalAmounts = isDebt
+      ? {
+          kind: "debt",
+          startingBalanceCents: dollarsToCents(goal.currentAmount),
+          paidDownCents: 0n,
+        }
+      : {
+          kind: "savings",
+          targetCents: dollarsToCents(goal.targetAmount),
+          fundedCents: dollarsToCents(goal.currentAmount),
+        };
+
     return {
       id,
       name: goal.name,
       goalType,
-      // Interim convention for debt-payoff goals: the amount to eliminate is
-      // stored as the target and nothing counts as funded yet. The balance
-      // moves to the linked debt record when debt tracking ships.
-      targetCents: dollarsToCents(
-        isDebt ? goal.currentAmount : goal.targetAmount,
-      ),
-      currentCents: isDebt ? 0n : dollarsToCents(goal.currentAmount),
+      amounts,
       targetDate: goal.targetDate === "" ? null : goal.targetDate,
       priority: PRIORITY_RANK[goal.priority],
     };

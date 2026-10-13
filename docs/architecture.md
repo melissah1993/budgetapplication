@@ -260,6 +260,7 @@ domain/
     bucket-goal-compatibility.ts
     goal-trajectory.ts
     resolve-goal-commitments.ts
+    goal-amounts.ts
     required-monthly-allocation.ts   (planned — Sprint 1B ticket 11)
   categorization/
     apply-rules.ts

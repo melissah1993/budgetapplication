@@ -1,4 +1,3 @@
-import { isDebtPurposeGoalType } from "@/domain/goals/bucket-goal-compatibility";
 import { projectNonDebtGoalTrajectory } from "@/domain/goals/goal-trajectory";
 import type { GoalSummary } from "@/types/finance";
 import {
@@ -41,15 +40,18 @@ export class GoalsService {
       return {
         ...goal,
         fundingBuckets,
-        trajectory: isDebtPurposeGoalType(goal.goalType)
-          ? null
-          : projectNonDebtGoalTrajectory({
-              targetCents: goal.targetCents,
-              currentCents: goal.currentCents,
-              recurringCommittedCents,
-              asOfDate,
-              targetDate: goal.targetDate,
-            }),
+        // Debt goals get no projection: an honest one needs interest, and
+        // therefore rate history (rules.md Savings and goals #14).
+        trajectory:
+          goal.amounts.kind === "debt"
+            ? null
+            : projectNonDebtGoalTrajectory({
+                targetCents: goal.amounts.targetCents,
+                currentCents: goal.amounts.fundedCents,
+                recurringCommittedCents,
+                asOfDate,
+                targetDate: goal.targetDate,
+              }),
       };
     });
   }

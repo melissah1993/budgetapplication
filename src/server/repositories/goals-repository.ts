@@ -1,4 +1,5 @@
 import { resolveEffectiveTarget } from "@/domain/budgets/resolve-effective-target";
+import { interpretStoredGoalAmounts } from "@/domain/goals/goal-amounts";
 import type {
   BucketType,
   GoalRecord,
@@ -43,8 +44,10 @@ function toGoalRecord(row: {
     id: row.id,
     name: row.name,
     goalType: row.goal_type,
-    targetCents: BigInt(row.target_cents),
-    currentCents: BigInt(row.current_cents),
+    amounts: interpretStoredGoalAmounts(row.goal_type, {
+      targetCents: BigInt(row.target_cents),
+      currentCents: BigInt(row.current_cents),
+    }),
     status: row.status,
     priority: row.priority,
     targetDate: row.target_date,

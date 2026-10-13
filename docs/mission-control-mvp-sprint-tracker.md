@@ -79,21 +79,21 @@ setup.
 
 Ticket numbers refer to [sprint-1b-implementation-plan.md](sprint-1b-implementation-plan.md).
 
-| Ticket | Item                                                            | Status              | Notes                                                                                                                                             |
-| ------ | --------------------------------------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1      | Scope and documentation reconciled                              | Complete            | Docs only.                                                                                                                                        |
-| 2      | Schema hardening (tenant composite keys, unique monthly period) | Tested end-to-end   | `scripts/schema-hardening.integration.sql` runs in CI.                                                                                            |
-| 3      | Setup no longer pairs targets by row order                      | Persisted and wired | Superseded by ticket 5: the amount now lives on the bucket row.                                                                                   |
-| 4      | Recurring monthly targets carry into new months                 | Persisted and wired | `scripts/setup-plan.integration.sql` covers carry-forward, overrides, and history. Becomes Tested end-to-end once that passes in CI.              |
-| 5      | Atomic setup persistence and input validation                   | Persisted and wired | One `save_setup_plan` transaction; Zod at the boundary. Same integration script covers rollback, repeat submission, tenant isolation.             |
-| 12     | Dashboard truthfulness                                          | Persisted and wired | Planned allocation instead of "remaining"; Safe to Spend unavailable until its inputs exist. Not yet checked in an authenticated browser session. |
-| 6      | Goal amount semantics (savings accumulation vs debt balance)    | Not started         | The dashboard already labels a debt goal "Starting balance", but the stored convention is undocumented and `is_emergency` is still duplicated.    |
-| 7      | Budgets tab, read                                               | Not started         | `/budgets` is a placeholder. `BudgetsService.listEffectiveTargets` exists and is unit tested.                                                     |
-| 8      | Budgets tab, create / edit / archive                            | Not started         | Service-level validation exists; no server actions, no UI, no audit event on archive.                                                             |
-| 9      | Goals tab, read                                                 | Not started         | `/goals` is a placeholder. `GoalsService.listActive` feeds the dashboard only.                                                                    |
-| 10     | Goals tab, create / edit / relink / pause / archive             | Not started         | Relinking needs an atomic clear-then-set.                                                                                                         |
-| 11     | Required-allocation solver                                      | Not started         | `required-monthly-allocation.ts` is listed in `architecture.md` but not written.                                                                  |
-| 13     | End-to-end test: Setup → Budgets → Goals → Dashboard            | Not started         | The only Playwright test is the unauthenticated redirect.                                                                                         |
+| Ticket | Item                                                            | Status              | Notes                                                                                                                                                                                                                                     |
+| ------ | --------------------------------------------------------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1      | Scope and documentation reconciled                              | Complete            | Docs only.                                                                                                                                                                                                                                |
+| 2      | Schema hardening (tenant composite keys, unique monthly period) | Tested end-to-end   | `scripts/schema-hardening.integration.sql` runs in CI.                                                                                                                                                                                    |
+| 3      | Setup no longer pairs targets by row order                      | Persisted and wired | Superseded by ticket 5: the amount now lives on the bucket row.                                                                                                                                                                           |
+| 4      | Recurring monthly targets carry into new months                 | Persisted and wired | `scripts/setup-plan.integration.sql` covers carry-forward, overrides, and history. Becomes Tested end-to-end once that passes in CI.                                                                                                      |
+| 5      | Atomic setup persistence and input validation                   | Persisted and wired | One `save_setup_plan` transaction; Zod at the boundary. Same integration script covers rollback, repeat submission, tenant isolation.                                                                                                     |
+| 12     | Dashboard truthfulness                                          | Persisted and wired | Planned allocation instead of "remaining"; Safe to Spend unavailable until its inputs exist. Not yet checked in an authenticated browser session.                                                                                         |
+| 6      | Goal amount semantics (savings accumulation vs debt balance)    | Persisted and wired | Amounts are a tagged type (`savings` or `debt`) above the repository; the stored convention, the funded-amount authority, and the debt expiry are documented in `data-model.md`. `is_emergency` is derived from `goal_type` by a trigger. |
+| 7      | Budgets tab, read                                               | Not started         | `/budgets` is a placeholder. `BudgetsService.listEffectiveTargets` exists and is unit tested.                                                                                                                                             |
+| 8      | Budgets tab, create / edit / archive                            | Not started         | Service-level validation exists; no server actions, no UI, no audit event on archive.                                                                                                                                                     |
+| 9      | Goals tab, read                                                 | Not started         | `/goals` is a placeholder. `GoalsService.listActive` feeds the dashboard only.                                                                                                                                                            |
+| 10     | Goals tab, create / edit / relink / pause / archive             | Not started         | Relinking needs an atomic clear-then-set.                                                                                                                                                                                                 |
+| 11     | Required-allocation solver                                      | Not started         | `required-monthly-allocation.ts` is listed in `architecture.md` but not written.                                                                                                                                                          |
+| 13     | End-to-end test: Setup → Budgets → Goals → Dashboard            | Not started         | The only Playwright test is the unauthenticated redirect.                                                                                                                                                                                 |
 
 Already in place from earlier work:
 
@@ -103,7 +103,7 @@ Already in place from earlier work:
 | Savings-goal trajectory (linear projection, labeled)           | Persisted and wired                                                    |
 | Debt-goal forecast                                             | Not started — deferred to Phase 5 per `rules.md` Savings and goals #14 |
 
-**Remaining Sprint 1B work, in priority order:** 6 → 7 → 8 → 9 → 10 → 11 → 13.
+**Remaining Sprint 1B work, in priority order:** 7 → 8 → 9 → 10 → 11 → 13.
 
 **Exit criteria:** see Phase 1 in `beta-release-criteria.md`. In short: a user
 can complete setup, edit those same buckets and goals afterward, and the
@@ -245,7 +245,6 @@ matching in particular — stays in the beta under Phase 2.
 
 **Active:** Phase 1, Sprint 1B.
 
-**Next task:** Ticket 6 (goal amount semantics), then the Budgets tab
-(tickets 7–8).
+**Next task:** the Budgets tab (tickets 7–8), then the Goals tab (9–10).
 
 **Rule:** do not start Phase 2 until Phase 1 meets its criteria.

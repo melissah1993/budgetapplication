@@ -70,9 +70,10 @@ BEGIN
   WHERE user_id = v_user
     AND archived_at IS NULL;
 
+  -- is_emergency is not written: it is derived from goal_type.
   INSERT INTO public.goals (
     id, user_id, name, goal_type, target_cents, current_cents,
-    is_emergency, target_date, priority, status
+    target_date, priority, status
   )
   SELECT
     goal.id,
@@ -81,7 +82,6 @@ BEGIN
     goal.goal_type,
     goal.target_cents,
     goal.current_cents,
-    goal.goal_type = 'emergency_fund',
     goal.target_date,
     goal.priority,
     'active'
