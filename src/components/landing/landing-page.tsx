@@ -13,11 +13,13 @@ import {
   type Icon,
 } from "@primer/octicons-react";
 import { BrandLockup } from "@/components/brand/brand-mark";
+import { ThemeToggle } from "@/components/settings/theme-toggle";
 import { SpaceBackdrop } from "@/components/shell/space-backdrop";
 import { Card } from "@/components/ui/card";
 import { Eyebrow } from "@/components/ui/eyebrow";
 import { FinancialMetric } from "@/components/ui/financial-metric";
 import { StatusBadge, type Status } from "@/components/ui/status-badge";
+import type { ColorModePreference } from "@/lib/theme/color-mode";
 import styles from "./landing-page.module.css";
 
 // Display face for this page only; the app itself stays on Plex Sans.
@@ -130,7 +132,7 @@ function CallToAction({ label }: { label: string }) {
   );
 }
 
-export function LandingPage() {
+export function LandingPage({ colorMode }: { colorMode: ColorModePreference }) {
   return (
     <div className={`${styles.page} ${serif.variable}`}>
       <SpaceBackdrop />
@@ -150,6 +152,7 @@ export function LandingPage() {
             <a href="#principles">Principles</a>
           </nav>
           <div className={styles.navActions}>
+            <ThemeToggle mode={colorMode} />
             <Link href="/login" className={styles.textLink}>
               Sign in
             </Link>
