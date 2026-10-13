@@ -123,6 +123,7 @@ function progressPercent(current: bigint, target: bigint): number {
 export function describeForecast(
   forecast: GoalForecast,
   targetDate: string | null | undefined,
+  hasFundingBucket = true,
 ): string | null {
   if (forecast.status === "unavailable") {
     switch (forecast.reason) {
@@ -131,7 +132,10 @@ export function describeForecast(
       case "no_funding_source":
         return "Link a bucket to see a projection.";
       case "paused":
-        return "No projection while paused. Its bucket keeps its monthly amount.";
+        // Only promise that the bucket keeps its amount when there is one.
+        return hasFundingBucket
+          ? "No projection while paused. Its bucket keeps its monthly amount."
+          : "No projection while paused.";
       case "not_active":
         return null;
     }
@@ -219,7 +223,11 @@ function toCard(goal: GoalSummary): GoalCardView {
         : progressPercent(amounts.fundedCents, amounts.targetCents),
     fundingLabel,
     fundingBucketName: funding?.bucketName ?? null,
-    forecastLabel: describeForecast(goal.forecast, goal.targetDate),
+    forecastLabel: describeForecast(
+      goal.forecast,
+      goal.targetDate,
+      funding !== null,
+    ),
     targetDateLabel: goal.targetDate
       ? `Target date ${formatIsoDate(goal.targetDate)}`
       : "No target date",

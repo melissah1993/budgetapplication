@@ -224,6 +224,17 @@ describe("buildGoalsViewModel — every state", () => {
     );
   });
 
+  it("paused with no bucket does not mention one", () => {
+    const view = card({
+      status: "paused",
+      fundingBuckets: [],
+      forecast: { status: "unavailable", reason: "paused" },
+    });
+
+    expect(view.fundingLabel).toBe("No funding source");
+    expect(view.forecastLabel).toBe("No projection while paused.");
+  });
+
   it("debt: a starting balance, no progress bar, and no forecast", () => {
     const view = card({
       name: "Pay Off Card",

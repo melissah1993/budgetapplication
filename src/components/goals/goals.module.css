@@ -80,6 +80,13 @@
   border-radius: var(--mc-radius-control);
 }
 
+/* Keep the icon and its label on one line, as the dashboard does. */
+.assumptions summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
 .assumptions summary:focus-visible,
 .section summary:focus-visible {
   outline: 2px solid var(--focus-outlineColor);

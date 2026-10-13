@@ -121,8 +121,8 @@ export function GoalsView({
                   {goal.assumptions.length > 0 ? (
                     <details className={styles.assumptions}>
                       <summary>
-                        <InfoIcon size={12} /> Assumptions behind this
-                        projection
+                        <InfoIcon size={12} />
+                        <span>Assumptions behind this projection</span>
                       </summary>
                       <ul className={styles.bullets}>
                         {goal.assumptions.map((assumption) => (
