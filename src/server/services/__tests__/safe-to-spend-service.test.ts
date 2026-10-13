@@ -85,6 +85,15 @@ class FakeGoalsRepository implements GoalsRepository {
   async getGoal(): Promise<GoalRecord | null> {
     return null;
   }
+  async listGoals(): Promise<GoalRecord[]> {
+    return this.listActiveGoals();
+  }
+  async saveGoal(): Promise<string> {
+    throw new Error("unused");
+  }
+  async setGoalStatus(): Promise<string | null> {
+    throw new Error("unused");
+  }
   async listFundingTargetsForActivePeriod(): Promise<GoalFundingTarget[]> {
     return [];
   }

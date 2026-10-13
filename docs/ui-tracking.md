@@ -246,7 +246,7 @@ Verified against the repository on 2026-10-13. Status uses the states defined in
 | 1     | Financial Setup wizard          | `/setup`        | Persisted and wired | Saves in one transaction. No authenticated end-to-end test yet.           |
 | 1     | Dashboard                       | `/dashboard`    | Persisted and wired | Plan and goals are real; Safe to Spend shows its unavailable state.       |
 | 1     | Bucket Manager                  | `/budgets`      | Persisted and wired | Read, create, edit, archive, restore. Planned amounts only until Phase 2. |
-| 1     | Goals Overview                  | `/goals`        | Not started         | Placeholder.                                                              |
+| 1     | Goals Overview                  | `/goals`        | Persisted and wired | Read, create, edit, relink, pause, complete, archive, reactivate.         |
 | 2     | Accounts                        | —               | Not started         | No route.                                                                 |
 | 2     | Import Flow                     | `/imports`      | Not started         | Placeholder. Parser and import service exist without a UI.                |
 | 2     | Transaction Review              | `/transactions` | Not started         | Placeholder.                                                              |
@@ -280,7 +280,7 @@ Structure, top to bottom:
 
 Rules:
 
-- The feature badges must match `docs/mission-control-mvp-sprint-tracker.md`. Do not present an unbuilt feature as working — update the `features` list when a sprint ships. "Available" means the tracker says Tested end-to-end or Complete; anything Persisted and wired, or partly built, is "In progress". Buckets and Goals are "In progress" until they can be edited after setup.
+- The feature badges must match `docs/mission-control-mvp-sprint-tracker.md`. Do not present an unbuilt feature as working — update the `features` list when a sprint ships. "Available" means the tracker says Tested end-to-end or Complete; anything Persisted and wired, or partly built, is "In progress". Buckets and Goals can now be managed after setup but stay "In progress" until an end-to-end test covers them.
 - No invented social proof: no user counts, press logos, testimonials, or performance claims unless they are real and sourced.
 - Every claim in the Principles section must stay true of the product (explained calculations, conservative treatment of uncertain money, no bank logins, row-level security).
 - Preview figures are synthetic and labeled as such. Never real account data.
@@ -374,6 +374,24 @@ Month                 $133 remaining
 Do not treat internal transfers as spending, debt payments as lifestyle spending, or hard-code bucket names into components.
 
 ## Goals Overview
+
+Status: Persisted and wired (`src/app/(protected)/goals/`, `src/features/goals/view-model.ts`, `src/components/goals/`).
+
+What is built:
+
+- One card per active or paused goal: name, type, priority, status badges, progress, the funding bucket **and its monthly amount**, the target date, and a labeled projection with its assumptions on demand.
+- Every state below has its own wording: on track, off track (behind), funded, not started, paused, no target date, no funding source, completed, archived.
+- A debt goal shows "Starting balance", no progress bar, and "Forecast unavailable — debt projections require APR history". It never shows a date.
+- A goal with no bucket — including one whose bucket was archived — reads "No funding source" and has no projection, not a stale one.
+- Add and edit use one dialog, including "Funded by". The list offers only buckets that can fund that kind of goal and are free. Changing a goal never changes a bucket.
+- Pause and resume are immediate. Complete and archive ask first and name the bucket that will stop funding the goal. Completed and archived goals are listed separately and can be reactivated. **There is no delete.**
+- States: populated, empty, loading, error, and setup-incomplete.
+
+Wording note: status badges say "On track" / "Off track", the same words the setup wizard and dashboard already use, rather than "On trajectory" / "Off trajectory".
+
+Not built: contributing to a goal, linking a goal to an account or a debt, the monthly amount required to hit a target date (ticket 11), and creating a bucket from inside the goal form.
+
+The questions and states below are the full specification this surface grows into.
 
 ### Questions
 
@@ -792,10 +810,10 @@ The plan foundation is in place: setup saves atomically, the plan carries into n
 
 ### UI, in order
 
-Bucket Manager is built (see its section above). Remaining:
+Bucket Manager and Goals Overview are built (see their sections above). Remaining:
 
 1. ~~**Bucket Manager** (`/budgets`): read persisted buckets with planned amount, cap, and funded goal; then create, rename, retarget, retype, and archive. No delete control. Show planned amounts only — there is no spending to report until Phase 2.~~ Done.
-2. **Goals Overview** (`/goals`): read persisted goals with funding bucket, monthly allocation, and trajectory; then create, edit, pause, archive, and relink funding. Debt goals show the unavailable-forecast state.
+2. ~~**Goals Overview** (`/goals`): read persisted goals with funding bucket, monthly allocation, and trajectory; then create, edit, pause, archive, and relink funding. Debt goals show the unavailable-forecast state.~~ Done.
 3. Required monthly amount on goals that have a target date.
 
 Both surfaces need the states listed in their specifications above (populated, empty, inactive, loading, error), keyboard access, and labeled controls.

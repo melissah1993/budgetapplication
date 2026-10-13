@@ -90,8 +90,8 @@ Ticket numbers refer to [sprint-1b-implementation-plan.md](sprint-1b-implementat
 | 6      | Goal amount semantics (savings accumulation vs debt balance)    | Persisted and wired | Amounts are a tagged type (`savings` or `debt`) above the repository; the stored convention, the funded-amount authority, and the debt expiry are documented in `data-model.md`. `is_emergency` is derived from `goal_type` by a trigger.                                                                               |
 | 7      | Budgets tab, read                                               | Persisted and wired | `/budgets` lists active buckets by purpose with planned amount, limit, and funded goal; empty, archived, loading, error, and setup-incomplete states. Planned amounts only. Layout, dialogs, both themes, and a 375px width were checked in a browser with synthetic data; not yet checked against a signed-in session. |
 | 8      | Budgets tab, create / edit / archive                            | Persisted and wired | Create, rename, retarget, retype, change limit, archive (with a warning naming the goal), restore. No delete. Atomic writes with an audit event; covered by `scripts/setup-plan.integration.sql`. Becomes Tested end-to-end at the database level once that passes in CI.                                               |
-| 9      | Goals tab, read                                                 | Not started         | `/goals` is a placeholder. `GoalsService.listActive` feeds the dashboard only.                                                                                                                                                                                                                                          |
-| 10     | Goals tab, create / edit / relink / pause / archive             | Not started         | Relinking needs an atomic clear-then-set.                                                                                                                                                                                                                                                                               |
+| 9      | Goals tab, read                                                 | Persisted and wired | `/goals` lists every goal with type, priority, status, progress, its funding bucket and that bucket's monthly amount, a labeled projection, and its assumptions. Debt goals, unfunded goals, and paused goals each say why they have no projection.                                                                     |
+| 10     | Goals tab, create / edit / relink / pause / archive             | Persisted and wired | Create, edit, relink atomically, pause, resume, complete, archive, reactivate. No delete. Funding compatibility and one-bucket-one-goal enforced server-side. Covered by `scripts/setup-plan.integration.sql`; becomes Tested end-to-end at the database level once that passes in CI.                                  |
 | 11     | Required-allocation solver                                      | Not started         | `required-monthly-allocation.ts` is listed in `architecture.md` but not written.                                                                                                                                                                                                                                        |
 | 13     | End-to-end test: Setup → Budgets → Goals → Dashboard            | Not started         | The only Playwright test is the unauthenticated redirect.                                                                                                                                                                                                                                                               |
 
@@ -103,9 +103,9 @@ Already in place from earlier work:
 | Savings-goal trajectory (linear projection, labeled)           | Persisted and wired                                                    |
 | Debt-goal forecast                                             | Not started — deferred to Phase 5 per `rules.md` Savings and goals #14 |
 
-**Remaining Sprint 1B work, in priority order:** 9 → 10 → 11 → 13.
+**Remaining Sprint 1B work, in priority order:** 11 → 13.
 
-Cleanup owed with ticket 10: `BudgetsService.createBuckets`, `createTargets`, and `updateBucket` (and the repository methods under them) are no longer called by the app. They write a bucket and its target separately, so nothing new should use them; ticket 10 replaces the last of them with an atomic relink and removes the rest.
+Not built, and not in any remaining ticket: creating a funding bucket from inside the goal form. A user adds the bucket on the Budgets tab first.
 
 **Exit criteria:** see Phase 1 in `beta-release-criteria.md`. In short: a user
 can complete setup, edit those same buckets and goals afterward, and the
@@ -247,6 +247,6 @@ matching in particular — stays in the beta under Phase 2.
 
 **Active:** Phase 1, Sprint 1B.
 
-**Next task:** the Goals tab (tickets 9–10).
+**Next task:** the required-allocation solver (ticket 11), then the end-to-end test (ticket 13).
 
 **Rule:** do not start Phase 2 until Phase 1 meets its criteria.

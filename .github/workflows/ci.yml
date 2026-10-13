@@ -69,8 +69,9 @@ jobs:
 
       # F4 / F5 / F13 / F16: setup saves atomically (and not at all on failure
       # or across tenants), a new month is materialized from the recurring plan
-      # without rewriting earlier months, and bucket create / edit / archive /
-      # restore are atomic, audited, and tenant-safe.
+      # without rewriting earlier months, and bucket and goal writes (create,
+      # edit, relink, archive, status changes) are atomic, audited, and
+      # tenant-safe.
       - name: Setup plan integration tests
         run: |
           docker exec -i supabase_db_mission-control \

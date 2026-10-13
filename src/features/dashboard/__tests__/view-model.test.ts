@@ -54,13 +54,16 @@ function goal(overrides: Partial<GoalSummary> = {}): GoalSummary {
         recurringCommittedCents: 20_000n,
       },
     ],
-    trajectory: {
-      status: "on_track",
-      projectedCompletionDate: "2027-06-13",
-      monthsRemaining: 8,
-      remainingCents: 150_000n,
-      recurringCommittedCents: 20_000n,
-      assumptions: [],
+    forecast: {
+      status: "available",
+      trajectory: {
+        status: "on_track",
+        projectedCompletionDate: "2027-06-13",
+        monthsRemaining: 8,
+        remainingCents: 150_000n,
+        recurringCommittedCents: 20_000n,
+        assumptions: [],
+      },
     },
     ...overrides,
   };
@@ -213,7 +216,14 @@ describe("buildDashboardViewModel — goals", () => {
   });
 
   it("says a goal has no funding source instead of projecting one", () => {
-    const view = model({ goals: [goal({ fundingBuckets: [] })] }).goals[0];
+    const view = model({
+      goals: [
+        goal({
+          fundingBuckets: [],
+          forecast: { status: "unavailable", reason: "no_funding_source" },
+        }),
+      ],
+    }).goals[0];
 
     expect(view?.fundingLabel).toBe("No funding source");
     expect(view?.forecastLabel).toBeNull();
@@ -230,7 +240,10 @@ describe("buildDashboardViewModel — goals", () => {
             startingBalanceCents: 340_000n,
             paidDownCents: 0n,
           },
-          trajectory: null,
+          forecast: {
+            status: "unavailable",
+            reason: "debt_requires_rate_history",
+          },
         }),
       ],
     }).goals[0];
@@ -252,7 +265,10 @@ describe("buildDashboardViewModel — goals", () => {
             startingBalanceCents: 340_000n,
             paidDownCents: 50_000n,
           },
-          trajectory: null,
+          forecast: {
+            status: "unavailable",
+            reason: "debt_requires_rate_history",
+          },
         }),
       ],
     }).goals[0];

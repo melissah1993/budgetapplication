@@ -3,6 +3,10 @@ import type {
   SafeToSpendRequirement,
 } from "@/domain/cash-flow/safe-to-spend-readiness";
 import { formatGoalTrajectory } from "@/features/goals/trajectory-display";
+import {
+  DEBT_FORECAST_UNAVAILABLE,
+  NO_FUNDING_SOURCE,
+} from "@/features/goals/view-model";
 import { formatIsoDate } from "@/lib/dates/format";
 import { formatCents } from "@/lib/money/format";
 import type {
@@ -32,8 +36,7 @@ const BUCKET_TYPE_LABELS: Record<BucketType, string> = {
   goal: "Savings",
 };
 
-export const DEBT_FORECAST_UNAVAILABLE =
-  "Forecast unavailable — debt projections require APR history.";
+export { DEBT_FORECAST_UNAVAILABLE };
 
 function toSafeToSpendView(assessment: SafeToSpendAssessment): SafeToSpendView {
   if (assessment.status === "unavailable") {
@@ -102,7 +105,7 @@ function toGoalView(goal: GoalSummary): GoalView {
   const fundingLabel =
     goal.fundingBuckets.length > 0
       ? `Funded by ${goal.fundingBuckets.map((bucket) => bucket.bucketName).join(", ")}`
-      : "No funding source";
+      : NO_FUNDING_SOURCE;
 
   // A debt goal is a balance to eliminate, not an amount to accumulate. Show
   // it as that, with no progress bar — a real payoff picture needs the
@@ -130,9 +133,10 @@ function toGoalView(goal: GoalSummary): GoalView {
     amountLabel: `${formatCents(fundedCents)} / ${formatCents(targetCents)}`,
     progress: progressPercent(fundedCents, targetCents),
     fundingLabel,
+    // An unfunded goal has no projection; its funding label already says why.
     forecastLabel:
-      goal.fundingBuckets.length > 0
-        ? formatGoalTrajectory(goal.trajectory)
+      goal.forecast.status === "available"
+        ? formatGoalTrajectory(goal.forecast.trajectory)
         : null,
   };
 }

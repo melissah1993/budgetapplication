@@ -131,8 +131,26 @@ The Budgets tab writes through two functions, both `SECURITY INVOKER` and owned 
 - `save_budget_bucket(p_name, p_bucket_type, p_monthly_target_cents, p_cap_type, p_year, p_month, p_bucket_id default null)` creates a bucket (no id) or edits one, in one transaction with its target row. **The monthly amount takes effect now and from now on:** it becomes the bucket's recurring default and the given month's target row. Earlier months are never touched. There is no UI yet for a one-month-only override; the precedence rule above already supports one.
 - `set_budget_bucket_archived(p_bucket_id, p_archived)` archives or restores a bucket and writes an `audit_events` row (`bucket_archived` / `bucket_restored`, ids only) in the same transaction. Archiving clears `funded_goal_id` and returns the goal that lost its funding; the goal itself is not changed. Restoring does not re-link.
 - A new bucket is appended to the user's order (`sort_order = max + 1`).
-- The funding link is not edited from the Budgets tab. A type change is rejected by `BudgetsService.saveBucket` when the bucket funds a goal the new type could not fund.
+- The funding link is not edited from the Budgets tab — it is set from the goal's side (below). A type change is rejected by `BudgetsService.saveBucket` when the bucket funds a goal the new type could not fund.
 - Bucket-goal compatibility is enforced in the service, not by a database constraint or trigger. A caller who bypasses the service can only affect their own rows.
+
+The Goals tab writes through two more, on the same terms:
+
+- `save_goal(p_name, p_goal_type, p_target_cents, p_current_cents, p_priority, p_target_date default null, p_funding_bucket_id default null, p_goal_id default null)` creates a goal or edits one **and sets which bucket funds it**, in one transaction. Relinking releases the old bucket and links the new one together, so a goal is never left unfunded by a half-finished move and the one-funder-per-goal index is never tripped. It refuses a bucket that already funds a different goal. Only goals that are `active` or `paused` can be edited.
+- `set_goal_status(p_goal_id, p_status)` changes a goal's status and writes an `audit_events` row (`goal_status_changed`, with the old and new status and ids only). Setting the status a goal already has is a no-op.
+
+Status and funding:
+
+| Change                | Funding bucket                                                             |
+| --------------------- | -------------------------------------------------------------------------- |
+| Pause                 | Keeps its link. The money is still budgeted; the goal shows no projection. |
+| Complete              | Released. The bucket stays in the plan with its amount, unassigned.        |
+| Archive (`cancelled`) | Released, the same way.                                                    |
+| Resume / reactivate   | Nothing is restored. A released link has to be chosen again.               |
+
+- **Causality runs one way.** A bucket's monthly amount is what funds its goal, so changing the bucket changes the goal's projection on the next read. Changing a goal — its target, its date, anything — never changes a bucket. Nothing synchronizes the two because nothing needs to: the projection is derived from both on every read.
+- A goal's kind cannot change on edit: a savings goal stays a savings goal and a debt goal a debt goal, because the two stored amounts mean different things for each (see Goal amounts).
+- There is no goal delete. "Archive" is the `cancelled` status.
 
 ### First-run setup
 

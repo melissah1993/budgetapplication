@@ -332,18 +332,37 @@ export type GoalAmounts =
       paidDownCents: MoneyCents;
     };
 
+/** `cancelled` is what the product calls archived. */
+export type GoalStatus = "active" | "paused" | "completed" | "cancelled";
+
+/** Why a goal has no projection. Each reads differently to the user. */
+export type GoalForecastUnavailableReason =
+  /** Completed or archived: there is nothing left to project. */
+  | "not_active"
+  /** Paused: the money may still be budgeted, but the goal is not on track. */
+  | "paused"
+  /** An honest payoff date needs interest, and so rate history. */
+  | "debt_requires_rate_history"
+  /** No bucket funds it — including when its bucket was archived. */
+  | "no_funding_source";
+
+/** A labeled projection, or the reason there is not one. Never stored. */
+export type GoalForecast =
+  | { status: "available"; trajectory: GoalTrajectory }
+  | { status: "unavailable"; reason: GoalForecastUnavailableReason };
+
 export interface GoalRecord {
   id: string;
   name: string;
   goalType: GoalType;
   amounts: GoalAmounts;
-  status: "active" | "paused" | "completed" | "cancelled";
+  status: GoalStatus;
   priority: number;
   targetDate?: string | null;
 }
 
 export interface GoalSummary extends GoalRecord {
+  /** The bucket that funds the goal — at most one. */
   fundingBuckets: GoalFundingBucket[];
-  /** Null for debt-purpose goals — forecast is out of scope until rate history. */
-  trajectory: GoalTrajectory | null;
+  forecast: GoalForecast;
 }

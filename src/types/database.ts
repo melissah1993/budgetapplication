@@ -1397,12 +1397,32 @@ export type Database = {
         }
         Returns: string
       }
+      save_goal: {
+        Args: {
+          p_current_cents: number
+          p_funding_bucket_id?: string
+          p_goal_id?: string
+          p_goal_type: Database["public"]["Enums"]["goal_type"]
+          p_name: string
+          p_priority: number
+          p_target_cents: number
+          p_target_date?: string
+        }
+        Returns: string
+      }
       save_setup_plan: {
         Args: { p_month: number; p_plan: Json; p_year: number }
         Returns: string
       }
       set_budget_bucket_archived: {
         Args: { p_archived: boolean; p_bucket_id: string }
+        Returns: string
+      }
+      set_goal_status: {
+        Args: {
+          p_goal_id: string
+          p_status: Database["public"]["Enums"]["goal_status"]
+        }
         Returns: string
       }
     }

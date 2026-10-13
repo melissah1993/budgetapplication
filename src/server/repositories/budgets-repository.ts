@@ -47,15 +47,6 @@ export interface BudgetBucketRecord {
   archivedAt: string | null;
 }
 
-export interface BudgetBucketWrite {
-  id?: string;
-  name: string;
-  bucketType: BucketType;
-  fundedGoalId: string | null;
-  defaultMonthlyTargetCents?: MoneyCents;
-  defaultCapType?: CapType;
-}
-
 /** One bucket and its monthly amount, saved together. */
 export interface BudgetBucketSave {
   /** Null creates a bucket; an id edits that bucket. */
@@ -64,12 +55,6 @@ export interface BudgetBucketSave {
   bucketType: BucketType;
   monthlyTargetCents: MoneyCents;
   capType: CapType;
-}
-
-export interface BudgetBucketTargetWrite {
-  bucketId: string;
-  plannedCents: MoneyCents;
-  capType: "none" | "soft" | "hard";
 }
 
 export interface BudgetPeriodRecord {
@@ -96,25 +81,6 @@ export interface BudgetsRepository {
     userId: string,
     bucketId: string,
   ): Promise<BudgetBucketRecord | null>;
-  /** Buckets already pointing at `goalId` — at most one is allowed. */
-  listBucketsFundingGoal(
-    userId: string,
-    goalId: string,
-  ): Promise<BudgetBucketRecord[]>;
-  insertBuckets(
-    userId: string,
-    rows: BudgetBucketWrite[],
-  ): Promise<BudgetBucketRecord[]>;
-  updateBucket(
-    userId: string,
-    bucketId: string,
-    patch: Partial<BudgetBucketWrite>,
-  ): Promise<BudgetBucketRecord>;
-  insertTargets(
-    userId: string,
-    periodId: string,
-    rows: BudgetBucketTargetWrite[],
-  ): Promise<void>;
   findActiveBucketByName(
     userId: string,
     name: string,
@@ -293,120 +259,6 @@ export class SupabaseBudgetsRepository implements BudgetsRepository {
     }
     if (!data) return null;
     return toBucketRecord(data);
-  }
-
-  async listBucketsFundingGoal(
-    userId: string,
-    goalId: string,
-  ): Promise<BudgetBucketRecord[]> {
-    const { data, error } = await this.client
-      .from("budget_buckets")
-      .select(BUCKET_COLUMNS)
-      .eq("user_id", userId)
-      .eq("funded_goal_id", goalId);
-
-    if (error) {
-      throw new Error("Failed to load buckets funding this goal.");
-    }
-
-    return (data ?? []).map(toBucketRecord);
-  }
-
-  async insertBuckets(
-    userId: string,
-    rows: BudgetBucketWrite[],
-  ): Promise<BudgetBucketRecord[]> {
-    if (rows.length === 0) return [];
-
-    const { data, error } = await this.client
-      .from("budget_buckets")
-      .insert(
-        rows.map((row) => ({
-          ...(row.id ? { id: row.id } : {}),
-          user_id: userId,
-          name: row.name,
-          bucket_type: row.bucketType,
-          funded_goal_id: row.fundedGoalId,
-          ...(row.defaultMonthlyTargetCents !== undefined
-            ? {
-                default_monthly_target_cents: toDbCents(
-                  row.defaultMonthlyTargetCents,
-                ),
-              }
-            : {}),
-          ...(row.defaultCapType !== undefined
-            ? { default_cap_type: row.defaultCapType }
-            : {}),
-        })),
-      )
-      .select(BUCKET_COLUMNS);
-
-    if (error || !data) {
-      throw new Error("Failed to create budget buckets.");
-    }
-
-    return data.map(toBucketRecord);
-  }
-
-  async updateBucket(
-    userId: string,
-    bucketId: string,
-    patch: Partial<BudgetBucketWrite>,
-  ): Promise<BudgetBucketRecord> {
-    const update: {
-      name?: string;
-      bucket_type?: BucketType;
-      funded_goal_id?: string | null;
-      default_monthly_target_cents?: number;
-      default_cap_type?: CapType;
-    } = {};
-    if (patch.name !== undefined) update.name = patch.name;
-    if (patch.bucketType !== undefined) update.bucket_type = patch.bucketType;
-    if (patch.fundedGoalId !== undefined)
-      update.funded_goal_id = patch.fundedGoalId;
-    if (patch.defaultMonthlyTargetCents !== undefined) {
-      update.default_monthly_target_cents = toDbCents(
-        patch.defaultMonthlyTargetCents,
-      );
-    }
-    if (patch.defaultCapType !== undefined)
-      update.default_cap_type = patch.defaultCapType;
-
-    const { data, error } = await this.client
-      .from("budget_buckets")
-      .update(update)
-      .eq("user_id", userId)
-      .eq("id", bucketId)
-      .select(BUCKET_COLUMNS)
-      .single();
-
-    if (error || !data) {
-      throw new Error("Failed to update budget bucket.");
-    }
-
-    return toBucketRecord(data);
-  }
-
-  async insertTargets(
-    userId: string,
-    periodId: string,
-    rows: BudgetBucketTargetWrite[],
-  ): Promise<void> {
-    if (rows.length === 0) return;
-
-    const { error } = await this.client.from("budget_bucket_targets").insert(
-      rows.map((row) => ({
-        user_id: userId,
-        period_id: periodId,
-        bucket_id: row.bucketId,
-        planned_cents: toDbCents(row.plannedCents),
-        cap_type: row.capType,
-      })),
-    );
-
-    if (error) {
-      throw new Error("Failed to save budget targets.");
-    }
   }
 
   async findActiveBucketByName(

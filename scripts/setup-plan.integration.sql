@@ -772,5 +772,396 @@ SELECT pg_temp.expect_true(
   'the rejected restore left both buckets as they were'
 );
 
+-- ===========================================================================
+-- Goals tab writes (ticket 10): save_goal, set_goal_status
+-- State here: user A has Housing and Savings active and unlinked, a new active
+-- "Dining out" bucket, and goals Trip, Pay Off Card, and Unfunded goal, none of
+-- them funded.
+-- ===========================================================================
+
+SELECT pg_temp.expect_true(
+  (SELECT bool_and(NOT prosecdef)
+   FROM pg_proc
+   WHERE pronamespace = 'public'::regnamespace
+     AND proname IN ('save_goal', 'set_goal_status')),
+  'goal write functions are SECURITY INVOKER'
+);
+
+SELECT set_config('test.goal_trip', :'goal_trip', false);
+
+-- A debt bucket and a second savings bucket to link against.
+BEGIN;
+SELECT set_config(
+  'request.jwt.claims',
+  json_build_object('sub', :'user_a', 'role', 'authenticated')::text,
+  true
+);
+SET LOCAL ROLE authenticated;
+SELECT public.save_budget_bucket(
+  'Rainy day', 'savings', 15000, 'none', 2027, 2
+) AS bucket_rainy \gset
+RESET ROLE;
+COMMIT;
+
+-- ---------------------------------------------------------------------------
+-- Creating a goal with a funding bucket links them in one write.
+-- ---------------------------------------------------------------------------
+BEGIN;
+SELECT set_config(
+  'request.jwt.claims',
+  json_build_object('sub', :'user_a', 'role', 'authenticated')::text,
+  true
+);
+SET LOCAL ROLE authenticated;
+SELECT public.save_goal(
+  'House deposit', 'future_purchase', 5000000, 250000, 1,
+  DATE '2029-01-01', :'bucket_savings'
+) AS goal_house \gset
+RESET ROLE;
+COMMIT;
+
+SELECT pg_temp.expect_true(
+  (SELECT user_id = :'user_a'
+      AND name = 'House deposit'
+      AND goal_type = 'future_purchase'
+      AND target_cents = 5000000
+      AND current_cents = 250000
+      AND priority = 1
+      AND target_date = DATE '2029-01-01'
+      AND status = 'active'
+      AND NOT is_emergency
+   FROM public.goals WHERE id = :'goal_house'),
+  'the new goal stores what was entered and starts active'
+);
+
+SELECT pg_temp.expect_true(
+  (SELECT funded_goal_id FROM public.budget_buckets
+   WHERE id = :'bucket_savings') = :'goal_house'::uuid,
+  'the chosen bucket funds the new goal'
+);
+
+-- ---------------------------------------------------------------------------
+-- Editing a goal updates the same row and never changes the bucket's amount.
+-- Omitting the target date clears it.
+-- ---------------------------------------------------------------------------
+BEGIN;
+SELECT set_config(
+  'request.jwt.claims',
+  json_build_object('sub', :'user_a', 'role', 'authenticated')::text,
+  true
+);
+SET LOCAL ROLE authenticated;
+SELECT public.save_goal(
+  p_name => 'House deposit',
+  p_goal_type => 'future_purchase',
+  p_target_cents => 9000000,
+  p_current_cents => 250000,
+  p_priority => 2,
+  p_funding_bucket_id => :'bucket_savings',
+  p_goal_id => :'goal_house'
+) AS goal_house_again \gset
+RESET ROLE;
+COMMIT;
+
+SELECT pg_temp.expect_true(
+  :'goal_house_again' = :'goal_house'
+  AND (SELECT count(*) FROM public.goals
+       WHERE user_id = :'user_a' AND name = 'House deposit') = 1,
+  'editing a goal updates the same row and creates no duplicate'
+);
+
+SELECT pg_temp.expect_true(
+  (SELECT target_cents = 9000000 AND priority = 2 AND target_date IS NULL
+   FROM public.goals WHERE id = :'goal_house'),
+  'the edit is stored, and an omitted target date is cleared'
+);
+
+SELECT pg_temp.expect_true(
+  (SELECT default_monthly_target_cents = 30000
+      AND funded_goal_id = :'goal_house'::uuid
+   FROM public.budget_buckets WHERE id = :'bucket_savings'),
+  'changing the goal target left the bucket amount exactly as it was'
+);
+
+-- ---------------------------------------------------------------------------
+-- Relinking moves the goal to another bucket atomically: the old bucket is
+-- released and the new one linked, never both and never neither.
+-- ---------------------------------------------------------------------------
+BEGIN;
+SELECT set_config(
+  'request.jwt.claims',
+  json_build_object('sub', :'user_a', 'role', 'authenticated')::text,
+  true
+);
+SET LOCAL ROLE authenticated;
+SELECT public.save_goal(
+  p_name => 'House deposit',
+  p_goal_type => 'future_purchase',
+  p_target_cents => 9000000,
+  p_current_cents => 250000,
+  p_priority => 2,
+  p_funding_bucket_id => :'bucket_rainy',
+  p_goal_id => :'goal_house'
+);
+RESET ROLE;
+COMMIT;
+
+SELECT pg_temp.expect_true(
+  (SELECT funded_goal_id IS NULL FROM public.budget_buckets
+   WHERE id = :'bucket_savings')
+  AND (SELECT funded_goal_id FROM public.budget_buckets
+       WHERE id = :'bucket_rainy') = :'goal_house'::uuid
+  AND (SELECT count(*) FROM public.budget_buckets
+       WHERE funded_goal_id = :'goal_house') = 1,
+  'relinking released the old bucket and linked the new one'
+);
+
+-- ---------------------------------------------------------------------------
+-- A bucket that funds one goal cannot be taken by another, and the failed
+-- save changes nothing — including the goal fields sent with it.
+-- ---------------------------------------------------------------------------
+DO $$
+DECLARE
+  v_user uuid := current_setting('test.user_a')::uuid;
+  v_goal uuid := current_setting('test.goal_trip')::uuid;
+  v_bucket uuid;
+BEGIN
+  SELECT id INTO v_bucket FROM public.budget_buckets
+  WHERE user_id = v_user AND name = 'Rainy day';
+
+  PERFORM set_config(
+    'request.jwt.claims',
+    json_build_object('sub', v_user, 'role', 'authenticated')::text,
+    true
+  );
+  SET LOCAL ROLE authenticated;
+  BEGIN
+    PERFORM public.save_goal(
+      p_name => 'Trip renamed',
+      p_goal_type => 'travel',
+      p_target_cents => 1,
+      p_current_cents => 0,
+      p_priority => 3,
+      p_funding_bucket_id => v_bucket,
+      p_goal_id => v_goal
+    );
+    RAISE EXCEPTION 'expected a bucket that funds another goal to be refused';
+  EXCEPTION
+    WHEN unique_violation THEN
+      NULL;
+  END;
+  RESET ROLE;
+END $$;
+
+SELECT pg_temp.expect_true(
+  (SELECT name = 'Trip' AND target_cents = 200000
+   FROM public.goals WHERE id = :'goal_trip')
+  AND (SELECT funded_goal_id FROM public.budget_buckets
+       WHERE id = :'bucket_rainy') = :'goal_house'::uuid,
+  'the refused save changed neither the goal nor the existing link'
+);
+
+-- ---------------------------------------------------------------------------
+-- Tenant isolation: user B can neither edit user A's goal, nor change its
+-- status, nor fund a goal of their own from user A's bucket.
+-- ---------------------------------------------------------------------------
+DO $$
+DECLARE
+  v_user uuid := current_setting('test.user_b')::uuid;
+  v_goal uuid := current_setting('test.goal_trip')::uuid;
+  v_bucket uuid := current_setting('test.bucket_housing')::uuid;
+BEGIN
+  PERFORM set_config(
+    'request.jwt.claims',
+    json_build_object('sub', v_user, 'role', 'authenticated')::text,
+    true
+  );
+  SET LOCAL ROLE authenticated;
+  BEGIN
+    PERFORM public.save_goal(
+      p_name => 'Hijacked',
+      p_goal_type => 'travel',
+      p_target_cents => 1,
+      p_current_cents => 0,
+      p_priority => 1,
+      p_goal_id => v_goal
+    );
+    RAISE EXCEPTION 'expected an edit of another user''s goal to be rejected';
+  EXCEPTION
+    WHEN no_data_found THEN
+      NULL;
+  END;
+  BEGIN
+    PERFORM public.set_goal_status(v_goal, 'cancelled');
+    RAISE EXCEPTION 'expected a status change on another user''s goal to be rejected';
+  EXCEPTION
+    WHEN no_data_found THEN
+      NULL;
+  END;
+  BEGIN
+    PERFORM public.save_goal(
+      p_name => 'Free rider',
+      p_goal_type => 'travel',
+      p_target_cents => 1000,
+      p_current_cents => 0,
+      p_priority => 1,
+      p_funding_bucket_id => v_bucket
+    );
+    RAISE EXCEPTION 'expected funding from another user''s bucket to be rejected';
+  EXCEPTION
+    WHEN no_data_found THEN
+      NULL;
+  END;
+  RESET ROLE;
+END $$;
+
+SELECT pg_temp.expect_true(
+  (SELECT name = 'Trip' AND status = 'active'
+   FROM public.goals WHERE id = :'goal_trip')
+  AND (SELECT count(*) FROM public.goals WHERE user_id = :'user_b') = 0
+  AND (SELECT funded_goal_id IS NULL FROM public.budget_buckets
+       WHERE id = :'bucket_housing'),
+  'user B changed nothing of user A''s and created nothing of their own'
+);
+
+-- ---------------------------------------------------------------------------
+-- Pausing keeps the funding link; completing releases it, leaves the bucket
+-- and its amount in the plan, and both changes are audited with ids only.
+-- ---------------------------------------------------------------------------
+BEGIN;
+SELECT set_config(
+  'request.jwt.claims',
+  json_build_object('sub', :'user_a', 'role', 'authenticated')::text,
+  true
+);
+SET LOCAL ROLE authenticated;
+SELECT public.set_goal_status(:'goal_house', 'paused');
+RESET ROLE;
+COMMIT;
+
+SELECT pg_temp.expect_true(
+  (SELECT status = 'paused' FROM public.goals WHERE id = :'goal_house')
+  AND (SELECT funded_goal_id FROM public.budget_buckets
+       WHERE id = :'bucket_rainy') = :'goal_house'::uuid,
+  'a paused goal keeps its funding bucket'
+);
+
+BEGIN;
+SELECT set_config(
+  'request.jwt.claims',
+  json_build_object('sub', :'user_a', 'role', 'authenticated')::text,
+  true
+);
+SET LOCAL ROLE authenticated;
+SELECT public.set_goal_status(:'goal_house', 'completed')
+  AS released_bucket \gset
+RESET ROLE;
+COMMIT;
+
+SELECT pg_temp.expect_true(
+  :'released_bucket' = :'bucket_rainy',
+  'completing reports the bucket it released'
+);
+
+SELECT pg_temp.expect_true(
+  (SELECT status = 'completed' FROM public.goals WHERE id = :'goal_house')
+  AND (SELECT funded_goal_id IS NULL
+          AND archived_at IS NULL
+          AND is_active
+          AND default_monthly_target_cents = 15000
+       FROM public.budget_buckets WHERE id = :'bucket_rainy'),
+  'the released bucket stays in the plan with its amount, unassigned'
+);
+
+SELECT pg_temp.expect_true(
+  (SELECT count(*) = 2
+      AND bool_and(user_id = :'user_a')
+      AND bool_and(entity_type = 'goal')
+   FROM public.audit_events
+   WHERE entity_id = :'goal_house' AND event_type = 'goal_status_changed')
+  AND (SELECT metadata = jsonb_build_object(
+                'from', 'paused',
+                'to', 'completed',
+                'released_bucket_id', :'bucket_rainy'
+              )
+       FROM public.audit_events
+       WHERE entity_id = :'goal_house'
+         AND event_type = 'goal_status_changed'
+         AND metadata ->> 'to' = 'completed'),
+  'each status change is audited once, with ids and status names only'
+);
+
+-- ---------------------------------------------------------------------------
+-- Setting the status a goal already has is a no-op, not a second audit row.
+-- A completed goal cannot be edited until it is reactivated, and
+-- reactivating does not restore the released link.
+-- ---------------------------------------------------------------------------
+BEGIN;
+SELECT set_config(
+  'request.jwt.claims',
+  json_build_object('sub', :'user_a', 'role', 'authenticated')::text,
+  true
+);
+SET LOCAL ROLE authenticated;
+SELECT public.set_goal_status(:'goal_house', 'completed');
+RESET ROLE;
+COMMIT;
+
+SELECT pg_temp.expect_true(
+  (SELECT count(*) FROM public.audit_events
+   WHERE entity_id = :'goal_house'
+     AND event_type = 'goal_status_changed') = 2,
+  'repeating a status wrote no further audit row'
+);
+
+SELECT set_config('test.goal_house', :'goal_house', false);
+
+DO $$
+DECLARE
+  v_user uuid := current_setting('test.user_a')::uuid;
+  v_goal uuid := current_setting('test.goal_house')::uuid;
+BEGIN
+  PERFORM set_config(
+    'request.jwt.claims',
+    json_build_object('sub', v_user, 'role', 'authenticated')::text,
+    true
+  );
+  SET LOCAL ROLE authenticated;
+  BEGIN
+    PERFORM public.save_goal(
+      p_name => 'Edited while completed',
+      p_goal_type => 'future_purchase',
+      p_target_cents => 1,
+      p_current_cents => 0,
+      p_priority => 1,
+      p_goal_id => v_goal
+    );
+    RAISE EXCEPTION 'expected an edit of a completed goal to be rejected';
+  EXCEPTION
+    WHEN no_data_found THEN
+      NULL;
+  END;
+  RESET ROLE;
+END $$;
+
+BEGIN;
+SELECT set_config(
+  'request.jwt.claims',
+  json_build_object('sub', :'user_a', 'role', 'authenticated')::text,
+  true
+);
+SET LOCAL ROLE authenticated;
+SELECT public.set_goal_status(:'goal_house', 'active');
+RESET ROLE;
+COMMIT;
+
+SELECT pg_temp.expect_true(
+  (SELECT status = 'active' AND name = 'House deposit'
+   FROM public.goals WHERE id = :'goal_house')
+  AND (SELECT count(*) FROM public.budget_buckets
+       WHERE funded_goal_id = :'goal_house') = 0,
+  'the reactivated goal is unchanged and its old funding link is not restored'
+);
+
 DELETE FROM auth.users
 WHERE email LIKE 'setup.plan.%@example.test';

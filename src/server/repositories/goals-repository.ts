@@ -1,12 +1,60 @@
 import { resolveEffectiveTarget } from "@/domain/budgets/resolve-effective-target";
-import { interpretStoredGoalAmounts } from "@/domain/goals/goal-amounts";
+import {
+  interpretStoredGoalAmounts,
+  toStoredGoalAmounts,
+} from "@/domain/goals/goal-amounts";
+import { toDbCents } from "@/lib/money/serialize";
 import type {
   BucketType,
+  GoalAmounts,
   GoalRecord,
+  GoalStatus,
   GoalType,
   SafeToSpendObligation,
 } from "@/types/finance";
 import type { AppSupabaseClient } from "@/server/supabase-client";
+
+/** No such goal for this user in the state the operation needs. */
+export class GoalNotFoundError extends Error {
+  constructor() {
+    super("Goal not found.");
+    this.name = "GoalNotFoundError";
+  }
+}
+
+/** The requested funding bucket already funds a different goal. */
+export class FundingBucketTakenError extends Error {
+  constructor() {
+    super("That bucket already funds another goal.");
+    this.name = "FundingBucketTakenError";
+  }
+}
+
+const UNIQUE_VIOLATION = "23505";
+const NO_DATA_FOUND = "P0002";
+
+function goalWriteError(code: string | undefined, fallback: string): Error {
+  if (code === UNIQUE_VIOLATION) return new FundingBucketTakenError();
+  if (code === NO_DATA_FOUND) return new GoalNotFoundError();
+  return new Error(fallback);
+}
+
+const GOAL_COLUMNS =
+  "id, name, goal_type, target_cents, current_cents, status, priority, target_date";
+
+/** A goal and the bucket that funds it, saved together. */
+export interface GoalSave {
+  /** Null creates a goal; an id edits that goal. */
+  id: string | null;
+  name: string;
+  goalType: GoalType;
+  amounts: GoalAmounts;
+  /** YYYY-MM-DD, or null for no target date. */
+  targetDate: string | null;
+  priority: number;
+  /** Null leaves the goal with no funding source. */
+  fundingBucketId: string | null;
+}
 
 export interface GoalFundingTarget {
   bucketId: string;
@@ -19,6 +67,18 @@ export interface GoalFundingTarget {
 
 export interface GoalsRepository {
   listActiveGoals(userId: string): Promise<GoalRecord[]>;
+  /** Every goal in every status, highest priority first. */
+  listGoals(userId: string): Promise<GoalRecord[]>;
+  /**
+   * Creates or edits a goal and sets its funding bucket in one transaction.
+   * Returns the goal id. The owner is the authenticated session.
+   */
+  saveGoal(input: GoalSave): Promise<string>;
+  /**
+   * Changes a goal's status and records an audit event in one transaction.
+   * Completing or archiving releases the funding bucket and returns its id.
+   */
+  setGoalStatus(goalId: string, status: GoalStatus): Promise<string | null>;
   getGoal(userId: string, goalId: string): Promise<GoalRecord | null>;
   listFundingTargetsForActivePeriod(
     userId: string,
@@ -73,9 +133,7 @@ export class SupabaseGoalsRepository implements GoalsRepository {
   async listActiveGoals(userId: string): Promise<GoalRecord[]> {
     const { data, error } = await this.client
       .from("goals")
-      .select(
-        "id, name, goal_type, target_cents, current_cents, status, priority, target_date",
-      )
+      .select(GOAL_COLUMNS)
       .eq("user_id", userId)
       .eq("status", "active")
       .order("priority", { ascending: true });
@@ -87,12 +145,61 @@ export class SupabaseGoalsRepository implements GoalsRepository {
     return (data ?? []).map(toGoalRecord);
   }
 
+  async listGoals(userId: string): Promise<GoalRecord[]> {
+    const { data, error } = await this.client
+      .from("goals")
+      .select(GOAL_COLUMNS)
+      .eq("user_id", userId)
+      .order("priority", { ascending: true })
+      .order("created_at", { ascending: true });
+
+    if (error) {
+      throw new Error("Failed to load goals.");
+    }
+
+    return (data ?? []).map(toGoalRecord);
+  }
+
+  async saveGoal(input: GoalSave): Promise<string> {
+    const stored = toStoredGoalAmounts(input.amounts);
+    const { data, error } = await this.client.rpc("save_goal", {
+      p_name: input.name,
+      p_goal_type: input.goalType,
+      p_target_cents: toDbCents(stored.targetCents),
+      p_current_cents: toDbCents(stored.currentCents),
+      p_priority: input.priority,
+      ...(input.targetDate === null ? {} : { p_target_date: input.targetDate }),
+      ...(input.fundingBucketId === null
+        ? {}
+        : { p_funding_bucket_id: input.fundingBucketId }),
+      ...(input.id === null ? {} : { p_goal_id: input.id }),
+    });
+
+    if (error || !data) {
+      throw goalWriteError(error?.code, "Failed to save goal.");
+    }
+    return data;
+  }
+
+  async setGoalStatus(
+    goalId: string,
+    status: GoalStatus,
+  ): Promise<string | null> {
+    const { data, error } = await this.client.rpc("set_goal_status", {
+      p_goal_id: goalId,
+      p_status: status,
+    });
+
+    if (error) {
+      throw goalWriteError(error.code, "Failed to update goal.");
+    }
+    return data ?? null;
+  }
+
   async getGoal(userId: string, goalId: string): Promise<GoalRecord | null> {
     const { data, error } = await this.client
       .from("goals")
-      .select(
-        "id, name, goal_type, target_cents, current_cents, status, priority, target_date",
-      )
+      .select(GOAL_COLUMNS)
       .eq("user_id", userId)
       .eq("id", goalId)
       .maybeSingle();
