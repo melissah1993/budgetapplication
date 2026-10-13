@@ -1,19 +1,14 @@
-import { getUser } from "@/lib/supabase/get-user";
-import { MissionPanel } from "@/components/ui/mission-panel";
+import { PlannedFeature } from "@/components/ui/planned-feature";
 
-export default async function DebtsPage() {
-  const user = await getUser();
-
+export default function DebtsPage() {
   return (
-    <MissionPanel
-      icon="debts"
+    <PlannedFeature
       title="Debts"
-      description="Debt is the gravity holding you down. Chart a payoff trajectory and watch each balance burn down until you reach escape velocity."
-      email={user?.email ?? undefined}
-      objectives={[
+      description="Track every balance and compare payoff strategies to see a projected debt-free date."
+      items={[
         "Track balances, rates, and minimums",
-        "Compare avalanche vs. snowball burn plans",
-        "Forecast your debt-free launch date",
+        "Compare avalanche and snowball payoff plans",
+        "Project your debt-free date",
       ]}
     />
   );

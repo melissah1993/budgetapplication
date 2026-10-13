@@ -7,6 +7,8 @@ import {
   ArrowRightIcon,
   ArrowLeftIcon,
 } from "@primer/octicons-react";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Eyebrow } from "@/components/ui/eyebrow";
 import { GoalCard } from "./goal-card";
 import {
   type Bucket,
@@ -54,45 +56,35 @@ export function GoalsStep({
   }
 
   return (
-    <div className={`${styles.panel} ${styles.stepEnter}`}>
+    <div className={styles.stepEnter}>
       <div className={styles.stepHead}>
-        <span className={styles.stepHeadIcon}>
-          <GoalIcon size={22} />
-        </span>
-        <div>
-          <Text size="small" weight="semibold" className={styles.eyebrow}>
-            Step 3 of 4
-          </Text>
-          <Heading as="h1" variant="medium">
-            What are you working toward?
-          </Heading>
-          <Text
-            as="p"
-            style={{ color: "var(--fgColor-muted)", marginTop: "0.25rem" }}
-          >
-            Add the goals that matter most. Set a target amount, how much
-            you&apos;ve saved so far, and a priority so Mission Control knows
-            what to plan for first.
-          </Text>
-        </div>
+        <Eyebrow>Step 3 of 4</Eyebrow>
+        <Heading as="h1" className={styles.stepTitle}>
+          What are you working toward?
+        </Heading>
+        <Text as="p" className={styles.stepLede}>
+          Add the goals that matter most. Set a target amount, how much
+          you&apos;ve saved so far, and a priority so Mission Control knows what
+          to plan for first.
+        </Text>
       </div>
 
       {goals.length === 0 ? (
-        <div className={styles.empty}>
-          <GoalIcon size={24} />
-          <Text weight="semibold">No goals yet</Text>
-          <Text size="small">
-            Add your first goal, or continue and set them up later.
-          </Text>
-          <Button
-            variant="primary"
-            leadingVisual={PlusIcon}
-            onClick={addGoal}
-            style={{ marginTop: "0.5rem" }}
-          >
-            Add a goal
-          </Button>
-        </div>
+        <EmptyState
+          variant="outlined"
+          icon={GoalIcon}
+          title="No goals yet"
+          description="Add your first goal, or continue and set them up later."
+          action={
+            <Button
+              variant="primary"
+              leadingVisual={PlusIcon}
+              onClick={addGoal}
+            >
+              Add a goal
+            </Button>
+          }
+        />
       ) : (
         <div className={styles.goalGrid}>
           {goals.map((goal) => (
@@ -122,9 +114,7 @@ export function GoalsStep({
       <div className={styles.summaryBar}>
         <div className={styles.summaryStats}>
           <div className={styles.summaryStat}>
-            <Text size="small" style={{ color: "var(--fgColor-muted)" }}>
-              Goals set
-            </Text>
+            <span className={styles.summaryLabel}>Goals set</span>
             <span className={styles.summaryValue}>{goals.length}</span>
           </div>
         </div>

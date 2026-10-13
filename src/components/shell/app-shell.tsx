@@ -1,35 +1,89 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Button, Heading, Text, UnderlineNav } from "@primer/react";
 import {
-  RocketIcon,
   GraphIcon,
   ArrowSwitchIcon,
+  CalendarIcon,
   CreditCardIcon,
-  FlameIcon,
   MeterIcon,
   GoalIcon,
   UploadIcon,
   GearIcon,
   SignOutIcon,
+  SidebarCollapseIcon,
+  SidebarExpandIcon,
+  ThreeBarsIcon,
+  XIcon,
   type Icon,
 } from "@primer/octicons-react";
 import { logout } from "@/server/actions/auth";
-import { SpaceBackdrop } from "./space-backdrop";
+import { BrandLockup, BrandMark } from "@/components/brand/brand-mark";
 import styles from "./app-shell.module.css";
 
-const navItems: { href: string; label: string; icon: Icon }[] = [
-  { href: "/dashboard", label: "Dashboard", icon: GraphIcon },
-  { href: "/transactions", label: "Transactions", icon: ArrowSwitchIcon },
-  { href: "/paychecks", label: "Paychecks", icon: CreditCardIcon },
-  { href: "/debts", label: "Debts", icon: FlameIcon },
-  { href: "/budgets", label: "Budgets", icon: MeterIcon },
-  { href: "/goals", label: "Goals", icon: GoalIcon },
-  { href: "/imports", label: "Imports", icon: UploadIcon },
-  { href: "/settings", label: "Settings", icon: GearIcon },
+interface NavItem {
+  href: string;
+  label: string;
+  icon: Icon;
+}
+
+const dashboardItem: NavItem = {
+  href: "/dashboard",
+  label: "Dashboard",
+  icon: GraphIcon,
+};
+
+/** Only routes that exist today — no dead links (docs/ui-tracking.md). */
+const navGroups: { label: string; items: NavItem[] }[] = [
+  {
+    label: "Plan",
+    items: [
+      { href: "/paychecks", label: "Paychecks", icon: CalendarIcon },
+      { href: "/budgets", label: "Budgets", icon: MeterIcon },
+    ],
+  },
+  {
+    label: "Track",
+    items: [
+      { href: "/transactions", label: "Transactions", icon: ArrowSwitchIcon },
+      { href: "/imports", label: "Imports", icon: UploadIcon },
+    ],
+  },
+  {
+    label: "Grow",
+    items: [
+      { href: "/goals", label: "Goals", icon: GoalIcon },
+      { href: "/debts", label: "Debts", icon: CreditCardIcon },
+    ],
+  },
 ];
+
+const settingsItem: NavItem = {
+  href: "/settings",
+  label: "Settings",
+  icon: GearIcon,
+};
+
+const COLLAPSED_KEY = "mc.sidebar.collapsed";
+
+function NavLink({ item, pathname }: { item: NavItem; pathname: string }) {
+  const isCurrent =
+    pathname === item.href || pathname.startsWith(`${item.href}/`);
+  const ItemIcon = item.icon;
+  return (
+    <Link
+      href={item.href}
+      className={styles.item}
+      aria-current={isCurrent ? "page" : undefined}
+      title={item.label}
+    >
+      <ItemIcon size={16} />
+      <span className={styles.itemLabel}>{item.label}</span>
+    </Link>
+  );
+}
 
 export function AppShell({
   userEmail,
@@ -39,67 +93,155 @@ export function AppShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const [collapsed, setCollapsed] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+
+  // Per-viewer convenience only; read after mount so server and client
+  // markup match.
+  useEffect(() => {
+    try {
+      setCollapsed(localStorage.getItem(COLLAPSED_KEY) === "1");
+    } catch {
+      // Storage may be unavailable (private mode); default to expanded.
+    }
+  }, []);
+
+  // The drawer is a narrow-viewport overlay: close it once navigation lands.
+  useEffect(() => {
+    setDrawerOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!drawerOpen) return;
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") setDrawerOpen(false);
+    }
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [drawerOpen]);
+
+  function toggleCollapsed() {
+    setCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(COLLAPSED_KEY, next ? "1" : "0");
+      } catch {
+        // no-op
+      }
+      return next;
+    });
+  }
 
   return (
-    <div className={styles.shell}>
-      <SpaceBackdrop />
+    <div className={styles.shell} data-collapsed={collapsed}>
+      <a href="#main" className={styles.skipLink}>
+        Skip to content
+      </a>
 
-      <header className={styles.header}>
-        <div className={styles.headerRow}>
-          <div className={styles.brand}>
-            <span className={styles.rocket} aria-hidden="true">
-              <RocketIcon size={20} />
-            </span>
-            <div className={styles.brandText}>
-              <Heading as="h1" variant="small" style={{ fontSize: "1rem" }}>
-                Mission Control
-              </Heading>
-              <Text
-                size="small"
-                className={styles.email}
-                style={{ color: "var(--fgColor-muted)" }}
-              >
-                {userEmail}
-              </Text>
-            </div>
-          </div>
-
-          <form action={logout} className={styles.crew}>
-            <Button
-              type="submit"
-              variant="invisible"
-              leadingVisual={SignOutIcon}
-            >
-              Sign out
-            </Button>
-          </form>
-        </div>
-
-        <div className={styles.navBar}>
-          <div className={styles.navRow}>
-            <UnderlineNav aria-label="Primary navigation">
-              {navItems.map((item) => {
-                const isCurrent =
-                  pathname === item.href ||
-                  pathname.startsWith(`${item.href}/`);
-                return (
-                  <UnderlineNav.Item
-                    key={item.href}
-                    as={Link}
-                    href={item.href}
-                    icon={item.icon}
-                    aria-current={isCurrent ? "page" : undefined}
-                  >
-                    {item.label}
-                  </UnderlineNav.Item>
-                );
-              })}
-            </UnderlineNav>
-          </div>
-        </div>
+      <header className={styles.mobileBar}>
+        <Link href="/dashboard" className={styles.brandLink}>
+          <BrandLockup size={24} />
+        </Link>
+        <button
+          type="button"
+          className={styles.iconButton}
+          aria-label={drawerOpen ? "Close navigation" : "Open navigation"}
+          aria-expanded={drawerOpen}
+          aria-controls="primary-sidebar"
+          onClick={() => setDrawerOpen((open) => !open)}
+        >
+          {drawerOpen ? <XIcon size={16} /> : <ThreeBarsIcon size={16} />}
+        </button>
       </header>
 
-      <main className={styles.main}>{children}</main>
+      {drawerOpen ? (
+        <div
+          className={styles.scrim}
+          aria-hidden="true"
+          onClick={() => setDrawerOpen(false)}
+        />
+      ) : null}
+
+      <aside
+        id="primary-sidebar"
+        className={styles.sidebar}
+        data-open={drawerOpen}
+      >
+        <Link href="/dashboard" className={styles.brandLink}>
+          <span className={styles.brandFull}>
+            <BrandLockup />
+          </span>
+          <span className={styles.brandCompact}>
+            <BrandMark />
+            <span className={styles.srOnly}>Mission Control</span>
+          </span>
+        </Link>
+
+        <nav aria-label="Primary" className={styles.nav}>
+          <ul className={styles.list}>
+            <li>
+              <NavLink item={dashboardItem} pathname={pathname} />
+            </li>
+          </ul>
+
+          {navGroups.map((group) => {
+            const headingId = `nav-group-${group.label.toLowerCase()}`;
+            return (
+              <div key={group.label} className={styles.group}>
+                <p id={headingId} className={styles.groupLabel}>
+                  {group.label}
+                </p>
+                <ul className={styles.list} aria-labelledby={headingId}>
+                  {group.items.map((item) => (
+                    <li key={item.href}>
+                      <NavLink item={item} pathname={pathname} />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            );
+          })}
+
+          <ul className={`${styles.list} ${styles.navFoot}`}>
+            <li>
+              <NavLink item={settingsItem} pathname={pathname} />
+            </li>
+          </ul>
+        </nav>
+
+        <div className={styles.account}>
+          <p className={styles.email} title={userEmail}>
+            {userEmail}
+          </p>
+          <form action={logout}>
+            <button type="submit" className={styles.item} title="Sign out">
+              <SignOutIcon size={16} />
+              <span className={styles.itemLabel}>Sign out</span>
+            </button>
+          </form>
+          <button
+            type="button"
+            className={`${styles.item} ${styles.collapseToggle}`}
+            aria-expanded={!collapsed}
+            aria-controls="primary-sidebar"
+            title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            onClick={toggleCollapsed}
+          >
+            {collapsed ? (
+              <SidebarCollapseIcon size={16} />
+            ) : (
+              <SidebarExpandIcon size={16} />
+            )}
+            <span className={styles.itemLabel}>
+              {collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            </span>
+          </button>
+        </div>
+      </aside>
+
+      <main id="main" tabIndex={-1} className={styles.main}>
+        <div className={styles.content}>{children}</div>
+      </main>
     </div>
   );
 }

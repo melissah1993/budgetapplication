@@ -2,7 +2,8 @@ export type ColorModePreference = "light" | "dark" | "auto";
 
 export const COLOR_MODE_COOKIE = "mc-color-mode";
 
-export const DEFAULT_COLOR_MODE: ColorModePreference = "light";
+/** Deep space (dark) is the brand default — see docs/ui-tracking.md. */
+export const DEFAULT_COLOR_MODE: ColorModePreference = "dark";
 
 export function isColorModePreference(
   value: unknown,

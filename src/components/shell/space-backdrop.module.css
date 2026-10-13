@@ -1,6 +1,7 @@
-/* Shared space backdrop used across the authenticated app.
-   Colors come from Primer tokens; this file only owns the gradient wash,
-   starfield and motion that no Primer component provides. */
+/* Decorative backdrop for brand moments. Tokens only, no motion.
+   Stars are hidden in the light theme via --mc-backdrop-star-opacity
+   (dark specks on paper read as dirt, not sky); the glows and orbit arc
+   adapt through the color tokens. */
 
 .backdrop {
   position: fixed;
@@ -10,13 +11,13 @@
   pointer-events: none;
   background:
     radial-gradient(
-      1200px 700px at 12% -8%,
-      color-mix(in srgb, var(--bgColor-accent-emphasis) 18%, transparent),
+      1100px 640px at 10% -10%,
+      color-mix(in srgb, var(--bgColor-accent-emphasis) 16%, transparent),
       transparent 60%
     ),
     radial-gradient(
-      1000px 640px at 100% 108%,
-      color-mix(in srgb, var(--bgColor-done-emphasis) 14%, transparent),
+      900px 560px at 100% 110%,
+      color-mix(in srgb, var(--bgColor-done-emphasis) 10%, transparent),
       transparent 55%
     ),
     var(--bgColor-default);
@@ -25,62 +26,21 @@
 .stars {
   position: absolute;
   inset: 0;
+  opacity: var(--mc-backdrop-star-opacity, 1);
 }
 
 .star {
   position: absolute;
   border-radius: 50%;
   background: var(--fgColor-default);
-  animation: twinkle var(--twinkle-duration, 4s) ease-in-out infinite;
-  animation-delay: var(--twinkle-delay, 0s);
 }
 
-.shootingStar {
+.orbit {
   position: absolute;
-  top: 8%;
-  left: -10%;
-  width: 140px;
-  height: 2px;
-  border-radius: 999px;
-  background: linear-gradient(90deg, transparent, var(--fgColor-default));
-  opacity: 0;
-  filter: drop-shadow(0 0 6px var(--fgColor-default));
-  animation: shoot 12s ease-in infinite;
-}
-
-@keyframes twinkle {
-  0%,
-  100% {
-    opacity: 0.15;
-    transform: scale(0.8);
-  }
-  50% {
-    opacity: 1;
-    transform: scale(1.15);
-  }
-}
-
-@keyframes shoot {
-  0% {
-    opacity: 0;
-    transform: translate(0, 0);
-  }
-  5% {
-    opacity: 1;
-  }
-  16% {
-    opacity: 0;
-    transform: translate(80vw, 46vh);
-  }
-  100% {
-    opacity: 0;
-    transform: translate(80vw, 46vh);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .star,
-  .shootingStar {
-    animation: none;
-  }
+  top: -42vmax;
+  left: -30vmax;
+  width: 90vmax;
+  height: 90vmax;
+  border: 1px solid color-mix(in srgb, var(--fgColor-accent) 22%, transparent);
+  border-radius: 50%;
 }

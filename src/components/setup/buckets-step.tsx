@@ -3,12 +3,13 @@
 import { useMemo } from "react";
 import { Button, Heading, Text, Label } from "@primer/react";
 import {
-  MeterIcon,
   PlusIcon,
   ArrowRightIcon,
   ArrowLeftIcon,
   InfoIcon,
 } from "@primer/octicons-react";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Eyebrow } from "@/components/ui/eyebrow";
 import { BucketRow } from "./bucket-row";
 import {
   type Bucket,
@@ -74,27 +75,17 @@ export function BucketsStep({
   }
 
   return (
-    <div className={`${styles.panel} ${styles.stepEnter}`}>
+    <div className={styles.stepEnter}>
       <div className={styles.stepHead}>
-        <span className={styles.stepHeadIcon}>
-          <MeterIcon size={22} />
-        </span>
-        <div>
-          <Text size="small" weight="semibold" className={styles.eyebrow}>
-            Step 2 of 4
-          </Text>
-          <Heading as="h1" variant="medium">
-            Set up your budget buckets
-          </Heading>
-          <Text
-            as="p"
-            style={{ color: "var(--fgColor-muted)", marginTop: "0.25rem" }}
-          >
-            Choose how you want to organize spending and set a monthly target
-            for each. These are starting suggestions &mdash; keep what fits,
-            change the rest.
-          </Text>
-        </div>
+        <Eyebrow>Step 2 of 4</Eyebrow>
+        <Heading as="h1" className={styles.stepTitle}>
+          Set up your budget buckets
+        </Heading>
+        <Text as="p" className={styles.stepLede}>
+          Choose how you want to organize spending and set a monthly target for
+          each. These are starting suggestions &mdash; keep what fits, change
+          the rest.
+        </Text>
       </div>
 
       <div className={styles.bucketList}>
@@ -112,46 +103,33 @@ export function BucketsStep({
         variant="invisible"
         leadingVisual={PlusIcon}
         onClick={addCustomBucket}
-        style={{ marginTop: "1rem" }}
+        className={styles.addBucket}
       >
         Add custom bucket
       </Button>
 
       {selected.length === 0 ? (
-        <div className={styles.empty} style={{ marginTop: "1rem" }}>
-          <InfoIcon size={20} />
-          <Text weight="semibold">No buckets selected yet</Text>
-          <Text size="small">
-            Select at least one bucket, or continue and add them later.
-          </Text>
+        <div className={styles.emptyWrap}>
+          <EmptyState
+            variant="outlined"
+            icon={InfoIcon}
+            title="No buckets selected yet"
+            description="Select at least one bucket, or continue and add them later."
+          />
         </div>
       ) : null}
 
       <div className={styles.summaryBar}>
         <div className={styles.summaryStats}>
           <div className={styles.summaryStat}>
-            <Text size="small" style={{ color: "var(--fgColor-muted)" }}>
-              Monthly total
-            </Text>
+            <span className={styles.summaryLabel}>Monthly total</span>
             <span className={styles.summaryValue}>
               {formatUSD(monthlyTotal)}
             </span>
           </div>
-          <div
-            className={styles.summaryStat}
-            style={{ justifyContent: "center" }}
-          >
-            <Text size="small" style={{ color: "var(--fgColor-muted)" }}>
-              Active buckets
-            </Text>
-            <div
-              style={{
-                display: "flex",
-                gap: "0.375rem",
-                flexWrap: "wrap",
-                marginTop: "0.25rem",
-              }}
-            >
+          <div className={styles.summaryStat}>
+            <span className={styles.summaryLabel}>Active buckets</span>
+            <div className={styles.summaryLabels}>
               {BUCKET_TYPE_ORDER.filter((t) => totalsByType[t] > 0).map((t) => (
                 <Label key={t} variant={BUCKET_TYPE_VARIANT[t]}>
                   {BUCKET_TYPE_LABELS[t]} {formatUSD(totalsByType[t])}

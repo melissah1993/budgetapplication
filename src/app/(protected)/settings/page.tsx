@@ -1,15 +1,16 @@
 import { cookies } from "next/headers";
-import { getUser } from "@/lib/supabase/get-user";
-import { MissionPanel } from "@/components/ui/mission-panel";
 import { AppearanceToggle } from "@/components/settings/appearance-toggle";
+import { PageHeader } from "@/components/ui/page-header";
+import { PlannedFeature } from "@/components/ui/planned-feature";
 import {
   COLOR_MODE_COOKIE,
   DEFAULT_COLOR_MODE,
   isColorModePreference,
 } from "@/lib/theme/color-mode";
 
+const DESCRIPTION = "Manage your profile and preferences.";
+
 export default async function SettingsPage() {
-  const user = await getUser();
   const cookieStore = await cookies();
   const storedColorMode = cookieStore.get(COLOR_MODE_COOKIE)?.value;
   const colorMode = isColorModePreference(storedColorMode)
@@ -18,18 +19,19 @@ export default async function SettingsPage() {
 
   return (
     <>
-      <div style={{ marginBottom: "1.5rem" }}>
+      <PageHeader title="Settings" description={DESCRIPTION} />
+
+      <div style={{ marginBottom: "var(--mc-space-5)" }}>
         <AppearanceToggle initialMode={colorMode} />
       </div>
 
-      <MissionPanel
-        icon="settings"
+      <PlannedFeature
+        hideHeader
         title="Settings"
-        description="Calibrate your instruments. Manage your commander profile, preferences, and mission parameters from this control panel."
-        email={user?.email ?? undefined}
-        objectives={[
-          "Update commander profile and credentials",
-          "Set currency, timezone, and horizon preferences",
+        description={DESCRIPTION}
+        items={[
+          "Update profile and credentials",
+          "Set currency, timezone, and paycheck preferences",
           "Manage connected accounts and data",
         ]}
       />

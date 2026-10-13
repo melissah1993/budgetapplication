@@ -1,19 +1,14 @@
-import { getUser } from "@/lib/supabase/get-user";
-import { MissionPanel } from "@/components/ui/mission-panel";
+import { PlannedFeature } from "@/components/ui/planned-feature";
 
-export default async function PaychecksPage() {
-  const user = await getUser();
-
+export default function PaychecksPage() {
   return (
-    <MissionPanel
-      icon="paychecks"
+    <PlannedFeature
       title="Paychecks"
-      description="Paychecks are your mission deliveries. Map out when income lands so every horizon is fully funded before the next paycheck."
-      email={user?.email ?? undefined}
-      objectives={[
+      description="Map out when income arrives so every obligation is funded before the next paycheck."
+      items={[
         "Schedule recurring income sources",
-        "Project the next paycheck horizon",
-        "Allocate incoming income to buckets and goals",
+        "Project the next paycheck date",
+        "Allocate income to buckets and goals",
       ]}
     />
   );

@@ -1,5 +1,7 @@
 # Design Refresh — Overview & Sequencing
 
+> **Status:** Tickets 1–3 and 5–10 shipped together in a single change rather than one PR each. Ticket 4 (`CurrencyInput` / `PercentageInput`) is still open. Two decisions differ from the tickets as written: deep space (dark) is the default theme instead of light, and `MetricCard` is composed from `Card` + `FinancialMetric` rather than built as its own component. `docs/ui-tracking.md` records the current state; the ticket files below are kept as the original plan.
+
 ## Why
 
 Mission Control's current UI is a dark, space/flight-deck themed interface (starfield backdrop, floating rocket badge, "Commander email," "Initiate launch," "Flight Plan," "Mission checklist"). The product has grown into a serious financial decision platform (Safe to Spend, debt payoff, cash-flow reconciliation) and the interface needs to read as calm, trustworthy, precise financial software — not a sci-fi dashboard.

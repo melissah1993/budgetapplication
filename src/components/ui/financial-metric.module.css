@@ -1,0 +1,23 @@
+.metric {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--mc-financial-metric-weight);
+  color: var(--fgColor-default);
+}
+
+.large {
+  font-size: var(--mc-financial-metric-size);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.medium {
+  font-size: 2rem;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+}
+
+.small {
+  font-size: 1.25rem;
+  line-height: 1.3;
+}

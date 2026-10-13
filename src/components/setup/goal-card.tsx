@@ -22,6 +22,7 @@ import {
   goalTracksCurrentAmount,
   isDebtWizardGoal,
 } from "./setup-types";
+import { Card } from "@/components/ui/card";
 import { GOAL_TYPE_ICON } from "./goal-icons";
 import styles from "./setup.module.css";
 
@@ -78,28 +79,19 @@ export function GoalCard({
       : 0;
 
   return (
-    <div className={styles.goalCard}>
+    <Card className={styles.goalCard}>
       <div className={styles.goalCardHead}>
         <span className={styles.goalTypeIcon}>
           <Icon size={18} />
         </span>
-        <div style={{ flex: 1, minWidth: 0 }}>
+        <div className={styles.goalCardHeadText}>
           <Text
             weight="semibold"
-            className={styles.goalCardTitle}
-            style={{
-              color: goal.name.trim() ? undefined : "var(--fgColor-muted)",
-            }}
+            className={`${styles.goalCardTitle} ${goal.name.trim() ? "" : styles.muted}`}
           >
             {goal.name.trim() || "New goal"}
           </Text>
-          <Text
-            as="p"
-            size="small"
-            style={{ color: "var(--fgColor-muted)", margin: 0 }}
-          >
-            {GOAL_TYPE_LABELS[goal.type]}
-          </Text>
+          <p className={styles.goalCardType}>{GOAL_TYPE_LABELS[goal.type]}</p>
         </div>
         <IconButton
           icon={TrashIcon}
@@ -265,14 +257,7 @@ export function GoalCard({
 
       {tracksCurrent ? (
         <div className={styles.progressWrap}>
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              fontSize: "0.75rem",
-              color: "var(--fgColor-muted)",
-            }}
-          >
+          <div className={styles.progressEnds}>
             <span>{formatUSD(goal.currentAmount)}</span>
             <span>{formatUSD(goal.targetAmount)}</span>
           </div>
@@ -283,10 +268,10 @@ export function GoalCard({
           />
         </div>
       ) : (
-        <Text size="small" style={{ color: "var(--fgColor-muted)" }}>
+        <Text size="small" className={styles.muted}>
           Balance to eliminate: {formatUSD(goal.currentAmount)}
         </Text>
       )}
-    </div>
+    </Card>
   );
 }

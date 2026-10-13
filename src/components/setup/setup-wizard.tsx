@@ -2,8 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Text, Label } from "@primer/react";
-import { RocketIcon } from "@primer/octicons-react";
+import { BrandLockup } from "@/components/brand/brand-mark";
 import { SpaceBackdrop } from "@/components/shell/space-backdrop";
 import { saveSetupPlan, type SetupPlanInput } from "@/server/actions/setup";
 import { SetupStepper } from "./setup-stepper";
@@ -171,29 +170,22 @@ export function SetupWizard({ asOfDate }: SetupWizardProps) {
 
   return (
     <main className={styles.scene}>
-      <SpaceBackdrop count={90} />
+      {/* Brand moments only: the working steps render on a plain canvas. */}
+      {step === 0 || step === 4 ? <SpaceBackdrop /> : null}
 
       <header className={styles.topbar}>
-        <div className={styles.brand}>
-          <span className={styles.badge}>
-            <RocketIcon size={20} />
-          </span>
-          <div>
-            <Text size="small" weight="semibold" className={styles.eyebrow}>
-              Mission Control
-            </Text>
-            <Text weight="semibold">Financial setup</Text>
-          </div>
-        </div>
-        <Label variant="accent">Flight plan</Label>
+        <BrandLockup />
+        <span className={styles.topbarNote}>Financial setup</span>
       </header>
 
       {step < 4 ? (
-        <SetupStepper
-          current={step}
-          furthest={state.furthestStep}
-          onJump={goTo}
-        />
+        <div className={styles.stepperWrap}>
+          <SetupStepper
+            current={step}
+            furthest={state.furthestStep}
+            onJump={goTo}
+          />
+        </div>
       ) : null}
 
       <div className={styles.stage}>

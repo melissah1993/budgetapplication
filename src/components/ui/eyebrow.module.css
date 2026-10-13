@@ -1,0 +1,11 @@
+.eyebrow {
+  display: block;
+  margin: 0;
+  font-family: var(--fontStack-monospace);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  line-height: 1rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fgColor-muted);
+}

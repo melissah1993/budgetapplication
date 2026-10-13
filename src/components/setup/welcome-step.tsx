@@ -1,14 +1,14 @@
 "use client";
 
-import { Button, Heading, Text, Label } from "@primer/react";
+import { Button, Heading, Text } from "@primer/react";
 import {
-  RocketIcon,
   MeterIcon,
   GoalIcon,
   ChecklistIcon,
   ArrowRightIcon,
-  NorthStarIcon,
 } from "@primer/octicons-react";
+import { BrandMark } from "@/components/brand/brand-mark";
+import { Card } from "@/components/ui/card";
 import styles from "./setup.module.css";
 
 interface WelcomeStepProps {
@@ -36,74 +36,52 @@ const previewItems = [
 
 export function WelcomeStep({ onBegin, onSkip }: WelcomeStepProps) {
   return (
-    <div className={`${styles.panel} ${styles.stepEnter}`}>
-      <div className={styles.welcome}>
-        <span className={styles.welcomeBadge}>
-          <RocketIcon size={34} />
-        </span>
+    <div className={`${styles.welcome} ${styles.stepEnter}`}>
+      <span className={styles.welcomeBadge}>
+        <BrandMark size={36} />
+      </span>
 
-        <Label variant="accent" size="large">
-          <NorthStarIcon size={14} /> Start your mission
-        </Label>
+      <Heading as="h1" className={styles.heroTitle}>
+        Build your financial plan
+      </Heading>
 
-        <Heading as="h1" style={{ fontSize: "clamp(1.75rem, 4vw, 2.5rem)" }}>
-          Build your financial flight plan
-        </Heading>
+      <Text as="p" className={styles.heroLede}>
+        We&apos;ll set up your spending buckets, monthly targets, and financial
+        goals so Mission Control can start tracking your plan.
+      </Text>
 
-        <Text
-          as="p"
-          size="large"
-          style={{ color: "var(--fgColor-muted)", maxWidth: "52ch" }}
-        >
-          Mission Control needs to understand how you want your money allocated
-          and what you&apos;re working toward. We&apos;ll set up your spending
-          buckets, monthly targets, and financial goals &mdash; then you&apos;re
-          cleared for launch.
-        </Text>
-
-        <div className={styles.welcomeCards}>
-          {previewItems.map((item) => {
-            const Icon = item.icon;
-            return (
-              <div key={item.title} className={styles.miniCard}>
-                <span className={styles.miniIcon}>
-                  <Icon size={18} />
-                </span>
-                <Text weight="semibold">{item.title}</Text>
-                <Text size="small" style={{ color: "var(--fgColor-muted)" }}>
-                  {item.body}
-                </Text>
-              </div>
-            );
-          })}
-        </div>
-
-        <div
-          style={{
-            display: "flex",
-            gap: "0.75rem",
-            flexWrap: "wrap",
-            justifyContent: "center",
-            marginTop: "0.5rem",
-          }}
-        >
-          <Button
-            variant="primary"
-            size="large"
-            trailingVisual={ArrowRightIcon}
-            onClick={onBegin}
-          >
-            Begin setup
-          </Button>
-          <Button variant="invisible" size="large" onClick={onSkip}>
-            Maybe later
-          </Button>
-        </div>
-
-        <Text size="small" style={{ color: "var(--fgColor-muted)" }}>
-          Takes about 3 minutes. You can change everything later.
-        </Text>
+      <div className={styles.welcomeCards}>
+        {previewItems.map((item) => {
+          const Icon = item.icon;
+          return (
+            <Card key={item.title} padding="none" className={styles.miniCard}>
+              <span className={styles.miniIcon}>
+                <Icon size={18} />
+              </span>
+              <Text weight="semibold">{item.title}</Text>
+              <span className={styles.miniBody}>{item.body}</span>
+            </Card>
+          );
+        })}
       </div>
+
+      <div className={styles.heroActions}>
+        <Button
+          variant="primary"
+          size="large"
+          trailingVisual={ArrowRightIcon}
+          onClick={onBegin}
+        >
+          Begin setup
+        </Button>
+        <Button variant="invisible" size="large" onClick={onSkip}>
+          Maybe later
+        </Button>
+      </div>
+
+      <span className={styles.finePrint}>
+        Takes about 3 minutes. You can change everything later.
+      </span>
     </div>
   );
 }

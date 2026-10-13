@@ -1,19 +1,14 @@
-import { getUser } from "@/lib/supabase/get-user";
-import { MissionPanel } from "@/components/ui/mission-panel";
+import { PlannedFeature } from "@/components/ui/planned-feature";
 
-export default async function TransactionsPage() {
-  const user = await getUser();
-
+export default function TransactionsPage() {
   return (
-    <MissionPanel
-      icon="transactions"
+    <PlannedFeature
       title="Transactions"
-      description="Every credit and debit is a course correction. Soon you'll log, categorize, and review each maneuver in your flight log here."
-      email={user?.email ?? undefined}
-      objectives={[
+      description="Record, categorize, and review account activity in one place."
+      items={[
         "Import and reconcile account activity",
-        "Auto-categorize spending into buckets",
-        "Flag anomalies before they knock you off course",
+        "Categorize spending into buckets",
+        "Flag unusual transactions for review",
       ]}
     />
   );

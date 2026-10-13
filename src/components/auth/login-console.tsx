@@ -1,32 +1,32 @@
 "use client";
 
+import NextLink from "next/link";
 import {
   Button,
   FormControl,
   Heading,
+  Link,
   Text,
   TextInput,
   Flash,
-  Label,
 } from "@primer/react";
 import {
-  RocketIcon,
   MailIcon,
   LockIcon,
   GraphIcon,
   GoalIcon,
   ShieldLockIcon,
-  NorthStarIcon,
-  CheckCircleFillIcon,
 } from "@primer/octicons-react";
 import { login, signup } from "@/server/actions/auth";
-import { Starfield } from "./starfield";
-import styles from "./mission-control.module.css";
+import { BrandLockup } from "@/components/brand/brand-mark";
+import { SpaceBackdrop } from "@/components/shell/space-backdrop";
+import { Card } from "@/components/ui/card";
+import styles from "./login.module.css";
 
-const objectives = [
-  { icon: GraphIcon, label: "Chart every dollar's trajectory" },
-  { icon: GoalIcon, label: "Lock onto savings & debt targets" },
-  { icon: ShieldLockIcon, label: "Keep the mission on course" },
+const highlights = [
+  { icon: GraphIcon, label: "Track every dollar" },
+  { icon: GoalIcon, label: "Set savings & debt targets" },
+  { icon: ShieldLockIcon, label: "Stay on top of your plan" },
 ];
 
 interface LoginConsoleProps {
@@ -44,146 +44,78 @@ export function LoginConsole({
 }: LoginConsoleProps) {
   return (
     <main className={styles.scene}>
-      <Starfield />
-      <span
-        className={`${styles.orbit} ${styles.orbitOne}`}
-        aria-hidden="true"
-      />
-      <span
-        className={`${styles.orbit} ${styles.orbitTwo}`}
-        aria-hidden="true"
-      />
+      <SpaceBackdrop />
 
-      <div className={styles.console}>
-        {/* Mission briefing */}
-        <section className={`${styles.panel} ${styles.hero}`}>
-          <div>
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "0.875rem",
-                marginBottom: "1.5rem",
-              }}
-            >
-              <span className={styles.rocket}>
-                <RocketIcon size={26} />
-              </span>
-              <div>
-                <Text
-                  size="small"
-                  weight="semibold"
-                  style={{
-                    color: "var(--fgColor-muted)",
-                    letterSpacing: "0.14em",
-                    textTransform: "uppercase",
-                    display: "block",
-                  }}
-                >
-                  Flight Deck
-                </Text>
-                <Heading as="h1" variant="medium">
-                  Mission Control
-                </Heading>
-              </div>
-            </div>
+      <div className={styles.layout}>
+        <section className={styles.intro}>
+          <BrandLockup size={32} />
 
-            <Text
-              as="p"
-              size="large"
-              style={{
-                color: "var(--fgColor-default)",
-                marginBottom: "0.5rem",
-              }}
-            >
-              Rocket your money management to reach your mission.
-            </Text>
-            <Text
-              as="p"
-              style={{ color: "var(--fgColor-muted)", marginBottom: "1.75rem" }}
-            >
-              Strap in, commander. Your budget is the fuel &mdash; let&apos;s
-              reach orbit.
-            </Text>
-
-            <ul className={styles.checklist}>
-              {objectives.map((o) => {
-                const Icon = o.icon;
-                return (
-                  <li key={o.label} className={styles.checkItem}>
-                    <span className={styles.checkDot}>
-                      <CheckCircleFillIcon size={16} />
-                    </span>
-                    <Icon size={16} />
-                    <Text size="medium">{o.label}</Text>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-
-          <div
-            style={{
-              marginTop: "2rem",
-              display: "flex",
-              alignItems: "center",
-              gap: "0.5rem",
-            }}
-          >
-            <Label variant="success" size="large">
-              <NorthStarIcon size={14} /> All systems go
-            </Label>
-            <span className={styles.thrust} aria-hidden="true" />
-          </div>
-        </section>
-
-        {/* Login console */}
-        <section className={`${styles.panel} ${styles.consolePanel}`}>
-          <Heading as="h2" variant="small" style={{ marginBottom: "0.25rem" }}>
-            {isSignup ? "Register your crew" : "Pre-flight sign in"}
+          <Heading as="h1" className={styles.headline}>
+            Plan your finances with confidence.
           </Heading>
-          <Text
-            as="p"
-            style={{ color: "var(--fgColor-muted)", marginBottom: "1.5rem" }}
-          >
-            {isSignup
-              ? "Create your commander credentials to begin the mission."
-              : "Enter your credentials to resume the mission."}
+          <Text as="p" className={styles.lede}>
+            See what your money can safely do before your next paycheck, and how
+            each decision affects your goals.
           </Text>
 
-          {error ? (
-            <Flash variant="danger" style={{ marginBottom: "1rem" }}>
-              {error}
-            </Flash>
-          ) : null}
+          <ul className={styles.highlights}>
+            {highlights.map((item) => {
+              const Icon = item.icon;
+              return (
+                <li key={item.label} className={styles.highlight}>
+                  <span className={styles.highlightIcon}>
+                    <Icon size={16} />
+                  </span>
+                  {item.label}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
 
-          {notice ? (
-            <Flash variant="success" style={{ marginBottom: "1rem" }}>
-              {notice}
-            </Flash>
-          ) : null}
+        <Card as="section" padding="large" className={styles.formCard}>
+          <Heading as="h2" variant="medium">
+            {isSignup ? "Create your account" : "Sign in"}
+          </Heading>
+          <Text as="p" className={styles.formLede}>
+            {isSignup
+              ? "Create an account to get started."
+              : "Sign in to your account."}
+          </Text>
 
-          <form
-            action={isSignup ? signup : login}
-            style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}
-          >
+          <div aria-live="polite">
+            {error ? (
+              <Flash variant="danger" className={styles.flash}>
+                {error}
+              </Flash>
+            ) : null}
+
+            {notice ? (
+              <Flash variant="success" className={styles.flash}>
+                {notice}
+              </Flash>
+            ) : null}
+          </div>
+
+          <form action={isSignup ? signup : login} className={styles.form}>
             <input type="hidden" name="redirect" value={redirect ?? ""} />
 
             <FormControl required>
-              <FormControl.Label>Commander email</FormControl.Label>
+              <FormControl.Label>Email</FormControl.Label>
               <TextInput
                 name="email"
                 type="email"
                 autoComplete="email"
+                spellCheck={false}
                 leadingVisual={MailIcon}
-                placeholder="commander@mission.io"
+                placeholder="you@example.com"
                 size="large"
                 block
               />
             </FormControl>
 
             <FormControl required>
-              <FormControl.Label>Access code</FormControl.Label>
+              <FormControl.Label>Password</FormControl.Label>
               <TextInput
                 name="password"
                 type="password"
@@ -194,44 +126,24 @@ export function LoginConsole({
                 size="large"
                 block
               />
-              <FormControl.Caption>
-                Minimum 8 characters keeps the hatch sealed.
-              </FormControl.Caption>
+              <FormControl.Caption>Minimum 8 characters.</FormControl.Caption>
             </FormControl>
 
-            <Button
-              type="submit"
-              variant="primary"
-              size="large"
-              leadingVisual={RocketIcon}
-              block
-            >
-              {isSignup ? "Launch mission" : "Initiate launch"}
+            <Button type="submit" variant="primary" size="large" block>
+              {isSignup ? "Create account" : "Sign in"}
             </Button>
           </form>
 
-          <div
-            style={{
-              marginTop: "1.5rem",
-              paddingTop: "1.25rem",
-              borderTop: "1px solid var(--borderColor-muted)",
-              textAlign: "center",
-            }}
-          >
-            <Text size="small" style={{ color: "var(--fgColor-muted)" }}>
-              {isSignup ? "Already have clearance? " : "New to the crew? "}
-            </Text>
-            <Text
-              as="a"
-              size="small"
-              weight="semibold"
+          <p className={styles.switch}>
+            {isSignup ? "Already have an account? " : "New here? "}
+            <Link
+              as={NextLink}
               href={isSignup ? "/login" : "/login?mode=signup"}
-              style={{ color: "var(--fgColor-accent)", textDecoration: "none" }}
             >
-              {isSignup ? "Sign in" : "Request clearance"}
-            </Text>
-          </div>
-        </section>
+              {isSignup ? "Sign in" : "Sign up"}
+            </Link>
+          </p>
+        </Card>
       </div>
     </main>
   );

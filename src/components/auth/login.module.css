@@ -1,0 +1,110 @@
+/* Login / signup. A brand moment: the space backdrop renders here, with a
+   plain-language intro beside a single form card. Tokens only, no motion. */
+
+.scene {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 100dvh;
+  padding: var(--mc-space-6) var(--mc-space-4);
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: clamp(var(--mc-space-6), 6vw, 5rem);
+  align-items: center;
+  width: 100%;
+  max-width: 62rem;
+}
+
+.intro {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.headline {
+  margin-top: var(--mc-space-6);
+  font-size: clamp(1.875rem, 4vw, 2.75rem);
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.lede {
+  max-width: 44ch;
+  margin-top: var(--mc-space-4);
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--fgColor-muted);
+  text-wrap: pretty;
+}
+
+.highlights {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mc-space-3);
+  margin: var(--mc-space-6) 0 0;
+  padding: var(--mc-space-5) 0 0;
+  border-top: 1px solid var(--borderColor-default);
+  list-style: none;
+  align-self: stretch;
+}
+
+.highlight {
+  display: flex;
+  align-items: center;
+  gap: var(--mc-space-3);
+  font-size: 0.875rem;
+  color: var(--fgColor-default);
+}
+
+.highlightIcon {
+  display: inline-flex;
+  color: var(--fgColor-accent);
+}
+
+.formCard {
+  box-shadow: var(--mc-shadow-raised);
+}
+
+.formLede {
+  margin: var(--mc-space-1) 0 var(--mc-space-5);
+  font-size: 0.875rem;
+  color: var(--fgColor-muted);
+}
+
+.flash {
+  margin-bottom: var(--mc-space-4);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mc-space-4);
+}
+
+.switch {
+  margin: var(--mc-space-5) 0 0;
+  padding-top: var(--mc-space-4);
+  border-top: 1px solid var(--borderColor-muted);
+  font-size: 0.875rem;
+  text-align: center;
+  color: var(--fgColor-muted);
+}
+
+@media (max-width: 767.98px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 27.5rem;
+  }
+
+  .highlights {
+    display: none;
+  }
+}

@@ -1,10 +1,10 @@
-"use client";
-
-import { useMemo } from "react";
 import styles from "./space-backdrop.module.css";
 
 /**
- * Fixed, decorative starfield rendered behind the authenticated app.
+ * Fixed, decorative backdrop for brand moments only (login, setup welcome
+ * and completion) — never behind working screens. Static by design: a
+ * sparse starfield, two soft glows, and one orbit arc.
+ *
  * Star positions use a seeded PRNG so server and client markup match
  * (no hydration mismatch) while still looking randomly scattered.
  */
@@ -18,45 +18,31 @@ function mulberry32(seed: number) {
   };
 }
 
-export function SpaceBackdrop({ count = 110 }: { count?: number }) {
-  const stars = useMemo(() => {
-    const rand = mulberry32(19931207);
-    return Array.from({ length: count }, () => {
-      const size = 1 + rand() * 2;
-      return {
-        top: `${rand() * 100}%`,
-        left: `${rand() * 100}%`,
-        width: `${size}px`,
-        height: `${size}px`,
-        duration: `${3 + rand() * 5}s`,
-        delay: `${rand() * 5}s`,
-        opacity: 0.25 + rand() * 0.7,
-      };
-    });
-  }, [count]);
+function buildStars(count: number) {
+  const rand = mulberry32(19931207);
+  return Array.from({ length: count }, () => {
+    const size = 0.75 + rand() * 1.25;
+    return {
+      top: `${rand() * 100}%`,
+      left: `${rand() * 100}%`,
+      width: `${size}px`,
+      height: `${size}px`,
+      opacity: 0.15 + rand() * 0.5,
+    };
+  });
+}
+
+export function SpaceBackdrop({ count = 70 }: { count?: number }) {
+  const stars = buildStars(count);
 
   return (
     <div className={styles.backdrop} aria-hidden="true">
       <div className={styles.stars}>
-        {stars.map((s, i) => (
-          <span
-            key={i}
-            className={styles.star}
-            style={
-              {
-                top: s.top,
-                left: s.left,
-                width: s.width,
-                height: s.height,
-                opacity: s.opacity,
-                "--twinkle-duration": s.duration,
-                "--twinkle-delay": s.delay,
-              } as React.CSSProperties
-            }
-          />
+        {stars.map((star, i) => (
+          <span key={i} className={styles.star} style={star} />
         ))}
-        <span className={styles.shootingStar} />
       </div>
+      <span className={styles.orbit} />
     </div>
   );
 }

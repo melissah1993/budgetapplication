@@ -1,0 +1,21 @@
+.heading {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.description {
+  margin: var(--mc-space-1) 0 var(--mc-space-4);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--fgColor-muted);
+}
+
+.status {
+  min-height: 1.25rem;
+  margin: var(--mc-space-2) 0 0;
+  font-size: 0.75rem;
+  line-height: 1.25rem;
+  color: var(--fgColor-muted);
+}

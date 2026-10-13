@@ -1,10 +1,12 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Heading, Text, SegmentedControl } from "@primer/react";
+import { SegmentedControl } from "@primer/react";
 import { SunIcon, MoonIcon, DeviceDesktopIcon } from "@primer/octicons-react";
 import { setColorModePreference } from "@/server/actions/preferences";
 import type { ColorModePreference } from "@/lib/theme/color-mode";
+import { Card } from "@/components/ui/card";
+import styles from "./appearance-toggle.module.css";
 
 const OPTIONS: {
   value: ColorModePreference;
@@ -38,23 +40,13 @@ export function AppearanceToggle({
   const selectedIndex = OPTIONS.findIndex((o) => o.value === mode);
 
   return (
-    <div
-      style={{
-        border: "1px solid var(--borderColor-default)",
-        borderRadius: "var(--mc-radius-surface, 12px)",
-        padding: "1.25rem",
-      }}
-    >
-      <Heading as="h2" variant="small" style={{ marginBottom: "0.25rem" }}>
+    <Card as="section" padding="large" aria-labelledby="appearance-heading">
+      <h2 id="appearance-heading" className={styles.heading}>
         Appearance
-      </Heading>
-      <Text
-        as="p"
-        size="small"
-        style={{ color: "var(--fgColor-muted)", marginBottom: "1rem" }}
-      >
+      </h2>
+      <p className={styles.description}>
         Choose how Mission Control looks on this device.
-      </Text>
+      </p>
 
       <SegmentedControl aria-label="Appearance" onChange={handleChange}>
         {OPTIONS.map((option, index) => (
@@ -68,15 +60,9 @@ export function AppearanceToggle({
         ))}
       </SegmentedControl>
 
-      {isPending ? (
-        <Text
-          as="p"
-          size="small"
-          style={{ color: "var(--fgColor-muted)", marginTop: "0.75rem" }}
-        >
-          Updating…
-        </Text>
-      ) : null}
-    </div>
+      <p className={styles.status} aria-live="polite">
+        {isPending ? "Updating…" : ""}
+      </p>
+    </Card>
   );
 }
