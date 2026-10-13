@@ -19,7 +19,17 @@ function subscribeToSystemScheme(onChange: () => void) {
  * `mc-color-mode` cookie as Settings → Appearance; "Match system" is only
  * offered there, so choosing here replaces it with an explicit theme.
  */
-export function ThemeToggle({ mode }: { mode: ColorModePreference }) {
+export function ThemeToggle({
+  mode,
+  className,
+  labelClassName,
+}: {
+  mode: ColorModePreference;
+  /** Replaces the default icon-button styling, e.g. a sidebar row. */
+  className?: string;
+  /** When set, the target theme's name is shown beside the icon. */
+  labelClassName?: string;
+}) {
   const [optimisticMode, setOptimisticMode] = useOptimistic(mode);
   const [, startTransition] = useTransition();
   // Only consulted for "auto". The server can't know the OS setting, so it
@@ -48,12 +58,17 @@ export function ThemeToggle({ mode }: { mode: ColorModePreference }) {
   return (
     <button
       type="button"
-      className={styles.toggle}
+      className={className ?? styles.toggle}
       aria-label={label}
       title={label}
       onClick={handleClick}
     >
       {isDark ? <SunIcon size={16} /> : <MoonIcon size={16} />}
+      {labelClassName ? (
+        <span className={labelClassName}>
+          {isDark ? "Light theme" : "Dark theme"}
+        </span>
+      ) : null}
     </button>
   );
 }

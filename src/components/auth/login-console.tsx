@@ -19,6 +19,8 @@ import {
 } from "@primer/octicons-react";
 import { login, signup } from "@/server/actions/auth";
 import { BrandLockup } from "@/components/brand/brand-mark";
+import { ThemeToggle } from "@/components/settings/theme-toggle";
+import type { ColorModePreference } from "@/lib/theme/color-mode";
 import { SpaceBackdrop } from "@/components/shell/space-backdrop";
 import { Card } from "@/components/ui/card";
 import styles from "./login.module.css";
@@ -31,6 +33,7 @@ const highlights = [
 
 interface LoginConsoleProps {
   isSignup: boolean;
+  colorMode: ColorModePreference;
   error?: string;
   notice?: string;
   redirect?: string;
@@ -38,6 +41,7 @@ interface LoginConsoleProps {
 
 export function LoginConsole({
   isSignup,
+  colorMode,
   error,
   notice,
   redirect,
@@ -45,6 +49,10 @@ export function LoginConsole({
   return (
     <main className={styles.scene}>
       <SpaceBackdrop />
+
+      <div className={styles.themeToggle}>
+        <ThemeToggle mode={colorMode} />
+      </div>
 
       <div className={styles.layout}>
         <section className={styles.intro}>

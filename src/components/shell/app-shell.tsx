@@ -21,6 +21,8 @@ import {
 } from "@primer/octicons-react";
 import { logout } from "@/server/actions/auth";
 import { BrandLockup, BrandMark } from "@/components/brand/brand-mark";
+import { ThemeToggle } from "@/components/settings/theme-toggle";
+import type { ColorModePreference } from "@/lib/theme/color-mode";
 import styles from "./app-shell.module.css";
 
 interface NavItem {
@@ -87,9 +89,11 @@ function NavLink({ item, pathname }: { item: NavItem; pathname: string }) {
 
 export function AppShell({
   userEmail,
+  colorMode,
   children,
 }: {
   userEmail: string;
+  colorMode: ColorModePreference;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -213,6 +217,11 @@ export function AppShell({
           <p className={styles.email} title={userEmail}>
             {userEmail}
           </p>
+          <ThemeToggle
+            mode={colorMode}
+            className={styles.item}
+            labelClassName={styles.itemLabel}
+          />
           <form action={logout}>
             <button type="submit" className={styles.item} title="Sign out">
               <SignOutIcon size={16} />

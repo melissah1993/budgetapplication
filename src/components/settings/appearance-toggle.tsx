@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useOptimistic, useTransition } from "react";
 import { SegmentedControl } from "@primer/react";
 import { SunIcon, MoonIcon, DeviceDesktopIcon } from "@primer/octicons-react";
 import { setColorModePreference } from "@/server/actions/preferences";
@@ -23,17 +23,19 @@ export function AppearanceToggle({
 }: {
   initialMode: ColorModePreference;
 }) {
-  const [mode, setMode] = useState(initialMode);
+  // Optimistic over the prop (not local state) so this stays in step when
+  // the theme is changed elsewhere, e.g. the sidebar toggle.
+  const [mode, setMode] = useOptimistic(initialMode);
   const [isPending, startTransition] = useTransition();
 
   function handleChange(index: number) {
     const next = OPTIONS[index]?.value;
     if (!next) return;
-    setMode(next);
-    startTransition(() => {
+    startTransition(async () => {
+      setMode(next);
       const formData = new FormData();
       formData.set("mode", next);
-      void setColorModePreference(formData);
+      await setColorModePreference(formData);
     });
   }
 

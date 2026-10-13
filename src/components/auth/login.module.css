@@ -12,6 +12,12 @@
   padding: var(--mc-space-6) var(--mc-space-4);
 }
 
+.themeToggle {
+  position: absolute;
+  top: var(--mc-space-4);
+  right: var(--mc-space-4);
+}
+
 .layout {
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
