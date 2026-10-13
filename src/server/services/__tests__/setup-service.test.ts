@@ -1,118 +1,264 @@
 import { describe, expect, it } from "vitest";
-import { persistSetupBuckets } from "@/server/services/setup-service";
-import { BudgetsService } from "@/server/services/budgets-service";
+import {
+  setupPlanSchema,
+  type ValidatedSetupPlan,
+} from "@/lib/validation/setup-plan";
+import {
+  SetupPlanRuleError,
+  SetupService,
+  buildSetupPlanRows,
+} from "@/server/services/setup-service";
 import type {
-  BudgetBucketRecord,
-  BudgetBucketTargetWrite,
-  BudgetBucketWrite,
-  BudgetsRepository,
-} from "@/server/repositories/budgets-repository";
+  ProfileSettings,
+  ProfilesRepository,
+} from "@/server/repositories/profiles-repository";
 import type {
-  GoalFundingTarget,
-  GoalsRepository,
-} from "@/server/repositories/goals-repository";
-import type { GoalRecord, SafeToSpendObligation } from "@/types/finance";
+  SetupPlanOutcome,
+  SetupPlanRows,
+  SetupRepository,
+} from "@/server/repositories/setup-repository";
 
 const USER = "11111111-1111-1111-1111-111111111111";
-const PERIOD = "44444444-4444-4444-4444-444444444444";
 
-class ReversingBudgetsRepository implements BudgetsRepository {
-  inserted: BudgetBucketRecord[] = [];
-  targets: BudgetBucketTargetWrite[] = [];
+/** Synthetic plan; amounts are illustrative only. */
+function plan(overrides: Partial<ValidatedSetupPlan> = {}): ValidatedSetupPlan {
+  return setupPlanSchema.parse({
+    buckets: [
+      {
+        id: "client-housing",
+        name: "Housing",
+        monthlyTarget: 1200,
+        type: "essential",
+        limitMode: "hard",
+      },
+      {
+        id: "client-travel",
+        name: "Travel",
+        monthlyTarget: 80.5,
+        type: "savings",
+        limitMode: "none",
+      },
+      {
+        id: "client-debt",
+        name: "Debt Payments",
+        monthlyTarget: 250,
+        type: "debt",
+        limitMode: "none",
+      },
+    ],
+    goals: [
+      {
+        id: "client-trip",
+        name: "Trip",
+        type: "travel",
+        targetAmount: 2000,
+        currentAmount: 300,
+        targetDate: "2027-06-01",
+        priority: "medium",
+        fundingBucketId: "client-travel",
+      },
+      {
+        id: "client-card",
+        name: "Pay Off Card",
+        type: "debt_payoff",
+        targetAmount: 0,
+        currentAmount: 3400,
+        targetDate: "",
+        priority: "high",
+        fundingBucketId: "client-debt",
+      },
+    ],
+    ...overrides,
+  });
+}
 
-  async getCurrentMonthlyPeriod() {
-    return null;
-  }
-  async listTargetsForPeriod() {
-    return [];
-  }
-  async listSpendEntriesForPeriod() {
-    return [];
-  }
-  async getBucket(): Promise<BudgetBucketRecord | null> {
-    return null;
-  }
-  async listBucketsFundingGoal(): Promise<BudgetBucketRecord[]> {
-    return [];
-  }
-  async insertBuckets(
-    _userId: string,
-    rows: BudgetBucketWrite[],
-  ): Promise<BudgetBucketRecord[]> {
-    const created = rows.map((row, index) => ({
-      id: row.id ?? `generated-${index}`,
-      name: row.name,
-      bucketType: row.bucketType,
-      fundedGoalId: row.fundedGoalId,
-    }));
-    this.inserted = created;
-    // Reproduce the RETURNING-reorder hazard: SQL may not echo VALUES order.
-    return [...created].reverse();
-  }
-  async updateBucket(): Promise<BudgetBucketRecord> {
-    throw new Error("unused");
-  }
-  async insertTargets(
-    _userId: string,
-    _periodId: string,
-    rows: BudgetBucketTargetWrite[],
-  ): Promise<void> {
-    this.targets = rows;
+function sequentialIds(): () => string {
+  let next = 0;
+  return () => {
+    next += 1;
+    return `id-${next}`;
+  };
+}
+
+class RecordingSetupRepository implements SetupRepository {
+  calls: Array<{
+    rows: SetupPlanRows;
+    period: { year: number; month: number };
+  }> = [];
+
+  constructor(private readonly outcome: SetupPlanOutcome = "saved") {}
+
+  async savePlan(
+    rows: SetupPlanRows,
+    period: { year: number; month: number },
+  ): Promise<SetupPlanOutcome> {
+    this.calls.push({ rows, period });
+    return this.outcome;
   }
 }
 
-class EmptyGoalsRepository implements GoalsRepository {
-  async listActiveGoals(): Promise<GoalRecord[]> {
-    return [];
+class FixedProfilesRepository implements ProfilesRepository {
+  constructor(private readonly timeZone: string) {}
+  async getRequiredCashBufferCents(): Promise<bigint> {
+    return 0n;
   }
-  async getGoal(): Promise<GoalRecord | null> {
-    return null;
-  }
-  async listFundingTargetsForActivePeriod(): Promise<GoalFundingTarget[]> {
-    return [];
-  }
-  async listRecurringFundingCommitments(): Promise<SafeToSpendObligation[]> {
-    return [];
+  async getSettings(): Promise<ProfileSettings> {
+    return { timeZone: this.timeZone, onboardedAt: null };
   }
 }
 
-describe("persistSetupBuckets", () => {
-  it("pairs targets by bucket id when insert returns rows reversed", async () => {
-    const budgets = new ReversingBudgetsRepository();
-    const service = new BudgetsService(budgets, new EmptyGoalsRepository());
+describe("buildSetupPlanRows", () => {
+  it("keeps each bucket's monthly amount on that bucket's own row", () => {
+    const rows = buildSetupPlanRows(plan(), sequentialIds());
 
-    await persistSetupBuckets(
-      service,
-      USER,
-      PERIOD,
-      [
-        {
-          id: "client-housing",
-          name: "Housing",
-          monthlyTarget: 1200,
-          type: "essential",
-          limitMode: "hard",
-        },
-        {
-          id: "client-dining",
-          name: "Dining",
-          monthlyTarget: 80,
-          type: "discretionary",
-          limitMode: "none",
-        },
-      ],
-      new Map(),
+    const byName = new Map(rows.buckets.map((row) => [row.name, row]));
+    expect(byName.get("Housing")).toMatchObject({
+      bucketType: "essential",
+      monthlyTargetCents: 120_000n,
+      capType: "hard",
+      sortOrder: 0,
+    });
+    expect(byName.get("Travel")).toMatchObject({
+      monthlyTargetCents: 8_050n,
+      capType: "none",
+      sortOrder: 1,
+    });
+  });
+
+  it("links a funding bucket to its goal by generated id", () => {
+    const rows = buildSetupPlanRows(plan(), sequentialIds());
+
+    const trip = rows.goals.find((goal) => goal.name === "Trip");
+    const card = rows.goals.find((goal) => goal.name === "Pay Off Card");
+    const byName = new Map(rows.buckets.map((row) => [row.name, row]));
+
+    expect(byName.get("Travel")?.fundedGoalId).toBe(trip?.id);
+    expect(byName.get("Debt Payments")?.fundedGoalId).toBe(card?.id);
+    expect(byName.get("Housing")?.fundedGoalId).toBeNull();
+  });
+
+  it("stores a savings goal's target and funded amount as entered", () => {
+    const rows = buildSetupPlanRows(plan(), sequentialIds());
+
+    expect(rows.goals.find((goal) => goal.name === "Trip")).toMatchObject({
+      goalType: "travel",
+      amounts: {
+        kind: "savings",
+        targetCents: 200_000n,
+        fundedCents: 30_000n,
+      },
+      targetDate: "2027-06-01",
+      priority: 2,
+    });
+  });
+
+  it("stores a debt goal's balance as the amount to eliminate", () => {
+    const rows = buildSetupPlanRows(plan(), sequentialIds());
+
+    expect(
+      rows.goals.find((goal) => goal.name === "Pay Off Card"),
+    ).toMatchObject({
+      goalType: "debt_payoff",
+      amounts: {
+        kind: "debt",
+        startingBalanceCents: 340_000n,
+        paidDownCents: 0n,
+      },
+      targetDate: null,
+      priority: 1,
+    });
+  });
+
+  it("rejects a savings goal funded by a debt bucket, naming both", () => {
+    const base = plan();
+    const mismatched = plan({
+      goals: [{ ...base.goals[0]!, fundingBucketId: "client-debt" }],
+    });
+
+    expect(() => buildSetupPlanRows(mismatched)).toThrow(SetupPlanRuleError);
+    expect(() => buildSetupPlanRows(mismatched)).toThrow(/Debt Payments/);
+    expect(() => buildSetupPlanRows(mismatched)).toThrow(/Trip/);
+  });
+
+  it("rejects a goal funded by an essential bucket", () => {
+    const base = plan();
+    const mismatched = plan({
+      goals: [{ ...base.goals[0]!, fundingBucketId: "client-housing" }],
+    });
+
+    expect(() => buildSetupPlanRows(mismatched)).toThrow(SetupPlanRuleError);
+  });
+});
+
+describe("SetupService.savePlan", () => {
+  it("hands the whole plan to the repository in a single call", async () => {
+    const setup = new RecordingSetupRepository();
+    const service = new SetupService(
+      setup,
+      new FixedProfilesRepository("America/New_York"),
     );
 
-    const byId = new Map(budgets.targets.map((row) => [row.bucketId, row]));
-    const housing = budgets.inserted.find((row) => row.name === "Housing");
-    const dining = budgets.inserted.find((row) => row.name === "Dining");
+    const outcome = await service.savePlan(
+      USER,
+      plan(),
+      new Date("2026-10-13T15:00:00.000Z"),
+    );
 
-    expect(housing).toBeDefined();
-    expect(dining).toBeDefined();
-    expect(byId.get(housing!.id)?.plannedCents).toBe(120_000n);
-    expect(byId.get(housing!.id)?.capType).toBe("hard");
-    expect(byId.get(dining!.id)?.plannedCents).toBe(8_000n);
-    expect(byId.get(dining!.id)?.capType).toBe("none");
+    expect(outcome).toBe("saved");
+    expect(setup.calls).toHaveLength(1);
+    expect(setup.calls[0]?.rows.buckets).toHaveLength(3);
+    expect(setup.calls[0]?.rows.goals).toHaveLength(2);
+    expect(setup.calls[0]?.period).toEqual({ year: 2026, month: 10 });
+  });
+
+  it("opens the plan in the user's current month, not the UTC month", async () => {
+    const setup = new RecordingSetupRepository();
+    const service = new SetupService(
+      setup,
+      new FixedProfilesRepository("America/Los_Angeles"),
+    );
+
+    // 02:00 UTC on Nov 1 is still the evening of Oct 31 in Los Angeles.
+    await service.savePlan(USER, plan(), new Date("2026-11-01T02:00:00.000Z"));
+
+    expect(setup.calls[0]?.period).toEqual({ year: 2026, month: 10 });
+  });
+
+  it("rolls the year when the user's month is January", async () => {
+    const setup = new RecordingSetupRepository();
+    const service = new SetupService(
+      setup,
+      new FixedProfilesRepository("Pacific/Auckland"),
+    );
+
+    // 12:00 UTC on Dec 31 is already Jan 1 in Auckland.
+    await service.savePlan(USER, plan(), new Date("2026-12-31T12:00:00.000Z"));
+
+    expect(setup.calls[0]?.period).toEqual({ year: 2027, month: 1 });
+  });
+
+  it("reports an already-onboarded user without treating it as an error", async () => {
+    const service = new SetupService(
+      new RecordingSetupRepository("already_onboarded"),
+      new FixedProfilesRepository("UTC"),
+    );
+
+    await expect(
+      service.savePlan(USER, plan(), new Date("2026-10-13T15:00:00.000Z")),
+    ).resolves.toBe("already_onboarded");
+  });
+
+  it("writes nothing when the plan breaks a funding rule", async () => {
+    const setup = new RecordingSetupRepository();
+    const service = new SetupService(setup, new FixedProfilesRepository("UTC"));
+    const base = plan();
+    const mismatched = plan({
+      goals: [{ ...base.goals[0]!, fundingBucketId: "client-housing" }],
+    });
+
+    await expect(
+      service.savePlan(USER, mismatched, new Date("2026-10-13T15:00:00.000Z")),
+    ).rejects.toBeInstanceOf(SetupPlanRuleError);
+    expect(setup.calls).toHaveLength(0);
   });
 });

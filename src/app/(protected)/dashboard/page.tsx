@@ -1,21 +1,14 @@
 import { getUser } from "@/lib/supabase/get-user";
 import { createClient } from "@/lib/supabase/server";
-import { formatCents } from "@/lib/money/format";
+import { isoDateInTimeZone } from "@/lib/dates/time-zone";
+import { buildDashboardViewModel } from "@/features/dashboard";
 import { SafeToSpendService } from "@/server/services/safe-to-spend-service";
 import { BudgetRemainingService } from "@/server/services/budget-remaining-service";
 import { GoalsService } from "@/server/services/goals-service";
 import { SupabaseGoalsRepository } from "@/server/repositories/goals-repository";
-import { formatGoalTrajectory } from "@/features/goals/trajectory-display";
+import { SupabaseProfilesRepository } from "@/server/repositories/profiles-repository";
 import type { AppSupabaseClient } from "@/server/supabase-client";
 import { DashboardView } from "@/components/dashboard/dashboard-view";
-
-function progressPercent(current: bigint, target: bigint): number {
-  if (target <= 0n) {
-    return 0;
-  }
-  const pct = Number((current * 100n) / target);
-  return Math.max(0, Math.min(100, pct));
-}
 
 export default async function DashboardPage() {
   const user = await getUser();
@@ -24,8 +17,17 @@ export default async function DashboardPage() {
   }
 
   const supabase = (await createClient()) as unknown as AppSupabaseClient;
-  const asOf = new Date().toISOString();
-  const asOfDate = asOf.slice(0, 10);
+  const now = new Date();
+  const asOf = now.toISOString();
+
+  // "Today" is the user's calendar date, not the server's: it decides which
+  // month's plan is current. Nothing else in the app links back to /setup, so
+  // the same read drives the "finish setup" prompt.
+  const { timeZone, onboardedAt } = await new SupabaseProfilesRepository(
+    supabase,
+  ).getSettings(user.id);
+  const asOfDate = isoDateInTimeZone(now, timeZone);
+  const setupIncomplete = !onboardedAt;
 
   // Both services read the same funding targets; sharing one repository lets
   // it serve that chain once for this render instead of twice.
@@ -40,70 +42,24 @@ export default async function DashboardPage() {
     goalsRepository,
   );
 
-  const [safeToSpend, budgetRemaining, goals, profile] = await Promise.all([
-    safeToSpendService.calculate(user.id, {
+  const [safeToSpend, budget, goals] = await Promise.all([
+    safeToSpendService.assess(user.id, {
       horizonStart: asOf,
       horizonEnd: asOf,
     }),
-    budgetService.calculateForDate(user.id, asOfDate),
+    // Before setup there is no plan, only the signup starter buckets. Reading
+    // the budget would materialize a month of $0 targets for them.
+    setupIncomplete ? null : budgetService.calculateForDate(user.id, asOfDate),
     goalsService.listActive(user.id, asOfDate),
-    // Drives the "finish setup" prompt below — nothing else in the app links
-    // back to /setup, so a skipped first run was otherwise unrecoverable.
-    supabase
-      .from("profiles")
-      .select("onboarded_at")
-      .eq("id", user.id)
-      .maybeSingle(),
   ]);
 
   return (
     <DashboardView
-      setupIncomplete={!profile.data?.onboarded_at}
-      safeToSpend={{
-        amount: formatCents(safeToSpend.amountCents),
-        nextPaycheckDate: safeToSpend.nextPaycheckDate ?? null,
-        lineItems: safeToSpend.lineItems.map((item) => ({
-          key: `${item.type}-${item.label}`,
-          label: item.label,
-          amount: formatCents(item.amountCents),
-        })),
-        warnings: safeToSpend.warnings,
-        assumptions: safeToSpend.assumptions,
-      }}
-      budget={
-        budgetRemaining
-          ? {
-              discretionary: formatCents(
-                budgetRemaining.discretionaryRemainingCents,
-              ),
-              buckets: budgetRemaining.buckets.map((bucket) => ({
-                id: bucket.bucketId,
-                name: bucket.name,
-                type: bucket.bucketType,
-                remaining: formatCents(bucket.remainingCents),
-              })),
-            }
-          : null
-      }
-      goals={goals.map((goal) => {
-        const fundingLabel =
-          goal.fundingBuckets.length > 0
-            ? `Funded by ${goal.fundingBuckets.map((bucket) => bucket.bucketName).join(", ")}`
-            : null;
-        const trajectoryLabel =
-          goal.fundingBuckets.length > 0
-            ? formatGoalTrajectory(goal.trajectory)
-            : null;
-
-        return {
-          id: goal.id,
-          name: goal.name,
-          current: formatCents(goal.currentCents),
-          target: formatCents(goal.targetCents),
-          progress: progressPercent(goal.currentCents, goal.targetCents),
-          fundingLabel,
-          trajectoryLabel,
-        };
+      {...buildDashboardViewModel({
+        setupIncomplete,
+        safeToSpend,
+        budget,
+        goals,
       })}
     />
   );

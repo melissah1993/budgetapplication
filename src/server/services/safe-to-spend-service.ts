@@ -1,5 +1,9 @@
 import type { SafeToSpendResult } from "@/types/finance";
 import { calculateSafeToSpend } from "@/domain/cash-flow/safe-to-spend";
+import {
+  assessSafeToSpendReadiness,
+  type SafeToSpendAssessment,
+} from "@/domain/cash-flow/safe-to-spend-readiness";
 import { resolveCommittedGoalContributions } from "@/domain/goals/resolve-goal-commitments";
 import {
   SupabaseAccountsRepository,
@@ -62,6 +66,38 @@ export class SafeToSpendService {
       new SupabasePaychecksRepository(client),
       goals ?? new SupabaseGoalsRepository(client),
     );
+  }
+
+  /**
+   * The entry point for anything shown to a user: calculates only when the
+   * inputs exist, and otherwise reports what is missing. `calculate` on its
+   * own returns a plausible-looking amount from an empty ledger.
+   */
+  async assess(
+    userId: string,
+    horizon: SafeToSpendHorizon,
+  ): Promise<SafeToSpendAssessment> {
+    const asOfDate = horizon.horizonStart.slice(0, 10);
+    const [accounts, nextPaycheck, activeRecurringBillCount] =
+      await Promise.all([
+        this.accounts.listSpendableBalances(userId),
+        this.paychecks.getNextPaycheck(userId, asOfDate),
+        this.bills.countActiveBills(userId),
+      ]);
+
+    const readiness = assessSafeToSpendReadiness({
+      accounts,
+      hasUpcomingPaycheck: nextPaycheck !== null,
+      activeRecurringBillCount,
+    });
+    if (!readiness.ready) {
+      return { status: "unavailable", missing: readiness.missing };
+    }
+
+    return {
+      status: "available",
+      result: await this.calculate(userId, horizon),
+    };
   }
 
   async calculate(

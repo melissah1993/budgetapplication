@@ -212,8 +212,44 @@ export interface BudgetRemainingBucketResult {
 export interface BudgetRemainingResult {
   periodId: string;
   buckets: BudgetRemainingBucketResult[];
+  /** Sum of every bucket's planned amount for the period. */
+  totalPlannedCents: MoneyCents;
   discretionaryRemainingCents: MoneyCents;
+  /**
+   * False until at least one transaction counts toward a bucket. Without
+   * spending, "remaining" is just the plan restated and must not be shown as
+   * if it were measured.
+   */
+  hasSpendActivity: boolean;
   assumptions: string[];
+}
+
+/** One active bucket in a month's plan. */
+export interface PlanBucket {
+  id: string;
+  name: string;
+  bucketType: BucketType;
+  /** Effective amount for the month: that month's row, else the default. */
+  plannedCents: MoneyCents;
+  capType: "none" | "soft" | "hard";
+  fundedGoal: { id: string; name: string } | null;
+}
+
+export interface ArchivedBucket {
+  id: string;
+  name: string;
+  bucketType: BucketType;
+  /** ISO timestamp. */
+  archivedAt: string;
+}
+
+/** The user's plan for one month, as the Budgets tab reads it. */
+export interface BudgetPlan {
+  /** First day of the month the plan is for (YYYY-MM-DD). */
+  monthStartsOn: string;
+  buckets: PlanBucket[];
+  totalPlannedCents: MoneyCents;
+  archived: ArchivedBucket[];
 }
 
 export interface CategorizationRule {
@@ -275,19 +311,58 @@ export interface GoalTrajectory {
   assumptions: string[];
 }
 
+/**
+ * A goal's money, named for what it means. Savings goals accumulate toward a
+ * target; debt goals pay down a balance. The two are never interchangeable,
+ * so each has its own field names (see src/domain/goals/goal-amounts.ts).
+ */
+export type GoalAmounts =
+  | {
+      kind: "savings";
+      /** The amount to accumulate. */
+      targetCents: MoneyCents;
+      /** The amount funded so far — the authoritative figure for progress. */
+      fundedCents: MoneyCents;
+    }
+  | {
+      kind: "debt";
+      /** The balance to eliminate, as entered when the goal was created. */
+      startingBalanceCents: MoneyCents;
+      /** The amount paid toward it so far. */
+      paidDownCents: MoneyCents;
+    };
+
+/** `cancelled` is what the product calls archived. */
+export type GoalStatus = "active" | "paused" | "completed" | "cancelled";
+
+/** Why a goal has no projection. Each reads differently to the user. */
+export type GoalForecastUnavailableReason =
+  /** Completed or archived: there is nothing left to project. */
+  | "not_active"
+  /** Paused: the money may still be budgeted, but the goal is not on track. */
+  | "paused"
+  /** An honest payoff date needs interest, and so rate history. */
+  | "debt_requires_rate_history"
+  /** No bucket funds it — including when its bucket was archived. */
+  | "no_funding_source";
+
+/** A labeled projection, or the reason there is not one. Never stored. */
+export type GoalForecast =
+  | { status: "available"; trajectory: GoalTrajectory }
+  | { status: "unavailable"; reason: GoalForecastUnavailableReason };
+
 export interface GoalRecord {
   id: string;
   name: string;
   goalType: GoalType;
-  targetCents: MoneyCents;
-  currentCents: MoneyCents;
-  status: "active" | "paused" | "completed" | "cancelled";
+  amounts: GoalAmounts;
+  status: GoalStatus;
   priority: number;
   targetDate?: string | null;
 }
 
 export interface GoalSummary extends GoalRecord {
+  /** The bucket that funds the goal — at most one. */
   fundingBuckets: GoalFundingBucket[];
-  /** Null for debt-purpose goals — forecast is out of scope until rate history. */
-  trajectory: GoalTrajectory | null;
+  forecast: GoalForecast;
 }

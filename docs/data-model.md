@@ -112,6 +112,54 @@ erDiagram
   import_rows ||--o| transactions : commits_to
 ```
 
+### Bucket plan vs period instance
+
+- The recurring plan lives on the bucket: `default_monthly_target_cents` and `default_cap_type`.
+- A period instance lives in `budget_bucket_targets` for that month (planned amount, cap, rollover).
+- **Precedence:** if a `budget_bucket_targets` row exists for the bucket in that period, it is the effective target — including an explicit `planned_cents = 0`. If no row exists, the bucket default is the effective target.
+- `ensure_monthly_period` materializes the monthly period (upsert on `(user_id, year, month)` where monthly) and snapshots missing target rows from those defaults on first read of a new month. Existing rows are never overwritten, so an override survives and a later change to the bucket default applies only to months not yet opened. Archived buckets are not carried into a new month.
+- Materialize the **current** month only. Opening a past month would snapshot today's plan into history; a read of an unopened past month should resolve through the bucket default instead.
+- "Current month" is the calendar month of today's date in the user's timezone (`profiles.timezone`), resolved once at the request boundary by `src/lib/dates/time-zone.ts` and passed down. Setup and every read use the same rule.
+- Active bucket names are unique per user (`archived_at IS NULL` only). Archiving a bucket frees the name.
+- Buckets are archived (`archived_at` set, `is_active = false`), never deleted: `transactions`, `categorization_rules`, and `recurring_bills` reference them `ON DELETE SET NULL`. Plan reads skip archived buckets; their target rows stay as history.
+- `sort_order` holds the user's bucket order (the order chosen in setup). Lists sort by it, then by name.
+
+### Editing the plan after setup
+
+The Budgets tab writes through two functions, both `SECURITY INVOKER` and owned by `auth.uid()`:
+
+- `save_budget_bucket(p_name, p_bucket_type, p_monthly_target_cents, p_cap_type, p_year, p_month, p_bucket_id default null)` creates a bucket (no id) or edits one, in one transaction with its target row. **The monthly amount takes effect now and from now on:** it becomes the bucket's recurring default and the given month's target row. Earlier months are never touched. There is no UI yet for a one-month-only override; the precedence rule above already supports one.
+- `set_budget_bucket_archived(p_bucket_id, p_archived)` archives or restores a bucket and writes an `audit_events` row (`bucket_archived` / `bucket_restored`, ids only) in the same transaction. Archiving clears `funded_goal_id` and returns the goal that lost its funding; the goal itself is not changed. Restoring does not re-link.
+- A new bucket is appended to the user's order (`sort_order = max + 1`).
+- The funding link is not edited from the Budgets tab — it is set from the goal's side (below). A type change is rejected by `BudgetsService.saveBucket` when the bucket funds a goal the new type could not fund.
+- Bucket-goal compatibility is enforced in the service, not by a database constraint or trigger. A caller who bypasses the service can only affect their own rows.
+
+The Goals tab writes through two more, on the same terms:
+
+- `save_goal(p_name, p_goal_type, p_target_cents, p_current_cents, p_priority, p_target_date default null, p_funding_bucket_id default null, p_goal_id default null)` creates a goal or edits one **and sets which bucket funds it**, in one transaction. Relinking releases the old bucket and links the new one together, so a goal is never left unfunded by a half-finished move and the one-funder-per-goal index is never tripped. It refuses a bucket that already funds a different goal. Only goals that are `active` or `paused` can be edited.
+- `set_goal_status(p_goal_id, p_status)` changes a goal's status and writes an `audit_events` row (`goal_status_changed`, with the old and new status and ids only). Setting the status a goal already has is a no-op.
+
+Status and funding:
+
+| Change                | Funding bucket                                                             |
+| --------------------- | -------------------------------------------------------------------------- |
+| Pause                 | Keeps its link. The money is still budgeted; the goal shows no projection. |
+| Complete              | Released. The bucket stays in the plan with its amount, unassigned.        |
+| Archive (`cancelled`) | Released, the same way.                                                    |
+| Resume / reactivate   | Nothing is restored. A released link has to be chosen again.               |
+
+- **Causality runs one way.** A bucket's monthly amount is what funds its goal, so changing the bucket changes the goal's projection on the next read. Changing a goal — its target, its date, anything — never changes a bucket. Nothing synchronizes the two because nothing needs to: the projection is derived from both on every read.
+- A goal's kind cannot change on edit: a savings goal stays a savings goal and a debt goal a debt goal, because the two stored amounts mean different things for each (see Goal amounts).
+- There is no goal delete. "Archive" is the `cancelled` status.
+
+### First-run setup
+
+`save_setup_plan(p_plan jsonb, p_year integer, p_month integer)` writes the whole first-run plan in one transaction: it locks the caller's profile row, archives the signup starter buckets, inserts goals and buckets (each bucket carrying its own monthly amount and its goal link), calls `ensure_monthly_period` for the given month, and stamps `profiles.onboarded_at`. Any error rolls back every write.
+
+- `SECURITY INVOKER`, so RLS applies to every statement. The owner is `auth.uid()`; the payload carries no user id.
+- Idempotent: a caller whose profile is already onboarded gets `already_onboarded` and no writes. The profile row lock makes a concurrent second submission wait and then take that path.
+- The server action validates the payload with Zod (`src/lib/validation/setup-plan.ts`) and checks bucket-goal compatibility with the domain predicate before calling it. The function itself relies on table constraints: non-negative amounts, the composite tenant keys, and one funding bucket per goal.
+
 ### Bucket-goal funding
 
 - Cardinality is at most one bucket → zero-or-one goal (`budget_buckets.funded_goal_id`). A goal may be funded by at most one bucket (rules.md Savings and goals #10; partial unique index `budget_buckets_funded_goal_id_key`). A single bucket cannot point at more than one goal — there is no bucket-to-many-goals join table, and none is planned. Debt-payoff that looks like “one bucket, several debts” is not a second bucket-goal link; see the debt-optimizer note below.
@@ -119,6 +167,22 @@ erDiagram
 - A single debt-purpose bucket funding multiple debts (e.g. one "Debt Payoff" bucket split across several cards) is **not** modeled as one-bucket-to-many-goals. The bucket exposes a single pooled recurring amount; `src/domain/debt/debt-optimizer.ts` is the sole authority for splitting that amount across debts per the active payoff strategy (avalanche/snowball/hybrid/etc.). Do not add a bucket-goal allocation/split table to represent this — it would duplicate logic the optimizer already owns.
 - A bucket's recurring `budget_bucket_targets` amount for the active period is the source of a linked goal's recurring/committed contribution. Do not also create a recurring `paycheck_allocations` row with `allocation_type = 'goal'` for the same cadence — that double-counts the commitment. Direct `goal_id`-targeted allocations are reserved for one-off contributions outside the bucket's recurring cadence (bonus, windfall, manual transfer).
 - Goal trajectory ("on/off track") is a derived read, never stored (see Principle 9). Non-debt savings-goal trajectory (linear projection from the bucket's recurring committed amount) is in scope once bucket-goal linking ships. Debt-goal trajectory must include interest and is blocked on `debt_rate_history` and the debt optimizer — see Deferred, below.
+
+### Goal amounts
+
+A `goals` row has two amount columns, `target_cents` and `current_cents`. What they mean depends on the goal's purpose, and the two meanings are never interchangeable:
+
+| Goal purpose                              | `target_cents`                                   | `current_cents`             |
+| ----------------------------------------- | ------------------------------------------------ | --------------------------- |
+| Savings (every type except the two below) | The amount to accumulate                         | The amount funded so far    |
+| Debt (`debt_payoff`, `promo_payoff`)      | The balance to eliminate, as entered at creation | The amount paid down so far |
+
+Application code never reads the raw pair. `src/domain/goals/goal-amounts.ts` maps it to a tagged `GoalAmounts` value at the repository boundary — `{ kind: "savings", targetCents, fundedCents }` or `{ kind: "debt", startingBalanceCents, paidDownCents }` — and back again on write, so a debt balance cannot be passed where a savings target is expected. That file is the only place the convention is encoded.
+
+- **Funded amount.** `goals.current_cents` is the authoritative funded (or paid-down) amount. It is what setup writes and what the Goals tab will edit.
+- **`goal_contributions` is not wired.** The table exists, but nothing writes to it or reads from it, and progress must not be derived from it — every goal created in setup would read as $0 funded. When contributions are activated alongside paycheck allocations, `current_cents` becomes a maintained rollup (opening amount plus contributions), updated only by the service that records a contribution.
+- **The debt half is an interim convention.** It holds a starting balance, not a live one: nothing updates it as the real balance changes. It expires when debts are tracked (Phase 5): the goal is linked through `goals.linked_debt_id`, and balance, APR, and minimum payment are read from the `debts` row. **Never add balance, APR, or minimum-payment columns to `goals`.** Until then the UI calls this figure "Starting balance", never "Target", and shows no forecast (`rules.md` Savings and goals #14).
+- **`goals.is_emergency` is derived and deprecated.** `goal_type = 'emergency_fund'` is the source of truth. A trigger sets `is_emergency` from `goal_type` on every insert and update, so a written value is ignored and the two cannot disagree. Application code neither reads nor writes it; drop the column in a later migration. (Emergency _accounts_ are a separate fact: `financial_accounts.is_emergency_savings`, which is what safe-to-spend reads.)
 
 ## Combine vs separate
 
@@ -135,7 +199,7 @@ erDiagram
 
 - Discretionary rollover policy default: **expire**
 - Required cash buffer: **profile-level** (`profiles.required_cash_buffer_cents`)
-- Goal progress: **explicit contributions only** (bucket spend does not reduce goal funding). A bucket's recurring _allocation_ (planned target) drives a linked goal's recurring committed contribution and forecast; this is distinct from bucket _spend_ (actual transactions), which never affects goal funding.
+- Goal progress: the goal's stored funded amount (`goals.current_cents` — see Goal amounts). Bucket spend does not reduce goal funding. A bucket's recurring _allocation_ (planned target) drives a linked goal's recurring committed contribution and forecast; this is distinct from bucket _spend_ (actual transactions), which never affects goal funding.
 - Cash withdrawals: type `cash_withdrawal`, status `pending_categorization` until categorized
 - Budget periods: **auto monthly** primary; optional paycheck-scoped targets
 
@@ -156,6 +220,8 @@ erDiagram
 Every user-owned table has SELECT/INSERT/UPDATE/DELETE policies scoped to `auth.uid()` (`profiles` uses `id = auth.uid()`).  
 Server services must also derive `userId` from the session and never trust client-supplied ownership fields.
 
+Table privileges are granted explicitly in migrations, not inherited from project defaults: `authenticated` gets `SELECT, INSERT, UPDATE, DELETE` on RLS-enabled tables only, `service_role` gets all tables, and `anon` gets nothing. A migration that creates a user-owned table must enable RLS, add all four policies, **and** grant the table to `authenticated` and `service_role`. `scripts/schema-hardening.integration.sql` fails CI if an RLS table is not granted, or if a table without RLS is reachable by `authenticated`.
+
 ## Safe-to-spend vs budget-remaining
 
 These are **separate** derived calculations (not stored tables):
@@ -175,4 +241,4 @@ Goal-Safe Spend (spending guidance that accounts for goal delay) is a future con
 
 ## Signup seeding
 
-`handle_new_user` creates a `profiles` row and default **budget buckets** (system names for convenience only). Domain logic must not hard-code bucket names.
+`handle_new_user` creates a `profiles` row and default **budget buckets** (system names for convenience only). Domain logic must not hard-code bucket names. First-run setup archives these starter buckets and replaces them with the user's plan (see First-run setup).

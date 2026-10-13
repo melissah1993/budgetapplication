@@ -28,10 +28,16 @@ class FakeProfilesRepository implements ProfilesRepository {
   async getRequiredCashBufferCents(): Promise<MoneyCents> {
     return this.buffer;
   }
+  async getSettings() {
+    return { timeZone: "UTC", onboardedAt: null };
+  }
 }
 
 class FakeBillsRepository implements BillsRepository {
   constructor(private readonly bills: SafeToSpendObligation[]) {}
+  async countActiveBills(): Promise<number> {
+    return this.bills.length;
+  }
   async listCommittedDueBefore(): Promise<SafeToSpendObligation[]> {
     return this.bills;
   }
@@ -50,9 +56,11 @@ class FakePaychecksRepository implements PaychecksRepository {
       goals: SafeToSpendObligation[];
       extraDebt: SafeToSpendObligation[];
     } = { savings: [], goals: [], extraDebt: [] },
+    private readonly hasUpcomingPaycheck = true,
   ) {}
 
   async getNextPaycheck() {
+    if (!this.hasUpcomingPaycheck) return null;
     return {
       id: "p1",
       expectedOn: "2026-08-15",
@@ -76,6 +84,15 @@ class FakeGoalsRepository implements GoalsRepository {
   }
   async getGoal(): Promise<GoalRecord | null> {
     return null;
+  }
+  async listGoals(): Promise<GoalRecord[]> {
+    return this.listActiveGoals();
+  }
+  async saveGoal(): Promise<string> {
+    throw new Error("unused");
+  }
+  async setGoalStatus(): Promise<string | null> {
+    throw new Error("unused");
   }
   async listFundingTargetsForActivePeriod(): Promise<GoalFundingTarget[]> {
     return [];
@@ -214,5 +231,96 @@ describe("SafeToSpendService", () => {
       result.lineItems.filter((item) => item.type === "goal_contribution"),
     ).toHaveLength(0);
     expect(result.amountCents).toBe(140_000n);
+  });
+});
+
+describe("SafeToSpendService.assess", () => {
+  const horizon = {
+    horizonStart: "2026-08-02T00:00:00.000Z",
+    horizonEnd: "2026-08-02T00:00:00.000Z",
+  };
+  const rent = {
+    id: "33333333-3333-3333-3333-333333333333",
+    label: "Rent",
+    amountCents: 40_000n,
+    dueDate: "2026-08-10",
+  };
+
+  function assessWith(opts: {
+    accounts?: AccountBalance[];
+    bills?: SafeToSpendObligation[];
+    hasUpcomingPaycheck?: boolean;
+  }) {
+    return new SafeToSpendService(
+      new FakeAccountsRepository(opts.accounts ?? [checking]),
+      new FakeProfilesRepository(0n),
+      new FakeBillsRepository(opts.bills ?? [rent]),
+      new FakeDebtsRepository(),
+      new FakePaychecksRepository(
+        { savings: [], goals: [], extraDebt: [] },
+        opts.hasUpcomingPaycheck ?? true,
+      ),
+      new FakeGoalsRepository(),
+    ).assess("user-1", horizon);
+  }
+
+  it("returns no amount at all for a brand-new account with no data", async () => {
+    const assessment = await assessWith({
+      accounts: [],
+      bills: [],
+      hasUpcomingPaycheck: false,
+    });
+
+    expect(assessment).toEqual({
+      status: "unavailable",
+      missing: ["spendable_account", "upcoming_paycheck", "recurring_bills"],
+    });
+    expect(assessment).not.toHaveProperty("result");
+  });
+
+  it("does not treat emergency savings as a spendable account", async () => {
+    const assessment = await assessWith({
+      accounts: [
+        {
+          accountId: "22222222-2222-2222-2222-222222222222",
+          balanceCents: 500_000n,
+          isEmergencySavings: true,
+          accountType: "savings",
+        },
+      ],
+    });
+
+    expect(assessment).toEqual({
+      status: "unavailable",
+      missing: ["spendable_account"],
+    });
+  });
+
+  it("stays unavailable while no bills are on file", async () => {
+    const assessment = await assessWith({ bills: [] });
+
+    expect(assessment).toEqual({
+      status: "unavailable",
+      missing: ["recurring_bills"],
+    });
+  });
+
+  it("stays unavailable without an upcoming paycheck to bound the horizon", async () => {
+    const assessment = await assessWith({ hasUpcomingPaycheck: false });
+
+    expect(assessment).toEqual({
+      status: "unavailable",
+      missing: ["upcoming_paycheck"],
+    });
+  });
+
+  it("calculates once every input exists", async () => {
+    const assessment = await assessWith({});
+
+    expect(assessment.status).toBe("available");
+    if (assessment.status !== "available") return;
+    // 150,000 checking - 40,000 rent
+    expect(assessment.result.amountCents).toBe(110_000n);
+    expect(assessment.result.nextPaycheckDate).toBe("2026-08-15");
   });
 });

@@ -1,8 +1,16 @@
 import type { MoneyCents } from "@/types/finance";
 import type { AppSupabaseClient } from "@/server/supabase-client";
 
+export interface ProfileSettings {
+  /** IANA timezone used to interpret UTC timestamps at boundaries. */
+  timeZone: string;
+  /** Null until first-run setup has saved a plan. */
+  onboardedAt: string | null;
+}
+
 export interface ProfilesRepository {
   getRequiredCashBufferCents(userId: string): Promise<MoneyCents>;
+  getSettings(userId: string): Promise<ProfileSettings>;
 }
 
 export class SupabaseProfilesRepository implements ProfilesRepository {
@@ -20,5 +28,22 @@ export class SupabaseProfilesRepository implements ProfilesRepository {
     }
 
     return BigInt(data?.required_cash_buffer_cents ?? 0);
+  }
+
+  async getSettings(userId: string): Promise<ProfileSettings> {
+    const { data, error } = await this.client
+      .from("profiles")
+      .select("timezone, onboarded_at")
+      .eq("id", userId)
+      .maybeSingle();
+
+    if (error) {
+      throw new Error("Failed to load profile settings.");
+    }
+
+    return {
+      timeZone: data?.timezone ?? "UTC",
+      onboardedAt: data?.onboarded_at ?? null,
+    };
   }
 }

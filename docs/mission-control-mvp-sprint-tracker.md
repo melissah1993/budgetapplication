@@ -1,314 +1,252 @@
-# Mission Control --- MVP Sprint Tracker
+# Mission Control — Beta Roadmap and Sprint Tracker
 
-> Working roadmap for Mission Control. Update this file as features move
-> from planned → in progress → complete.
+> Working roadmap for the paid beta. Update this file in the same pull request
+> that changes a feature's status. It is a checklist, not a rulebook: where it
+> disagrees with `rules.md` or `financial-domain.md`, those win and this file
+> gets corrected.
 
-## Status Legend
+**Last verified against the repository:** 2026-10-13, branch `sprint-1b-stabilization`.
 
-- [ ] Planned
-- \[\~\] In progress
-- [x] Complete
-- \[!\] Blocked / needs decision
+Acceptance criteria for each phase live in [beta-release-criteria.md](beta-release-criteria.md).
+
+## Product direction
+
+Mission Control helps users understand where their money goes, what they need
+to pay, what they can safely spend, and whether they are progressing toward
+their financial goals. The primary differentiator is an explainable,
+trustworthy Safe to Spend calculation.
+
+The beta is a paid release: a $2/month founding-member plan.
+
+## Status states
+
+Use these states and no others. A feature is never "Complete" because a pure
+function or a placeholder page exists.
+
+| State               | Meaning                                                                                                             |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Not started         | No user-facing path. A database table or a read-only repository on its own still counts as not started.             |
+| Domain logic only   | Pure functions with unit tests exist; nothing a user can reach calls them.                                          |
+| UI only             | A screen or component exists but is not backed by persisted data.                                                   |
+| Persisted and wired | Works against the real database through the app. Unit and service tests pass; not yet proven by an end-to-end test. |
+| Tested end-to-end   | Covered by a passing Playwright flow, or a database integration test where the behavior lives in SQL.               |
+| Complete            | Tested end-to-end **and** meets the phase's acceptance criteria in `beta-release-criteria.md`.                      |
+| Blocked             | Cannot proceed; the blocker is named next to the item.                                                              |
 
 ---
 
-## Sprint 1 --- Financial Plan
+## Phase 0 — Design System v2
 
-**Goal:** Establish how the user wants money allocated and what they are
-working toward.
+**Goal:** a professional financial-planning interface: light and dark themes,
+restrained branding, clear typography, reusable components, responsive
+layouts.
 
-### Sprint 1A --- Foundation
+The current redesign is kept as is. Do not reintroduce the earlier themed
+copy ("Flight Deck", "All systems go", and similar); see `ui-tracking.md`
+UX-009.
 
-- [x] Mission Control application shell
-- [x] Navigation
-- [x] Dashboard foundation
-- [x] Financial Setup flow
-- [x] Budget Buckets UI
-- [x] Financial Goals UI
-- [x] Review Plan UI
-- [x] Initial Debts, Paychecks, Transactions, Imports, Budgets, Goals,
-      and Settings routes
+| Item                                                                                                     | Status              | Notes                                                                   |
+| -------------------------------------------------------------------------------------------------------- | ------------------- | ----------------------------------------------------------------------- |
+| Design tokens (color, spacing, radius, type scale)                                                       | Persisted and wired | `src/app/globals.css`                                                   |
+| Light / dark / match-system theme                                                                        | Persisted and wired | Stored in the `mc-color-mode` cookie; toggle in sidebar, login, landing |
+| Core primitives (`Card`, `FinancialMetric`, `PageHeader`, `StatusBadge`, `EmptyState`, `PlannedFeature`) | Persisted and wired | In use across the app                                                   |
+| Sidebar shell, responsive drawer                                                                         | Persisted and wired |                                                                         |
+| Login, landing page, setup wizard restyle                                                                | Persisted and wired |                                                                         |
+| Dashboard on the new primitives                                                                          | Persisted and wired |                                                                         |
+| Money inputs (`CurrencyInput`, `PercentageInput`)                                                        | Not started         | Design-refresh ticket 4. The wizard still uses plain number inputs.     |
+| Shared `Money` display component with locale grouping                                                    | Not started         | `formatCents` renders `$2000.00` with no thousands separator.           |
+| Accessibility and responsive verification pass                                                           | Not started         | Required before Phase 0 can be marked Complete.                         |
 
-### Sprint 1B --- Buckets → Goals
+---
 
-- \[\~\] Separate bucket purpose from spending classification
-- \[\~\] Bucket purposes: Spending / Savings / Debt
-- \[\~\] Spending buckets support Essential / Discretionary
-  classification
-- \[\~\] Savings and Debt buckets do not require Essential /
-  Discretionary
-- \[\~\] Add `Fund from` relationship to goals
-- \[\~\] Filter compatible funding buckets by goal type
-- \[\~\] Allow creation of a funding bucket while creating a goal
-- \[\~\] Use bucket allocation as the source of recurring goal
-  contributions
-- \[\~\] Add goal completion forecasts
-- \[\~\] Add On Trajectory / Off Trajectory status
-- \[\~\] Calculate required allocation to hit a target date
-- \[\~\] Update Review Plan to show Bucket → Goal relationships
-- [ ] Persist revised bucket/goal model
-- [ ] Remove remaining hard-coded sample budget/goal data from
-      dashboard
-- [ ] Validate calculations and edge cases
+## Phase 1 — Financial Plan (Sprint 1)
 
-Debt-goal forecasting deferred to Sprint 7 per rules.md Savings and
-goals #14 — 1B shows linkage and funded amount only.
+**Goal:** a user creates a monthly plan, connects goals to recurring
+allocations, sees labeled savings forecasts, and can manage all of it after
+setup.
 
 **Core model:** `Income → Buckets → Goals → Forecasts`
 
-**Exit criteria:** A user can create a monthly financial plan, connect
-long-term goals to recurring allocations, and see labeled savings
-forecasts. Debt-payoff goals show linkage and funded amount only.
+### Sprint 1A — Foundation
+
+| Item                                                | Status              |
+| --------------------------------------------------- | ------------------- |
+| Authentication, protected routes, application shell | Persisted and wired |
+| First-run setup wizard (buckets, goals, review)     | Persisted and wired |
+| Placeholder routes for unbuilt sections             | UI only             |
+
+### Sprint 1B — Buckets → Goals
+
+Ticket numbers refer to [sprint-1b-implementation-plan.md](sprint-1b-implementation-plan.md).
+
+| Ticket | Item                                                            | Status              | Notes                                                                                                                                                                                                                                                                                                                   |
+| ------ | --------------------------------------------------------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1      | Scope and documentation reconciled                              | Complete            | Docs only.                                                                                                                                                                                                                                                                                                              |
+| 2      | Schema hardening (tenant composite keys, unique monthly period) | Tested end-to-end   | `scripts/schema-hardening.integration.sql` runs in CI.                                                                                                                                                                                                                                                                  |
+| 3      | Setup no longer pairs targets by row order                      | Persisted and wired | Superseded by ticket 5: the amount now lives on the bucket row.                                                                                                                                                                                                                                                         |
+| 4      | Recurring monthly targets carry into new months                 | Tested end-to-end   | `scripts/setup-plan.integration.sql` passes in CI: carry-forward, overrides (including an explicit $0), and unchanged history. Database level only — no browser test yet.                                                                                                                                               |
+| 5      | Atomic setup persistence and input validation                   | Tested end-to-end   | One `save_setup_plan` transaction; Zod at the boundary. The same script passes in CI for rollback, repeat submission, and tenant isolation. Database level only — no browser test yet.                                                                                                                                  |
+| 12     | Dashboard truthfulness                                          | Persisted and wired | Planned allocation instead of "remaining"; Safe to Spend unavailable until its inputs exist. Layout, dialogs, both themes, and a 375px width were checked in a browser with synthetic data; not yet checked against a signed-in session.                                                                                |
+| 6      | Goal amount semantics (savings accumulation vs debt balance)    | Persisted and wired | Amounts are a tagged type (`savings` or `debt`) above the repository; the stored convention, the funded-amount authority, and the debt expiry are documented in `data-model.md`. `is_emergency` is derived from `goal_type` by a trigger.                                                                               |
+| 7      | Budgets tab, read                                               | Persisted and wired | `/budgets` lists active buckets by purpose with planned amount, limit, and funded goal; empty, archived, loading, error, and setup-incomplete states. Planned amounts only. Layout, dialogs, both themes, and a 375px width were checked in a browser with synthetic data; not yet checked against a signed-in session. |
+| 8      | Budgets tab, create / edit / archive                            | Persisted and wired | Create, rename, retarget, retype, change limit, archive (with a warning naming the goal), restore. No delete. Atomic writes with an audit event; covered by `scripts/setup-plan.integration.sql`. Becomes Tested end-to-end at the database level once that passes in CI.                                               |
+| 9      | Goals tab, read                                                 | Persisted and wired | `/goals` lists every goal with type, priority, status, progress, its funding bucket and that bucket's monthly amount, a labeled projection, and its assumptions. Debt goals, unfunded goals, and paused goals each say why they have no projection.                                                                     |
+| 10     | Goals tab, create / edit / relink / pause / archive             | Persisted and wired | Create, edit, relink atomically, pause, resume, complete, archive, reactivate. No delete. Funding compatibility and one-bucket-one-goal enforced server-side. Covered by `scripts/setup-plan.integration.sql`; becomes Tested end-to-end at the database level once that passes in CI.                                  |
+| 11     | Required-allocation solver                                      | Not started         | `required-monthly-allocation.ts` is listed in `architecture.md` but not written.                                                                                                                                                                                                                                        |
+| 13     | End-to-end test: Setup → Budgets → Goals → Dashboard            | Not started         | The only Playwright test is the unauthenticated redirect.                                                                                                                                                                                                                                                               |
+
+Already in place from earlier work:
+
+| Item                                                           | Status                                                                 |
+| -------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Bucket → goal funding link, compatibility, one funder per goal | Persisted and wired                                                    |
+| Savings-goal trajectory (linear projection, labeled)           | Persisted and wired                                                    |
+| Debt-goal forecast                                             | Not started — deferred to Phase 5 per `rules.md` Savings and goals #14 |
+
+**Remaining Sprint 1B work, in priority order:** 11 → 13.
+
+Not built, and not in any remaining ticket: creating a funding bucket from inside the goal form. A user adds the bucket on the Budgets tab first.
+
+**Exit criteria:** see Phase 1 in `beta-release-criteria.md`. In short: a user
+can complete setup, edit those same buckets and goals afterward, and the
+dashboard reads the same rows with no label asserting a value the system has
+not computed.
 
 ---
 
-## Sprint 2 --- Accounts
+## Phase 2 — Accounts + Transactions (Sprints 2 and 3)
 
-**Goal:** Teach Mission Control where money lives and what each account
-is for.
+**Goal:** Mission Control knows where money lives and what actually happened
+to it, without double-counting money that only moved.
 
-- [ ] Account CRUD
-- [ ] Account name, institution, and type
-- [ ] Account roles: Spending / Bills / Reserve / Savings / Debt /
-      External bill-pay
-- [ ] Current balance
-- [ ] Mark balances as spendable vs protected
-- [ ] Protected savings handling
-- [ ] Identify accounts owned by the user
-- [ ] Internal transfer relationships
-- [ ] External-owned-account / bill-pay handling
-- [ ] Include/exclude account from Safe to Spend
-- [ ] Account-level settings
-
-**Exit criteria:** Mission Control knows which balances are available,
-which are protected, and which transfers are simply money moving between
-the user's accounts.
+| Item                                                | Status            | Notes                                                                                    |
+| --------------------------------------------------- | ----------------- | ---------------------------------------------------------------------------------------- |
+| Manual account management (create, edit, close)     | Not started       | Table and a read-only repository exist.                                                  |
+| Account roles and protected balances                | Not started       | Only `is_emergency_savings` exists today.                                                |
+| Transaction ledger with search and filtering        | Not started       | `/transactions` is a placeholder.                                                        |
+| CSV import: upload, preview, column mapping, commit | Domain logic only | Generic parser and import service are unit tested; no upload path.                       |
+| Duplicate detection                                 | Domain logic only | Dedup hash and unique index exist; no UI.                                                |
+| Categorization and remembered rules                 | Domain logic only | `apply-rules.ts`.                                                                        |
+| Manual recategorization with audit trail            | Not started       |                                                                                          |
+| Internal transfer matching                          | Not started       | Transfers are already excluded from spending totals in domain code; matching is unbuilt. |
+| Credit-card payment classification                  | Domain logic only | Payment vs purchase types are distinct and tested; detection on import is unbuilt.       |
+| Savings contribution / withdrawal classification    | Not started       |                                                                                          |
 
 ---
 
-## Sprint 3 --- Transactions & Imports
+## Phase 3 — Paychecks + Bills (Sprint 4)
 
-**Goal:** Understand what actually happened to the user's money.
+**Goal:** Mission Control knows what money is coming in and what must be paid
+before the next paycheck.
 
-### Imports
-
-- [ ] CSV and bank statement upload
-- [ ] Import preview
-- [ ] Column mapping
-- [ ] Validation before commit
-- [ ] Duplicate detection
-
-### Transaction Engine
-
-- [ ] Transaction ledger
-- [ ] Merchant normalization
-- [ ] Bucket/category suggestions
-- [ ] Manual recategorization
-- [ ] Remember categorization rules
-- [ ] Essential vs discretionary classification
-- [ ] Search/filtering
-
-### Money Movement Intelligence
-
-- [ ] Detect and match internal transfers
-- [ ] Exclude internal transfers from spending
-- [ ] Recognize credit-card and debt payments
-- [ ] Recognize savings contributions and withdrawals
-- [ ] Handle transfers to external bill-pay accounts
-- [ ] Flag ambiguous transactions for review
-- [ ] Flag anomalies / unusual spending
-
-**Exit criteria:** Imported activity reconciles into actual spending,
-debt payments, savings movement, and transfers without double-counting
-money.
+| Item                               | Status            | Notes                                          |
+| ---------------------------------- | ----------------- | ---------------------------------------------- |
+| Recurring income and pay schedules | Not started       | Tables and a read-only repository exist.       |
+| Three-paycheck months              | Domain logic only | `detectThreePaycheckMonth`, from actual dates. |
+| Paycheck allocation validation     | Domain logic only | `allocate-paycheck.ts`.                        |
+| Recurring bills with due dates     | Not started       | No `/bills` route.                             |
+| Funding account per bill           | Not started       |                                                |
+| Upcoming obligations timeline      | Not started       |                                                |
 
 ---
 
-## Sprint 4 --- Paychecks & Bills
+## Phase 4 — Safe to Spend (Sprint 5)
 
-**Goal:** Understand what money is coming in and what must be paid
-before the next horizon.
+**Goal:** answer "How much can I safely spend right now?" with a number that
+is traceable to real balances and obligations.
 
-- [ ] Recurring income sources
-- [ ] Pay frequency and actual paycheck dates
-- [ ] Biweekly and semimonthly schedules
-- [ ] Three-paycheck months
-- [ ] Variable paycheck amounts
-- [ ] Confirmed vs projected income
-- [ ] Recurring and variable bills
-- [ ] Due dates and autopay status
-- [ ] Funding account
-- [ ] Assign bills to paycheck horizons
-- [ ] Split obligations across paychecks
-- [ ] Funded vs unfunded obligations
-- [ ] Upcoming obligation timeline
-
-**Exit criteria:** Mission Control can project cash obligations from
-today through upcoming paychecks.
+| Item                                                 | Status              | Notes                                                                                                                         |
+| ---------------------------------------------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Calculation engine and line-item explanation         | Domain logic only   | Formula, negative results, assumptions — unit tested.                                                                         |
+| Missing-data safeguard                               | Persisted and wired | No amount is shown until a spendable account, an upcoming paycheck, and a recurring bill exist (`rules.md` Safe to spend #8). |
+| Real account balances, obligations, confirmed income | Blocked             | Needs Phases 2 and 3; there is no way to enter the inputs yet.                                                                |
+| Pending authorizations                               | Not started         | The service passes a fixed zero.                                                                                              |
+| Stale-data safeguard (balance age)                   | Not started         |                                                                                                                               |
+| Protected savings and required cash buffer           | Domain logic only   | Applied in the formula; no way to set the buffer in the UI.                                                                   |
+| Horizon in the user's timezone                       | Not started         | The horizon date is still derived from UTC.                                                                                   |
+| Dashboard integration                                | Persisted and wired | Renders the unavailable state today.                                                                                          |
 
 ---
 
-## Sprint 5 --- Safe to Spend
+## Phase 5 — Basic Debt Tracking (part of Sprint 7)
 
-**Goal:** Answer: **"How much can I safely spend right now?"**
+**Goal:** accurate balances and interest-aware payoff estimates. The advanced
+optimizer UI is not part of the beta.
 
-- [ ] Spendable cash calculation
-- [ ] Protected savings exclusion
-- [ ] Required cash buffer
-- [ ] Upcoming obligation deduction
-- [ ] Pending authorization handling
-- [ ] Confirmed income before next paycheck
-- [ ] Savings, debt, and goal commitments
-- [ ] Paycheck-horizon calculation
-- [ ] Explainable Safe to Spend breakdown
-- [ ] Distinguish Safe to Spend from Budget Remaining
-- [ ] Warning states when cash is tight
-- [ ] Dashboard integration
-
-**Core concept:**
-`Spendable cash + confirmed incoming cash - obligations - protected funds - required buffer - commitments = Safe to Spend`
-
-**Exit criteria:** Safe to Spend is traceable, explainable, and based on
-real cash obligations rather than simply a budget balance.
+| Item                                  | Status            | Notes                                                                                            |
+| ------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------ |
+| Debt balances, minimum payments       | Not started       | Table and a read-only repository exist; `/debts` is a placeholder.                               |
+| APR with effective-dated rate changes | Not started       | `debt_rate_history` is not in the schema yet.                                                    |
+| Interest-aware payoff estimate        | Not started       | Never estimate a payoff date by treating the full payment as principal.                          |
+| Funding bucket integration            | Not started       | A debt bucket can already be linked to a debt-payoff goal; nothing reads a balance from `debts`. |
+| Promotional balance deadlines         | Domain logic only | `promotions.ts`.                                                                                 |
 
 ---
 
-## Sprint 6 --- Reconciliation / Where Did My Money Go?
+## Phase 6 — Beta Readiness
 
-**Goal:** Explain cash movement instead of merely displaying
-transactions.
+| Item                                                | Status      |
+| --------------------------------------------------- | ----------- |
+| Stripe subscriptions, $2/month founding-member plan | Not started |
+| Subscription access controls                        | Not started |
+| Privacy policy and terms                            | Not started |
+| Data export                                         | Not started |
+| Account deletion                                    | Not started |
+| Error monitoring                                    | Not started |
+| Security testing                                    | Not started |
+| Financial calculation test review                   | Not started |
+| Mobile responsiveness pass                          | Not started |
+| Private alpha, then paid beta release               | Not started |
 
-- [ ] Opening cash vs closing cash
-- [ ] Income received
-- [ ] Actual spending by bucket
-- [ ] Debt payments
-- [ ] Savings contributions and withdrawals
-- [ ] Internal transfers excluded
-- [ ] External bill-pay transfers reconciled
-- [ ] Unexplained variance detection
-- [ ] Trace reserve/savings withdrawals to final use where possible
-- [ ] Monthly and paycheck-to-paycheck cash-flow stories
-- [ ] Overspending explanation
-
-Example:
-
-```text
-Reserve started at       $5,000
-Travel                   -$1,000
-Debt payment               -$816
-Bills shortfall          -$1,000
-Other                      -$184
-Reserve now              $2,000
-```
-
-**Exit criteria:** A user can ask "Where did my money go?" and receive
-an understandable explanation without internal transfers inflating
-spending.
+Do not start Stripe work before Phases 1–5 meet their criteria.
 
 ---
 
-## Sprint 7 --- Debt Command Center
+## Post-beta
 
-**Goal:** Produce accurate, adjustable debt payoff plans.
+Moved out of the beta. Some have tested domain logic already; none is
+scheduled.
 
-- [ ] Debt CRUD
-- [ ] Current balances
-- [ ] APR and rate history
-- [ ] Add debt-specific goal fields: balance, APR, minimum payment
-- [ ] Account for interest in debt payoff forecasts
-- [ ] Support editable/changing APRs
-- [ ] Show estimated monthly and total remaining interest
-- [ ] Minimum payments
-- [ ] Promo APR and expiration dates
-- [ ] Monthly interest calculation
-- [ ] Principal vs interest breakdown
-- [ ] User-adjustable payoff allocation
-- [ ] Allocation may change month to month
-- [ ] Payoff date forecast
-- [ ] Total remaining interest forecast
-- [ ] Avalanche / snowball / custom strategies
-- [ ] Compare payoff scenarios
-- [ ] Show impact of payment changes
-- [ ] Debt-free launch date
-- [ ] Integrate with buckets and Safe to Spend
+| Item                                                | Status            |
+| --------------------------------------------------- | ----------------- |
+| Reconciliation reporting / "Where did my money go?" | Domain logic only |
+| Debt strategy comparison and optimizer UI           | Domain logic only |
+| "Can I buy this?" purchase simulator                | Domain logic only |
+| Goal-Safe Spend                                     | Not started       |
+| Automated bank connections                          | Not started       |
+| AI features                                         | Not started       |
+| Job-loss and other scenario simulations             | Not started       |
+| Net worth, historical trends, notifications         | Not started       |
 
-**Important:** Never calculate payoff dates by treating the full payment
-as principal. Interest and changing APRs must be included.
-
-**Exit criteria:** Debt projections remain accurate when rates or
-monthly payoff allocations change.
+Foundational reconciliation logic that other phases depend on — transfer
+matching in particular — stays in the beta under Phase 2.
 
 ---
 
-## Sprint 8 --- "Can I Buy This?" Simulator
-
-**Goal:** Turn Mission Control into a financial decision engine.
-
-- [ ] Enter proposed purchase
-- [ ] Amount and category/bucket
-- [ ] Cash vs credit/financing
-- [ ] One-time vs recurring
-- [ ] Safe to Spend impact
-- [ ] Cash and budget impact
-- [ ] Emergency savings impact
-- [ ] Upcoming obligations impact
-- [ ] Debt payoff impact
-- [ ] Goal completion impact
-- [ ] Identify which goal would be delayed and by how much
-- [ ] Suggest funding adjustment when appropriate
-- [ ] Recommendation: Safe now / Safe with adjustment / Wait / High
-      risk
-- [ ] Explain why the recommendation was made
-- [ ] Scenario comparison
-
-**Exit criteria:** Mission Control can evaluate a purchase in the
-context of the user's entire financial plan rather than answering only
-from current cash.
-
----
-
-## Post-MVP
-
-- [ ] Automated bank connections
-- [ ] Smarter merchant/category learning
-- [ ] Subscription detection
-- [ ] Cash-flow anomaly detection
-- [ ] Goal scenario modeling
-- [ ] Debt refinance scenarios
-- [ ] Large purchase planning
-- [ ] Net worth
-- [ ] Historical trends
-- [ ] Notifications / alerts
-- [ ] Mobile optimization / native experience
-- [ ] AI financial copilot layer
-
----
-
-## Product Rules to Protect
+## Product rules to protect
 
 1.  Buckets are recurring allocations; goals are outcomes.
-2.  A recurring contribution should have one source of truth: the
-    funding bucket.
+2.  A recurring contribution has one source of truth: the funding bucket.
 3.  Transfers between owned accounts are not spending.
-4.  Credit-card payments are not new spending if the underlying
-    purchases were already counted.
-5.  Savings withdrawals are not automatically spending; trace what the
-    money ultimately funded.
+4.  Credit-card payments are not new spending if the underlying purchases
+    were already counted.
+5.  Savings withdrawals are not automatically spending; trace what the money
+    ultimately funded.
 6.  Safe to Spend and Budget Remaining are different numbers.
-7.  Protected savings should not silently become spendable cash.
-8.  Forecasts must update when their underlying assumptions change.
-9.  Debt forecasts must account for interest.
-10. Mission Control should explain consequences, not merely show
-    balances.
-11. Every important calculated number should eventually be explainable
-    to the user.
+7.  Protected savings never silently become spendable cash.
+8.  Forecasts update when their underlying assumptions change.
+9.  Debt forecasts account for interest.
+10. Mission Control explains consequences, not merely balances.
+11. Every important calculated number is explainable to the user.
+12. A number is shown only when the inputs behind it exist. Otherwise the
+    product says what is missing.
 
 ---
 
-## Current Focus
+## Current focus
 
-**Active Sprint:** Sprint 1B --- Buckets → Goals
+**Active:** Phase 1, Sprint 1B.
 
-**Next Sprint:** Sprint 2 --- Accounts
+**Next task:** the required-allocation solver (ticket 11), then the end-to-end test (ticket 13).
 
-**Rule:** Do not expand scope until Sprint 1B exit criteria are met.
+**Rule:** do not start Phase 2 until Phase 1 meets its criteria.

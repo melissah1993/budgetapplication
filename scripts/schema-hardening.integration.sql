@@ -66,6 +66,39 @@ FROM schema_hardening_users
 WHERE label = 'a';
 
 -- ---------------------------------------------------------------------------
+-- F18: is_emergency always follows goal_type, whatever a caller writes.
+-- ---------------------------------------------------------------------------
+DO $$
+DECLARE
+  owner_a uuid;
+  goal_id uuid;
+  flag boolean;
+BEGIN
+  SELECT id INTO owner_a FROM schema_hardening_users WHERE label = 'a';
+
+  INSERT INTO public.goals (user_id, name, target_cents, goal_type, is_emergency)
+  VALUES (owner_a, 'Derived flag goal', 1000, 'emergency_fund', false)
+  RETURNING id, is_emergency INTO goal_id, flag;
+  IF flag IS NOT TRUE THEN
+    RAISE EXCEPTION 'an emergency_fund goal must have is_emergency = true';
+  END IF;
+
+  UPDATE public.goals SET goal_type = 'travel' WHERE id = goal_id
+  RETURNING is_emergency INTO flag;
+  IF flag IS NOT FALSE THEN
+    RAISE EXCEPTION 'changing goal_type away from emergency_fund must clear is_emergency';
+  END IF;
+
+  UPDATE public.goals SET is_emergency = true WHERE id = goal_id
+  RETURNING is_emergency INTO flag;
+  IF flag IS NOT FALSE THEN
+    RAISE EXCEPTION 'is_emergency must not be settable independently of goal_type';
+  END IF;
+
+  DELETE FROM public.goals WHERE id = goal_id;
+END $$;
+
+-- ---------------------------------------------------------------------------
 -- F9: same-tenant funded_goal_id is accepted.
 -- ---------------------------------------------------------------------------
 INSERT INTO public.goals (user_id, name, target_cents)
@@ -185,6 +218,53 @@ BEGIN
 
   IF renamed <> 4 THEN
     RAISE EXCEPTION 'expected four goals_* policies, found %', renamed;
+  END IF;
+END $$;
+
+-- ---------------------------------------------------------------------------
+-- Table privileges: a signed-in user can reach every RLS-protected table, and
+-- cannot reach any table that has no RLS to scope it. A migration that adds a
+-- table without granting it (or grants one without RLS) fails here.
+-- ---------------------------------------------------------------------------
+DO $$
+DECLARE
+  ungranted text;
+  unprotected text;
+BEGIN
+  SELECT string_agg(c.relname, ', ' ORDER BY c.relname)
+  INTO ungranted
+  FROM pg_class c
+  JOIN pg_namespace n ON n.oid = c.relnamespace
+  WHERE n.nspname = 'public'
+    AND c.relkind = 'r'
+    AND c.relrowsecurity
+    AND NOT (
+      has_table_privilege('authenticated', c.oid, 'SELECT')
+      AND has_table_privilege('authenticated', c.oid, 'INSERT')
+      AND has_table_privilege('authenticated', c.oid, 'UPDATE')
+      AND has_table_privilege('authenticated', c.oid, 'DELETE')
+    );
+
+  IF ungranted IS NOT NULL THEN
+    RAISE EXCEPTION 'RLS tables not granted to authenticated: %', ungranted;
+  END IF;
+
+  SELECT string_agg(c.relname, ', ' ORDER BY c.relname)
+  INTO unprotected
+  FROM pg_class c
+  JOIN pg_namespace n ON n.oid = c.relnamespace
+  WHERE n.nspname = 'public'
+    AND c.relkind = 'r'
+    AND NOT c.relrowsecurity
+    AND (
+      has_table_privilege('authenticated', c.oid, 'SELECT')
+      OR has_table_privilege('authenticated', c.oid, 'INSERT')
+      OR has_table_privilege('authenticated', c.oid, 'UPDATE')
+      OR has_table_privilege('authenticated', c.oid, 'DELETE')
+    );
+
+  IF unprotected IS NOT NULL THEN
+    RAISE EXCEPTION 'tables without RLS are reachable by authenticated: %', unprotected;
   END IF;
 END $$;
 

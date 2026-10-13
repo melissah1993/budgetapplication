@@ -1,56 +1,256 @@
-import { isDebtPurposeGoalType } from "@/domain/goals/bucket-goal-compatibility";
-import { projectNonDebtGoalTrajectory } from "@/domain/goals/goal-trajectory";
-import type { GoalSummary } from "@/types/finance";
 import {
+  bucketGoalCompatibilityError,
+  isDebtPurposeGoalType,
+} from "@/domain/goals/bucket-goal-compatibility";
+import { projectNonDebtGoalTrajectory } from "@/domain/goals/goal-trajectory";
+import type { GoalPriority, ValidatedGoalForm } from "@/lib/validation/goal";
+import type {
+  GoalAmounts,
+  GoalForecast,
+  GoalRecord,
+  GoalStatus,
+  GoalSummary,
+} from "@/types/finance";
+import {
+  SupabaseBudgetsRepository,
+  type BudgetsRepository,
+} from "@/server/repositories/budgets-repository";
+import {
+  FundingBucketTakenError,
+  GoalNotFoundError,
   SupabaseGoalsRepository,
+  type GoalFundingTarget,
   type GoalsRepository,
 } from "@/server/repositories/goals-repository";
+import { BucketGoalFundingError } from "@/server/services/budgets-service";
 import type { AppSupabaseClient } from "@/server/supabase-client";
 
-export class GoalsService {
-  constructor(private readonly goals: GoalsRepository) {}
+/** A goal edit that is well-formed but not allowed; safe to show as-is. */
+export class GoalRuleError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "GoalRuleError";
+  }
+}
 
+export interface GoalStatusResult {
+  /** The bucket that stopped funding the goal, if completing or archiving released one. */
+  releasedBucketId: string | null;
+}
+
+/** Lower integers rank higher; the product exposes three tiers. */
+const PRIORITY_RANK: Record<GoalPriority, number> = {
+  high: 1,
+  medium: 2,
+  low: 3,
+};
+
+export class GoalsService {
+  constructor(
+    private readonly goals: GoalsRepository,
+    private readonly budgets: BudgetsRepository,
+  ) {}
+
+  /**
+   * `goals` may be passed in so a caller rendering this alongside
+   * SafeToSpendService shares one repository and its request-scoped cache.
+   */
   static withSupabaseClient(
     client: AppSupabaseClient,
     goals?: GoalsRepository,
   ): GoalsService {
-    return new GoalsService(goals ?? new SupabaseGoalsRepository(client));
+    return new GoalsService(
+      goals ?? new SupabaseGoalsRepository(client),
+      new SupabaseBudgetsRepository(client),
+    );
   }
 
+  /** Active goals with their funding and forecast, highest priority first. */
   async listActive(userId: string, asOfDate: string): Promise<GoalSummary[]> {
     const [goals, fundingTargets] = await Promise.all([
       this.goals.listActiveGoals(userId),
       this.goals.listFundingTargetsForActivePeriod(userId, asOfDate),
     ]);
+    return goals.map((goal) => summarize(goal, fundingTargets, asOfDate));
+  }
 
-    return goals.map((goal) => {
-      const funding = fundingTargets.filter(
-        (target) => target.fundedGoalId === goal.id,
+  /** Every goal in every status, for the Goals tab. */
+  async listAll(userId: string, asOfDate: string): Promise<GoalSummary[]> {
+    const [goals, fundingTargets] = await Promise.all([
+      this.goals.listGoals(userId),
+      this.goals.listFundingTargetsForActivePeriod(userId, asOfDate),
+    ]);
+    return goals.map((goal) => summarize(goal, fundingTargets, asOfDate));
+  }
+
+  /**
+   * Creates a goal or edits one, and sets which bucket funds it, in a single
+   * save. Editing a goal never changes a bucket's amount: the bucket's monthly
+   * amount is what funds the goal, and only the link is set here.
+   *
+   * The link is validated here because a UI filter is not enforcement
+   * (rules.md Savings and goals #10): the bucket must be in the plan, of a
+   * type that can fund this goal, and not already funding a different goal.
+   */
+  async saveGoal(userId: string, input: ValidatedGoalForm): Promise<string> {
+    const kind = isDebtPurposeGoalType(input.goalType) ? "debt" : "savings";
+
+    if (input.id !== null) {
+      const existing = await this.goals.getGoal(userId, input.id);
+      if (
+        !existing ||
+        (existing.status !== "active" && existing.status !== "paused")
+      ) {
+        throw new GoalNotFoundError();
+      }
+      // The two stored amounts mean different things for each kind, so a
+      // change of kind would silently reinterpret them.
+      if (existing.amounts.kind !== kind) {
+        throw new GoalRuleError(
+          "A savings goal cannot be changed into a debt goal, or the reverse. Create a new goal instead.",
+        );
+      }
+    }
+
+    if (input.fundingBucketId !== null) {
+      const bucket = await this.budgets.getBucket(
+        userId,
+        input.fundingBucketId,
       );
-      const recurringCommittedCents = funding.reduce(
+      if (!bucket || bucket.archivedAt !== null) {
+        throw new BucketGoalFundingError(
+          "That bucket is no longer in your plan. Choose another.",
+        );
+      }
+      const incompatible = bucketGoalCompatibilityError(
+        bucket.bucketType,
+        input.goalType,
+      );
+      if (incompatible) {
+        throw new BucketGoalFundingError(
+          `"${bucket.name}" cannot fund "${input.name}". ${incompatible}`,
+        );
+      }
+      if (bucket.fundedGoalId !== null && bucket.fundedGoalId !== input.id) {
+        const other = await this.goals.getGoal(userId, bucket.fundedGoalId);
+        throw new BucketGoalFundingError(
+          `"${bucket.name}" already funds "${other?.name ?? "another goal"}". A bucket funds one goal at a time.`,
+        );
+      }
+    }
+
+    const amounts: GoalAmounts =
+      kind === "debt"
+        ? {
+            kind: "debt",
+            startingBalanceCents: input.goalAmount,
+            paidDownCents: input.progressAmount,
+          }
+        : {
+            kind: "savings",
+            targetCents: input.goalAmount,
+            fundedCents: input.progressAmount,
+          };
+
+    try {
+      return await this.goals.saveGoal({
+        id: input.id,
+        name: input.name,
+        goalType: input.goalType,
+        amounts,
+        targetDate: input.targetDate,
+        priority: PRIORITY_RANK[input.priority],
+        fundingBucketId: input.fundingBucketId,
+      });
+    } catch (error) {
+      // Another save can claim the bucket between the check and the write.
+      if (error instanceof FundingBucketTakenError) {
+        throw new BucketGoalFundingError(
+          "That bucket was just linked to another goal. Choose another.",
+        );
+      }
+      throw error;
+    }
+  }
+
+  /**
+   * Pauses, resumes, completes, archives, or reactivates a goal. Completing
+   * or archiving releases its funding bucket, which stays in the plan
+   * unassigned; pausing keeps the link, because the money is still budgeted.
+   */
+  async setStatus(
+    userId: string,
+    goalId: string,
+    status: GoalStatus,
+  ): Promise<GoalStatusResult> {
+    const existing = await this.goals.getGoal(userId, goalId);
+    if (!existing) {
+      throw new GoalNotFoundError();
+    }
+    const releasedBucketId = await this.goals.setGoalStatus(goalId, status);
+    return { releasedBucketId };
+  }
+}
+
+function summarize(
+  goal: GoalRecord,
+  fundingTargets: GoalFundingTarget[],
+  asOfDate: string,
+): GoalSummary {
+  const funding = fundingTargets.filter(
+    (target) => target.fundedGoalId === goal.id,
+  );
+  return {
+    ...goal,
+    fundingBuckets: funding.map((target) => ({
+      bucketId: target.bucketId,
+      bucketName: target.bucketName,
+      bucketType: target.bucketType,
+      recurringCommittedCents: target.plannedCents,
+    })),
+    forecast: forecastFor(goal, funding, asOfDate),
+  };
+}
+
+/**
+ * Decides whether a goal gets a projection at all, before any is computed.
+ * The order matters: each reason reads differently to the user, and the most
+ * fundamental one wins.
+ */
+function forecastFor(
+  goal: GoalRecord,
+  funding: GoalFundingTarget[],
+  asOfDate: string,
+): GoalForecast {
+  if (goal.status === "completed" || goal.status === "cancelled") {
+    return { status: "unavailable", reason: "not_active" };
+  }
+  // A paused goal's bucket keeps its amount, but the goal is not on track.
+  if (goal.status === "paused") {
+    return { status: "unavailable", reason: "paused" };
+  }
+  // An honest payoff date needs interest, and therefore rate history
+  // (rules.md Savings and goals #14). The projector is never called.
+  if (goal.amounts.kind === "debt") {
+    return { status: "unavailable", reason: "debt_requires_rate_history" };
+  }
+  // Archived buckets are not funding targets, so a goal whose bucket was
+  // archived lands here rather than keeping its last-known projection.
+  if (funding.length === 0) {
+    return { status: "unavailable", reason: "no_funding_source" };
+  }
+
+  return {
+    status: "available",
+    trajectory: projectNonDebtGoalTrajectory({
+      targetCents: goal.amounts.targetCents,
+      currentCents: goal.amounts.fundedCents,
+      recurringCommittedCents: funding.reduce(
         (sum, target) => sum + target.plannedCents,
         0n,
-      );
-      const fundingBuckets = funding.map((target) => ({
-        bucketId: target.bucketId,
-        bucketName: target.bucketName,
-        bucketType: target.bucketType,
-        recurringCommittedCents: target.plannedCents,
-      }));
-
-      return {
-        ...goal,
-        fundingBuckets,
-        trajectory: isDebtPurposeGoalType(goal.goalType)
-          ? null
-          : projectNonDebtGoalTrajectory({
-              targetCents: goal.targetCents,
-              currentCents: goal.currentCents,
-              recurringCommittedCents,
-              asOfDate,
-              targetDate: goal.targetDate,
-            }),
-      };
-    });
-  }
+      ),
+      asOfDate,
+      targetDate: goal.targetDate,
+    }),
+  };
 }

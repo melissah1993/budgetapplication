@@ -91,10 +91,21 @@ export function calculateBudgetRemaining(input: {
     .filter((bucket) => bucket.bucketType === "discretionary")
     .reduce((sum, bucket) => sum + bucket.remainingCents, 0n);
 
+  const totalPlannedCents = buckets.reduce(
+    (sum, bucket) => sum + bucket.plannedCents,
+    0n,
+  );
+  const hasSpendActivity = buckets.some(
+    (bucket) =>
+      bucket.committedSpendCents !== 0n || bucket.settledSpendCents !== 0n,
+  );
+
   return {
     periodId: input.periodId,
     buckets,
+    totalPlannedCents,
     discretionaryRemainingCents,
+    hasSpendActivity,
     assumptions: [
       "Transfers, credit-card payments, and debt payments are excluded from lifestyle spending.",
       "Refunds reduce settled spend in the matched bucket when present.",

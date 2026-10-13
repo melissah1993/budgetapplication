@@ -107,6 +107,7 @@ Rules:
 5. Conservative assumptions are preferred when values are uncertain.
 6. Emergency savings may only be included if the user explicitly models an emergency withdrawal.
 7. Safe to spend should be calculated to the next paycheck and optionally to month end.
+8. Safe to spend is shown as an amount only when its inputs exist: at least one spendable account (non-emergency checking or cash), an upcoming paycheck date to bound the horizon, and at least one active recurring bill. Until then the product shows an explicit unavailable state that names what is missing. It never shows an amount computed from incomplete data — the formula returns a plausible-looking number from an empty ledger, and that number would overstate what is available. How a user confirms they genuinely have no recurring bills is decided when Safe to Spend ships.
 
 ## Budgets
 

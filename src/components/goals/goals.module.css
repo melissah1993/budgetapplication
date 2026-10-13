@@ -1,0 +1,194 @@
+/* Goals tab layout. Surfaces come from the Card primitive; this file owns the
+   goal cards' internals and the form inside the dialogs. */
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mc-space-5);
+}
+
+.goals {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mc-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.goalHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--mc-space-4);
+  flex-wrap: wrap;
+}
+
+.goalTitle {
+  min-width: 0;
+}
+
+.goalName {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.goalMeta {
+  margin: var(--mc-space-1) 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--fgColor-muted);
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mc-space-2);
+}
+
+.amount {
+  margin: var(--mc-space-4) 0 var(--mc-space-2);
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.facts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mc-space-1);
+  margin: var(--mc-space-3) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--fgColor-muted);
+}
+
+.assumptions {
+  margin-top: var(--mc-space-3);
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--fgColor-muted);
+}
+
+.assumptions summary,
+.section summary {
+  cursor: pointer;
+  border-radius: var(--mc-radius-control);
+}
+
+/* Keep the icon and its label on one line, as the dashboard does. */
+.assumptions summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.assumptions summary:focus-visible,
+.section summary:focus-visible {
+  outline: 2px solid var(--focus-outlineColor);
+  outline-offset: 2px;
+}
+
+.bullets {
+  margin: var(--mc-space-2) 0 0;
+  padding-left: 1.1rem;
+  list-style: disc;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mc-space-2);
+  margin-top: var(--mc-space-4);
+  padding-top: var(--mc-space-3);
+  border-top: 1px solid var(--borderColor-muted);
+}
+
+.section {
+  font-size: 0.875rem;
+}
+
+.section summary {
+  color: var(--fgColor-muted);
+}
+
+.sectionBody {
+  margin-top: var(--mc-space-3);
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--mc-space-4);
+  padding: var(--mc-space-3) var(--mc-space-5);
+  border-top: 1px solid var(--borderColor-muted);
+}
+
+.row:first-child {
+  border-top: none;
+}
+
+.rowName {
+  display: block;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.rowMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mc-space-1) var(--mc-space-3);
+  margin-top: var(--mc-space-1);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--fgColor-muted);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mc-space-4);
+}
+
+.formRow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--mc-space-4);
+}
+
+.dialogText {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.dialogText + .dialogText {
+  margin-top: var(--mc-space-3);
+}
+
+.pageError {
+  margin-bottom: var(--mc-space-4);
+}
+
+@media (max-width: 600px) {
+  .row {
+    padding: var(--mc-space-3) var(--mc-space-4);
+  }
+
+  .formRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

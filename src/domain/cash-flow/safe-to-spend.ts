@@ -1,4 +1,5 @@
 import type {
+  AccountBalance,
   SafeToSpendInput,
   SafeToSpendLineItem,
   SafeToSpendResult,
@@ -7,6 +8,13 @@ import { safeToSpendInputSchema } from "@/lib/validation/finance";
 import { formatCents } from "@/lib/money/format";
 
 const LIQUID_ACCOUNT_TYPES = new Set(["checking", "cash"]);
+
+/** The one definition of which accounts count as spendable cash. */
+export function isSpendableAccount(account: AccountBalance): boolean {
+  return (
+    LIQUID_ACCOUNT_TYPES.has(account.accountType) && !account.isEmergencySavings
+  );
+}
 
 function sumCents(values: bigint[]): bigint {
   return values.reduce((sum, value) => sum + value, 0n);
@@ -40,11 +48,7 @@ export function calculateSafeToSpend(
 
   const liquidCashCents = sumCents(
     input.accounts
-      .filter(
-        (account) =>
-          LIQUID_ACCOUNT_TYPES.has(account.accountType) &&
-          !account.isEmergencySavings,
-      )
+      .filter(isSpendableAccount)
       .map((account) => account.balanceCents),
   );
 
