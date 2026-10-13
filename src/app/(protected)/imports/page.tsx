@@ -1,18 +1,13 @@
-import { getUser } from "@/lib/supabase/get-user";
-import { MissionPanel } from "@/components/ui/mission-panel";
+import { PlannedFeature } from "@/components/ui/planned-feature";
 
-export default async function ImportsPage() {
-  const user = await getUser();
-
+export default function ImportsPage() {
   return (
-    <MissionPanel
-      icon="imports"
+    <PlannedFeature
       title="Imports"
-      description="Bring your telemetry aboard. Upload statements and let Mission Control map raw data into transactions, ready for review."
-      email={user?.email ?? undefined}
-      objectives={[
-        "Upload CSV and bank statement files",
-        "Map columns to the mission data model",
+      description="Upload statements and map the raw data into transactions, ready for review."
+      items={[
+        "Upload CSV statement files",
+        "Map columns to transaction fields",
         "Preview and confirm before committing imports",
       ]}
     />

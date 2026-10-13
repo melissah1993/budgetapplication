@@ -1,19 +1,14 @@
-import { getUser } from "@/lib/supabase/get-user";
-import { MissionPanel } from "@/components/ui/mission-panel";
+import { PlannedFeature } from "@/components/ui/planned-feature";
 
-export default async function GoalsPage() {
-  const user = await getUser();
-
+export default function GoalsPage() {
   return (
-    <MissionPanel
-      icon="goals"
+    <PlannedFeature
       title="Goals"
-      description="Goals are your mission objectives. Set your targets, commit contributions, and track every milestone on the way to orbit."
-      email={user?.email ?? undefined}
-      objectives={[
+      description="Set targets, commit contributions, and track progress toward each goal."
+      items={[
         "Define savings targets with deadlines",
-        "Commit automatic contributions each horizon",
-        "Celebrate milestones as you approach the target",
+        "Commit recurring contributions from a funding bucket",
+        "Track progress as you approach each target",
       ]}
     />
   );

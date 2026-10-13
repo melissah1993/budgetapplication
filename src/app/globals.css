@@ -1,4 +1,5 @@
-/* Tailwind (still used by the existing app pages) */
+/* Tailwind (preflight + the two utilities on <body>; not expanded — see
+   docs/ui-tracking.md) */
 @import "tailwindcss";
 
 /* Primer Primitives — design tokens (CSS custom properties).
@@ -22,87 +23,254 @@
 @import "@primer/primitives/dist/css/functional/themes/dark-dimmed.css";
 
 /* -----------------------------------------------------------------------
-   Mission Control design tokens — Design Refresh Ticket 1
-   (docs/design-refresh-01-tokens.md)
+   Mission Control design tokens (docs/ui-tracking.md, "Design System
+   Tracker").
 
-   Light-theme-only brand/semantic overrides below, plus mode-independent
-   spacing, radius, and financial-metric tokens. The dark and dark-dimmed
-   theme values from Primer above are intentionally untouched here — this
-   ticket prepares tokens only; Ticket 2 is what actually switches
-   data-color-mode to "light" by default.
+   Two brand themes layered over Primer's shipped light.css / dark.css:
+   "deep space" (dark, the default) and a warm paper light theme. Each is
+   declared twice — once for an explicit data-color-mode, once inside a
+   prefers-color-scheme query for "auto" — mirroring how Primer's own theme
+   files are structured. Keep the two copies of each theme identical.
    ----------------------------------------------------------------------- */
 
-/* Brand + semantic color overrides — light theme only. Same selector
-   Primer's own light.css uses, placed after it in the cascade so these
-   values win for exactly the properties listed (everything else keeps
-   Primer's defaults). */
-[data-color-mode="light"][data-light-theme="light"],
-[data-color-mode="auto"][data-light-theme="light"] {
-  /* Canvas + surfaces: warm off-white, not Primer's default cool gray. */
-  --bgColor-default: #faf8f4; /** Warm off-white app canvas */
-  --bgColor-muted: #f1ede6; /** Warm-neutral recessed/inset surface (bgColor-inset derives from this) */
-  --fgColor-default: #1c1b19; /** Deep charcoal primary text */
-  --fgColor-muted: #6b6a65; /** Muted warm-gray secondary text */
-  --borderColor-default: #ddd8cf; /** Subtle warm-gray border for card/panel edges */
-  --borderColor-muted: #e9e5dc; /** Hairline border for internal separators */
+/* ---- Deep space (dark) ---- */
+[data-color-mode="dark"][data-dark-theme="dark"] {
+  color-scheme: dark;
 
-  /* Brand accent — deep, sophisticated blue. Drives primary interaction,
-     selected state, and informational status (shared with "info" per the
-     design brief — no separate info token). */
+  /* Canvas + surfaces: deep navy, not Primer's neutral near-black. */
+  --bgColor-default: #0a0e1a;
+  --bgColor-muted: #10162a;
+  --bgColor-inset: #070a13;
+  --fgColor-default: #e8ebf4;
+  --fgColor-muted: #97a0b8;
+  --borderColor-default: #262f4a;
+  --borderColor-muted: #1b2238;
+  --overlay-bgColor: #0f1526;
+  --control-bgColor-rest: #151c31;
+  --control-transparent-bgColor-hover: #8eb0ff14;
+  --selection-bgColor: #3d63ddb3;
+
+  /* Brand accent — calm periwinkle blue. Also carries "info". */
+  --fgColor-accent: #8eb0ff;
+  --bgColor-accent-emphasis: #3d63dd;
+  --bgColor-accent-muted: #8eb0ff1f;
+  --borderColor-accent-emphasis: #5b7fe6;
+  --borderColor-accent-muted: #8eb0ff40;
+  --focus-outline-color: #8eb0ff;
+  --focus-outlineColor: #8eb0ff;
+
+  /* Primary buttons follow the brand accent (Primer's default is green). */
+  --button-primary-bgColor-rest: #3d63dd;
+  --button-primary-bgColor-hover: #4a70e8;
+  --button-primary-bgColor-active: #5078ee;
+  --button-primary-bgColor-disabled: #263566;
+  --button-primary-borderColor-disabled: #263566;
+
+  /* Success — healthy, funded, on track. */
+  --fgColor-success: #5fcf9a;
+  --bgColor-success-emphasis: #1b7d52;
+  --bgColor-success-muted: #5fcf9a1f;
+  --borderColor-success-emphasis: #2c9a69;
+  --borderColor-success-muted: #5fcf9a40;
+
+  /* Attention — caution, approaching threshold, recoverable. */
+  --fgColor-attention: #e3b565;
+  --bgColor-attention-emphasis: #9a6a12;
+  --bgColor-attention-muted: #e3b5651f;
+  --borderColor-attention-emphasis: #b98424;
+  --borderColor-attention-muted: #e3b56540;
+
+  /* Danger — deficit, overdue, destructive. Deliberately not alarm-red. */
+  --fgColor-danger: #f08a8a;
+  --bgColor-danger-emphasis: #b84545;
+  --bgColor-danger-muted: #f08a8a1f;
+  --borderColor-danger-emphasis: #cc5a5a;
+  --borderColor-danger-muted: #f08a8a40;
+
+  /* Secondary brand hue, used only in the decorative backdrop. */
+  --fgColor-done: #b3a1f5;
+  --bgColor-done-emphasis: #6b54c9;
+
+  /* Mission Control surfaces (no Primer equivalent for "raised"). */
+  --mc-surface-card: #0f1526;
+  --mc-surface-sidebar: #080b15;
+  --mc-shadow-raised: 0 12px 32px -12px #00000099;
+  --mc-backdrop-star-opacity: 1;
+}
+
+@media (prefers-color-scheme: dark) {
+  [data-color-mode][data-color-mode="auto"][data-dark-theme="dark"] {
+    color-scheme: dark;
+
+    --bgColor-default: #0a0e1a;
+    --bgColor-muted: #10162a;
+    --bgColor-inset: #070a13;
+    --fgColor-default: #e8ebf4;
+    --fgColor-muted: #97a0b8;
+    --borderColor-default: #262f4a;
+    --borderColor-muted: #1b2238;
+    --overlay-bgColor: #0f1526;
+    --control-bgColor-rest: #151c31;
+    --control-transparent-bgColor-hover: #8eb0ff14;
+    --selection-bgColor: #3d63ddb3;
+
+    --fgColor-accent: #8eb0ff;
+    --bgColor-accent-emphasis: #3d63dd;
+    --bgColor-accent-muted: #8eb0ff1f;
+    --borderColor-accent-emphasis: #5b7fe6;
+    --borderColor-accent-muted: #8eb0ff40;
+    --focus-outline-color: #8eb0ff;
+    --focus-outlineColor: #8eb0ff;
+
+    --button-primary-bgColor-rest: #3d63dd;
+    --button-primary-bgColor-hover: #4a70e8;
+    --button-primary-bgColor-active: #5078ee;
+    --button-primary-bgColor-disabled: #263566;
+    --button-primary-borderColor-disabled: #263566;
+
+    --fgColor-success: #5fcf9a;
+    --bgColor-success-emphasis: #1b7d52;
+    --bgColor-success-muted: #5fcf9a1f;
+    --borderColor-success-emphasis: #2c9a69;
+    --borderColor-success-muted: #5fcf9a40;
+
+    --fgColor-attention: #e3b565;
+    --bgColor-attention-emphasis: #9a6a12;
+    --bgColor-attention-muted: #e3b5651f;
+    --borderColor-attention-emphasis: #b98424;
+    --borderColor-attention-muted: #e3b56540;
+
+    --fgColor-danger: #f08a8a;
+    --bgColor-danger-emphasis: #b84545;
+    --bgColor-danger-muted: #f08a8a1f;
+    --borderColor-danger-emphasis: #cc5a5a;
+    --borderColor-danger-muted: #f08a8a40;
+
+    --fgColor-done: #b3a1f5;
+    --bgColor-done-emphasis: #6b54c9;
+
+    --mc-surface-card: #0f1526;
+    --mc-surface-sidebar: #080b15;
+    --mc-shadow-raised: 0 12px 32px -12px #00000099;
+    --mc-backdrop-star-opacity: 1;
+  }
+}
+
+/* ---- Light ---- */
+[data-color-mode="light"][data-light-theme="light"] {
+  color-scheme: light;
+
+  /* Canvas + surfaces: warm off-white, not Primer's default cool gray. */
+  --bgColor-default: #faf8f4;
+  --bgColor-muted: #f1ede6;
+  --fgColor-default: #1c1b19;
+  --fgColor-muted: #6b6a65;
+  --borderColor-default: #ddd8cf;
+  --borderColor-muted: #e9e5dc;
+
+  /* Brand accent — deep navy blue. Also carries "info". */
   --fgColor-accent: #1e4a6e;
   --bgColor-accent-emphasis: #1e4a6e;
   --bgColor-accent-muted: #e5edf3;
   --borderColor-accent-emphasis: #1e4a6e;
   --borderColor-accent-muted: #b9ccd9;
+  --focus-outline-color: #1e4a6e;
+  --focus-outlineColor: #1e4a6e;
 
-  /* Success — financial green: healthy, funded, on track, successful. */
+  --button-primary-bgColor-rest: #1e4a6e;
+  --button-primary-bgColor-hover: #25587f;
+  --button-primary-bgColor-active: #2b628c;
+  --button-primary-bgColor-disabled: #9fb4c4;
+  --button-primary-borderColor-disabled: #9fb4c4;
+
   --fgColor-success: #1c7a4b;
   --bgColor-success-emphasis: #1c7a4b;
   --bgColor-success-muted: #e2f3ea;
   --borderColor-success-emphasis: #1c7a4b;
   --borderColor-success-muted: #a9d9c1;
 
-  /* Attention — amber: caution, approaching threshold, off trajectory but
-     recoverable. */
   --fgColor-attention: #8a5a00;
   --bgColor-attention-emphasis: #8a5a00;
   --bgColor-attention-muted: #fbf0d6;
   --borderColor-attention-emphasis: #8a5a00;
   --borderColor-attention-muted: #e8cf95;
 
-  /* Danger — muted red: risk, deficit, overdue, destructive financial
-     state. Deliberately desaturated; not alarm-red. */
   --fgColor-danger: #9b3a3a;
   --bgColor-danger-emphasis: #9b3a3a;
   --bgColor-danger-muted: #f6e9e8;
   --borderColor-danger-emphasis: #9b3a3a;
   --borderColor-danger-muted: #dcb4b4;
 
-  /* Raised card surface — white, distinct from the warm-off-white canvas
-     above. Primer has no equivalent semantic token (its bgColor-muted/
-     -inset mean "recessed", not "raised card"); this is a Mission
-     Control-specific addition consumed by the Card/MetricCard primitives
-     introduced in Design Refresh Ticket 3. */
   --mc-surface-card: #ffffff;
+  --mc-surface-sidebar: #f5f1ea;
+  --mc-shadow-raised: 0 12px 32px -16px #1c1b1933;
+  --mc-backdrop-star-opacity: 0;
 }
 
-/* Dark-mode counterpart for the card-surface token above. This does NOT
-   override any existing Primer dark-theme value — it's a net-new token,
-   set to match today's hand-rolled panel treatment (surface.module.css's
-   `color-mix(in srgb, var(--bgColor-inset) 80%, transparent)`) so the
-   Ticket 3 primitives render identically to the current panels in dark
-   mode until a dedicated dark-mode visual pass happens. */
-[data-color-mode="dark"][data-dark-theme="dark"],
-[data-color-mode="auto"][data-dark-theme="dark"] {
-  --mc-surface-card: color-mix(in srgb, var(--bgColor-inset) 80%, transparent);
+@media (prefers-color-scheme: light) {
+  [data-color-mode][data-color-mode="auto"][data-light-theme="light"] {
+    color-scheme: light;
+
+    --bgColor-default: #faf8f4;
+    --bgColor-muted: #f1ede6;
+    --fgColor-default: #1c1b19;
+    --fgColor-muted: #6b6a65;
+    --borderColor-default: #ddd8cf;
+    --borderColor-muted: #e9e5dc;
+
+    --fgColor-accent: #1e4a6e;
+    --bgColor-accent-emphasis: #1e4a6e;
+    --bgColor-accent-muted: #e5edf3;
+    --borderColor-accent-emphasis: #1e4a6e;
+    --borderColor-accent-muted: #b9ccd9;
+    --focus-outline-color: #1e4a6e;
+    --focus-outlineColor: #1e4a6e;
+
+    --button-primary-bgColor-rest: #1e4a6e;
+    --button-primary-bgColor-hover: #25587f;
+    --button-primary-bgColor-active: #2b628c;
+    --button-primary-bgColor-disabled: #9fb4c4;
+    --button-primary-borderColor-disabled: #9fb4c4;
+
+    --fgColor-success: #1c7a4b;
+    --bgColor-success-emphasis: #1c7a4b;
+    --bgColor-success-muted: #e2f3ea;
+    --borderColor-success-emphasis: #1c7a4b;
+    --borderColor-success-muted: #a9d9c1;
+
+    --fgColor-attention: #8a5a00;
+    --bgColor-attention-emphasis: #8a5a00;
+    --bgColor-attention-muted: #fbf0d6;
+    --borderColor-attention-emphasis: #8a5a00;
+    --borderColor-attention-muted: #e8cf95;
+
+    --fgColor-danger: #9b3a3a;
+    --bgColor-danger-emphasis: #9b3a3a;
+    --bgColor-danger-muted: #f6e9e8;
+    --borderColor-danger-emphasis: #9b3a3a;
+    --borderColor-danger-muted: #dcb4b4;
+
+    --mc-surface-card: #ffffff;
+    --mc-surface-sidebar: #f5f1ea;
+    --mc-shadow-raised: 0 12px 32px -16px #1c1b1933;
+    --mc-backdrop-star-opacity: 0;
+  }
 }
 
-/* Spacing scale — thin, role-named aliases over Primer's existing 4px
-   base-size scale (base/size/size.css already imported above), so
-   components can reach for --mc-space-* instead of raw --base-size-N or
-   one-off rem values (both patterns are scattered across the existing
-   CSS modules today). Mode-independent. */
+/* ---- Mode-independent tokens ---- */
 :root {
+  /* Type families. --font-sans / --font-mono are set on <html> by next/font
+     in app/layout.tsx; Primer's own stacks are repointed so every Primer
+     component picks the brand faces up without per-component overrides. */
+  --fontStack-system:
+    var(--font-sans), -apple-system, BlinkMacSystemFont, "Segoe UI",
+    "Noto Sans", Helvetica, Arial, sans-serif;
+  --fontStack-sansSerif: var(--fontStack-system);
+  --fontStack-sansSerifDisplay: var(--fontStack-system);
+  --fontStack-monospace:
+    var(--font-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Spacing scale — role-named aliases over Primer's 4px base-size scale. */
   --mc-space-1: var(--base-size-4); /* 4px */
   --mc-space-2: var(--base-size-8); /* 8px */
   --mc-space-3: var(--base-size-12); /* 12px */
@@ -112,22 +280,14 @@
   --mc-space-7: var(--base-size-48); /* 48px */
   --mc-space-8: var(--base-size-64); /* 64px */
 
-  /* Radius — two tiers only. Aliases over Primer's existing radius scale
-     (functional/size/radius.css, imported above — it wasn't previously
-     imported, which is why several CSS modules fall back to hardcoded
-     9px/10px/20px values via `var(--borderRadius-large, 12px)`-style
-     defaults instead of a real token). */
+  /* Radius — two tiers only. */
   --mc-radius-control: var(
     --borderRadius-medium
   ); /* 6px — inputs, buttons, badges */
   --mc-radius-surface: var(--borderRadius-large); /* 12px — cards, panels */
 
-  /* Financial Metric type role — formalizes the `.statBig` pattern already
-     used in src/components/ui/surface.module.css, unchanged in value.
-     Primer's type scale has no equivalent (--text-display-size is sized
-     for marketing headlines, not dense financial figures). The "Table
-     Numeric" role needs no new token: use --text-body-size-small (Primer)
-     with font-variant-numeric: tabular-nums. */
+  /* Financial Metric type role (see docs/ui-tracking.md "Typography
+     Scale"). Always paired with font-variant-numeric: tabular-nums. */
   --mc-financial-metric-size: clamp(2.25rem, 6vw, 3rem);
   --mc-financial-metric-weight: 600;
 }
@@ -137,11 +297,5 @@ body {
   min-height: 100vh;
   background-color: var(--bgColor-default);
   color: var(--fgColor-default);
-  font-family: var(
-    --fontStack-system,
-    -apple-system,
-    BlinkMacSystemFont,
-    "Segoe UI",
-    sans-serif
-  );
+  font-family: var(--fontStack-system);
 }

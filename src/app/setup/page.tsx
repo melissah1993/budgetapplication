@@ -7,7 +7,7 @@ import { SetupWizard } from "@/components/setup/setup-wizard";
 
 export const metadata: Metadata = {
   title: "Financial Setup | Mission Control",
-  description: "Build your financial flight plan.",
+  description: "Build your financial plan.",
 };
 
 export default async function SetupPage() {

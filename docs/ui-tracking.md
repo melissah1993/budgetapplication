@@ -86,34 +86,17 @@ Mission Control should feel calm, premium, analytical, futuristic, trustworthy, 
 
 ## Space Language Rule
 
-Use the Mission Control metaphor at different strengths depending on context.
+Revised by the design refresh (see UX-009). The space identity is carried **visually** — the deep-space palette, the orbit logomark, and the starfield backdrop on brand moments — not by themed copy. Interface copy is plain language everywhere.
 
-### Heavy theme
+### Brand moments
 
-Use freely in login, onboarding, empty states, celebrations, completion states, loading states, achievement moments, marketing, and brand copy.
+The landing page, login, the setup wizard's welcome and completion steps, and future celebration / achievement screens may render the space backdrop (`SpaceBackdrop`). Working screens (dashboard, lists, forms, settings) render on a plain canvas.
 
-Examples:
+Stronger Mission Control language remains appropriate for genuine achievement moments (see "Gamification Principle" below), e.g. "Mission complete" when a card is paid off. It is not used for routine chrome: no "Flight Deck", "Initiate launch", "All systems go", "Flight plan", or "Commander".
 
-- Flight Deck
-- Mission Control
-- Pre-flight sign in
-- Initiate launch
-- All systems go
-- Mission complete
-- Ready for launch
-- Course correction
+### Product name
 
-### Light theme
-
-Use selectively in navigation, progress, projections, goals, and status messaging.
-
-Possible examples:
-
-- Mission
-- Trajectory
-- Command Center
-- Flight Plan
-- Course correction
+"Mission Control" is the product name and stays everywhere.
 
 ### Plain financial language
 
@@ -235,6 +218,20 @@ Mission Control
 
 Do not expose unfinished navigation purely to make the product appear complete.
 
+### Implemented navigation
+
+The authenticated shell (`src/components/shell/app-shell.tsx`) is a left sidebar, collapsible to an icon rail on desktop and an off-canvas drawer below 768px. It links only routes that exist today:
+
+```text
+Dashboard
+Plan    — Paychecks, Budgets
+Track   — Transactions, Imports
+Grow    — Goals, Debts
+Settings (pinned to the bottom, above the account / sign-out area)
+```
+
+Add Bills, Reconciliation, Accounts, and Simulator to their groups when those routes exist.
+
 ---
 
 # Sprint UI Tracker
@@ -254,22 +251,41 @@ Do not expose unfinished navigation purely to make the product appear complete.
 
 # Surface Specifications
 
+## Landing Page
+
+Status: Implemented (`src/app/page.tsx`, `src/components/landing/landing-page.tsx`).
+
+Signed-out visitors to `/` see the public landing page; signed-in users are redirected to `/dashboard` as before.
+
+Structure, top to bottom:
+
+1. Sticky nav — brand, section anchors, Sign in, Get started
+2. Hero — one serif headline, one sentence, one primary action
+3. Product preview — a framed Safe to Spend card with its breakdown, using the synthetic figures from `docs/financial-domain.md` and captioned as illustrative
+4. Feature set — one card per product capability, each badged Available / In progress / Planned
+5. Principles — three numbered product principles
+6. Closing call to action and footer
+
+Rules:
+
+- The feature badges must match `docs/mission-control-mvp-sprint-tracker.md`. Do not present an unbuilt feature as working — update the `features` list when a sprint ships.
+- No invented social proof: no user counts, press logos, testimonials, or performance claims unless they are real and sourced.
+- Every claim in the Principles section must stay true of the product (explained calculations, conservative treatment of uncertain money, no bank logins, row-level security).
+- Preview figures are synthetic and labeled as such. Never real account data.
+
+Serif display headlines (IBM Plex Serif) are used on this page only.
+
 ## Authentication / Login
 
-Current visual direction:
+Status: Implemented (`src/components/auth/login-console.tsx`).
 
-- space / flight-deck environment
-- dark background
-- subtle star field
-- glass / panel treatment
-- bright status accent
-- premium technical feel
+Visual direction:
 
-Approved terminology may include Flight Deck, Mission Control, Pre-flight sign in, Initiate launch, and All systems go.
+- deep-space canvas with a sparse, static star field and one orbit arc (`SpaceBackdrop`)
+- brand lockup, one plain value statement, and three plain highlights beside a single form card
+- no animation
 
-Authentication must still use clear form labels such as Email, Password / Access code, Sign in, and Create account.
-
-Theme should enhance usability, not obscure it.
+Copy is plain: Email, Password, Sign in, Create account, Sign up. No themed labels.
 
 ## Bucket Manager
 
@@ -495,19 +511,19 @@ The UI shows consequences, not simply approval or rejection.
 
 # Design System Tracker
 
-| Item                   | Status              | Decision                                                                                                                                                                                                              |
-| ---------------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Component foundation   | **Decided**         | Primer React + Primer Primitives is the production foundation, formally resolving the "Primer Decision" below                                                                                                         |
-| Typography             | **Defined**         | Role scale mapped onto Primer's existing type tokens — see "Typography Scale" below                                                                                                                                   |
-| Spacing scale          | **Defined**         | `--mc-space-1`…`--mc-space-8` (4/8/12/16/24/32/48/64px), aliasing Primer's `--base-size-*` — `src/app/globals.css`                                                                                                    |
-| Radius                 | **Defined**         | `--mc-radius-control` (6px, Primer `--borderRadius-medium`) and `--mc-radius-surface` (12px, Primer `--borderRadius-large`) — `src/app/globals.css`                                                                   |
-| Accent color           | **Decided**         | Deep sophisticated blue (`#1e4a6e`, light theme) — not bright green. Dark theme's accent is unchanged for now.                                                                                                        |
-| Background hierarchy   | **Decided (light)** | Warm off-white canvas, white raised cards (`--mc-surface-card`), deep charcoal text, light theme only. Dark theme's space/flight-deck background is unchanged until `docs/design-refresh-07-backdrop-scope.md` ships. |
-| Surface treatment      | Exploring           | Glass / technical panels (dark mode only, pending the backdrop-scope ticket)                                                                                                                                          |
-| Dark mode              | Preserved           | Kept as a selectable theme (not the forced default) once `docs/design-refresh-02-theme-toggle.md` ships                                                                                                               |
-| Light mode             | **Default**         | New default theme once the theme-toggle ticket ships; tokens defined in `src/app/globals.css` as of this ticket                                                                                                       |
-| Responsive breakpoints | TBD                 |                                                                                                                                                                                                                       |
-| Icon system            | Decided             | `@primer/octicons-react` (already in use throughout)                                                                                                                                                                  |
+| Item                   | Status      | Decision                                                                                                                                                                                     |
+| ---------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Component foundation   | **Decided** | Primer React + Primer Primitives is the production foundation, formally resolving the "Primer Decision" below                                                                                |
+| Typography             | **Defined** | IBM Plex Sans (UI) and IBM Plex Mono (eyebrow labels), loaded with `next/font` and wired into Primer's `--fontStack-*` tokens. Role scale below.                                             |
+| Spacing scale          | **Defined** | `--mc-space-1`…`--mc-space-8` (4/8/12/16/24/32/48/64px), aliasing Primer's `--base-size-*` — `src/app/globals.css`                                                                           |
+| Radius                 | **Defined** | `--mc-radius-control` (6px, Primer `--borderRadius-medium`) and `--mc-radius-surface` (12px, Primer `--borderRadius-large`) — `src/app/globals.css`                                          |
+| Accent color           | **Decided** | Periwinkle blue on deep space (`#8eb0ff` text / `#3d63dd` emphasis, dark); deep navy (`#1e4a6e`, light). Primary buttons use the accent, not Primer's green.                                 |
+| Background hierarchy   | **Decided** | Dark: deep navy canvas (`#0a0e1a`), raised cards (`--mc-surface-card`), darker sidebar (`--mc-surface-sidebar`). Light: warm off-white canvas, white cards. Tokens in `src/app/globals.css`. |
+| Surface treatment      | **Decided** | Solid bordered cards (`Card`). No glass / backdrop blur. One `emphasis` card per screen, reserved for the primary metric.                                                                    |
+| Dark mode              | **Default** | "Deep space" is the brand default (`DEFAULT_COLOR_MODE` in `src/lib/theme/color-mode.ts`), superseding the light default from `docs/design-refresh-02-theme-toggle.md`.                      |
+| Light mode             | Selectable  | Settings → Appearance (Light / Dark / Match system), persisted in the `mc-color-mode` cookie.                                                                                                |
+| Responsive breakpoints | **Defined** | 768px: sidebar becomes a drawer. 900px: dashboard and review grids collapse to one column.                                                                                                   |
+| Icon system            | Decided     | `@primer/octicons-react` (already in use throughout)                                                                                                                                         |
 
 ### Typography Scale (Design Refresh Ticket 1)
 
@@ -562,19 +578,23 @@ Color must never be the only state indicator.
 
 # Shared Component Tracker
 
-| Component                | Purpose                       | Status  |
-| ------------------------ | ----------------------------- | ------- |
-| `Money`                  | Consistent currency rendering | Planned |
-| `MetricCard`             | Primary financial metric      | Planned |
-| `StatusBadge`            | Semantic state                | Planned |
-| `BudgetProgress`         | Planned vs actual             | Planned |
-| `GoalProgress`           | Goal funding status           | Planned |
-| `MoneyBreakdown`         | Explain calculated totals     | Planned |
-| `FinancialTable`         | Dense financial records       | Planned |
-| `EmptyState`             | First-use guidance            | Planned |
-| `ConfirmFinancialAction` | Sensitive action confirmation | Planned |
-| `DateHorizon`            | Calculation period            | Planned |
-| `ProjectionBadge`        | Projected vs actual           | Planned |
+| Component                | Purpose                       | Status                                                              |
+| ------------------------ | ----------------------------- | ------------------------------------------------------------------- |
+| `Money`                  | Consistent currency rendering | Planned                                                             |
+| `Card`                   | Bordered surface              | Built                                                               |
+| `FinancialMetric`        | Tabular-numeral figure        | Built                                                               |
+| `PageHeader`             | Page title block              | Built                                                               |
+| `PlannedFeature`         | "Not built yet" route state   | Built                                                               |
+| `MetricCard`             | Primary financial metric      | Composed from `Card` + `FinancialMetric`; no separate component yet |
+| `StatusBadge`            | Semantic state (icon + label) | Built                                                               |
+| `BudgetProgress`         | Planned vs actual             | Planned                                                             |
+| `GoalProgress`           | Goal funding status           | Planned                                                             |
+| `MoneyBreakdown`         | Explain calculated totals     | Planned                                                             |
+| `FinancialTable`         | Dense financial records       | Planned                                                             |
+| `EmptyState`             | First-use guidance            | Built                                                               |
+| `ConfirmFinancialAction` | Sensitive action confirmation | Planned                                                             |
+| `DateHorizon`            | Calculation period            | Planned                                                             |
+| `ProjectionBadge`        | Projected vs actual           | Planned                                                             |
 
 Build shared components from repeated needs rather than speculatively.
 
@@ -696,6 +716,10 @@ Branding and microcopy may be strongly themed. Financial values, decisions, warn
 ## UX-008 — Real financial progress is the game
 
 Gamification reflects real outcomes rather than manufactured engagement metrics.
+
+## UX-009 — Space identity is visual, copy is plain
+
+The design refresh keeps the space color scheme and brand but drops themed chrome copy. The identity lives in the palette, logomark, and the backdrop on brand moments; every label, button, and status reads as plain financial software. Supersedes the "heavy theme" copy allowance for login and onboarding. Deep space (dark) is the default theme; light remains selectable.
 
 ---
 

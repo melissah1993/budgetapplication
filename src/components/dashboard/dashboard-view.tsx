@@ -1,16 +1,15 @@
 "use client";
 
 import NextLink from "next/link";
-import { Heading, Text, Label, ProgressBar, Flash, Link } from "@primer/react";
-import {
-  RocketIcon,
-  MeterIcon,
-  GoalIcon,
-  NorthStarIcon,
-  InfoIcon,
-  TelescopeIcon,
-} from "@primer/octicons-react";
-import surface from "@/components/ui/surface.module.css";
+import { Text, ProgressBar, Flash, Link } from "@primer/react";
+import { AlertIcon, InfoIcon, TelescopeIcon } from "@primer/octicons-react";
+import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Eyebrow } from "@/components/ui/eyebrow";
+import { FinancialMetric } from "@/components/ui/financial-metric";
+import { PageHeader } from "@/components/ui/page-header";
+import { StatusBadge } from "@/components/ui/status-badge";
+import styles from "./dashboard.module.css";
 
 export interface DashboardViewProps {
   safeToSpend: {
@@ -46,244 +45,181 @@ export function DashboardView({
   goals,
   setupIncomplete = false,
 }: DashboardViewProps) {
+  const warningCount = safeToSpend.warnings.length;
+
   return (
-    <section className={surface.grid}>
-      {setupIncomplete ? (
-        <Flash variant="warning">
-          <InfoIcon />
-          <Text>
-            Your financial setup isn&apos;t finished, so these projections are
-            based on defaults.{" "}
-            <Link as={NextLink} href="/setup">
-              Finish setup
-            </Link>
-            .
-          </Text>
-        </Flash>
-      ) : null}
+    <>
+      <PageHeader
+        title="Dashboard"
+        description="A projection of what your money can safely do before your next paycheck."
+      />
 
-      {/* Mission status hero */}
-      <div className={`${surface.panel} ${surface.hero}`}>
-        <div className={surface.panelHead}>
-          <span className={surface.iconChip}>
-            <RocketIcon size={18} />
-          </span>
-          <div>
-            <Text
-              size="small"
-              weight="semibold"
-              style={{
-                color: "var(--fgColor-muted)",
-                letterSpacing: "0.12em",
-                textTransform: "uppercase",
-                display: "block",
-              }}
-            >
-              Mission Status
+      <div className={styles.grid}>
+        {setupIncomplete ? (
+          <Flash variant="warning" className={styles.span2}>
+            <InfoIcon />
+            <Text>
+              Your financial setup isn&apos;t finished, so these projections are
+              based on defaults.{" "}
+              <Link as={NextLink} href="/setup">
+                Finish setup
+              </Link>
+              .
             </Text>
-            <Heading as="h2" variant="small">
-              Safe to spend
-            </Heading>
-          </div>
-        </div>
-
-        <p className={surface.statBig}>{safeToSpend.amount}</p>
-        <Text
-          as="p"
-          size="small"
-          style={{ color: "var(--fgColor-muted)", marginTop: "0.5rem" }}
-        >
-          Safe to spend until your next paycheck on{" "}
-          {safeToSpend.nextPaycheckDate ?? "not set"}
-        </Text>
-
-        <div
-          style={{
-            marginTop: "1rem",
-            display: "flex",
-            gap: "0.5rem",
-            flexWrap: "wrap",
-          }}
-        >
-          <Label variant="success">
-            <NorthStarIcon size={12} /> All systems go
-          </Label>
-          {safeToSpend.warnings.length > 0 ? (
-            <Label variant="attention">
-              {safeToSpend.warnings.length} caution
-              {safeToSpend.warnings.length === 1 ? "" : "s"}
-            </Label>
-          ) : null}
-        </div>
-
-        {safeToSpend.lineItems.length > 0 ? (
-          <ul className={surface.rows}>
-            {safeToSpend.lineItems.map((item) => (
-              <li key={item.key} className={surface.rowBetween}>
-                <Text size="small" style={{ color: "var(--fgColor-muted)" }}>
-                  {item.label}
-                </Text>
-                <Text size="small" className={surface.num}>
-                  {item.amount}
-                </Text>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-
-        {safeToSpend.warnings.length > 0 ? (
-          <Flash variant="warning" style={{ marginTop: "1rem" }}>
-            <ul style={{ margin: 0, paddingLeft: "1.1rem" }}>
-              {safeToSpend.warnings.map((w) => (
-                <li key={w}>{w}</li>
-              ))}
-            </ul>
           </Flash>
         ) : null}
 
-        {safeToSpend.assumptions.length > 0 ? (
-          <details style={{ marginTop: "1rem" }}>
-            <summary
-              style={{
-                cursor: "pointer",
-                color: "var(--fgColor-muted)",
-                fontSize: "0.75rem",
-                display: "flex",
-                alignItems: "center",
-                gap: "0.375rem",
-              }}
-            >
-              <InfoIcon size={12} />
-              <span>Flight assumptions</span>
-            </summary>
-            <ul
-              style={{
-                margin: "0.5rem 0 0",
-                paddingLeft: "1.1rem",
-                color: "var(--fgColor-muted)",
-                fontSize: "0.75rem",
-              }}
-            >
-              {safeToSpend.assumptions.map((a) => (
-                <li key={a}>{a}</li>
-              ))}
-            </ul>
-          </details>
-        ) : null}
-      </div>
+        {/* Safe to spend — the one emphasized card on this screen. */}
+        <Card
+          as="section"
+          variant="emphasis"
+          padding="large"
+          className={styles.span2}
+          aria-labelledby="safe-to-spend-heading"
+        >
+          <div className={styles.hero}>
+            <div>
+              <h2 id="safe-to-spend-heading" className={styles.cardTitle}>
+                Safe to spend
+              </h2>
+              <FinancialMetric className={styles.heroMetric}>
+                {safeToSpend.amount}
+              </FinancialMetric>
+              <p className={styles.caption}>
+                Safe to spend until your next paycheck on{" "}
+                <span className={styles.nowrap}>
+                  {safeToSpend.nextPaycheckDate ?? "not set"}
+                </span>
+              </p>
+              <div className={styles.badges}>
+                <StatusBadge status="info">Projection</StatusBadge>
+                {warningCount > 0 ? (
+                  <StatusBadge status="warning">
+                    {warningCount} caution{warningCount === 1 ? "" : "s"}
+                  </StatusBadge>
+                ) : null}
+              </div>
+            </div>
 
-      {/* Budget remaining */}
-      <div className={surface.panel}>
-        <div className={surface.panelHead}>
-          <span className={surface.iconChip}>
-            <MeterIcon size={18} />
-          </span>
-          <Heading as="h2" variant="small">
-            Budget remaining
-          </Heading>
-        </div>
+            {safeToSpend.lineItems.length > 0 ? (
+              <div className={styles.breakdown}>
+                <Eyebrow as="h3">Breakdown</Eyebrow>
+                <ul className={styles.rows}>
+                  {safeToSpend.lineItems.map((item) => (
+                    <li key={item.key} className={styles.row}>
+                      <span className={styles.rowLabel}>{item.label}</span>
+                      <span className={styles.num}>{item.amount}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+          </div>
 
-        {budget ? (
-          <>
-            <p className={surface.statBig} style={{ fontSize: "2rem" }}>
-              {budget.discretionary}
-            </p>
-            <Text
-              as="p"
-              size="small"
-              style={{ color: "var(--fgColor-muted)", marginTop: "0.25rem" }}
-            >
-              Discretionary budget remaining &mdash; a different number than
-              safe to spend.
-            </Text>
-            {budget.buckets.length > 0 ? (
-              <ul className={surface.rows}>
-                {budget.buckets.map((b) => (
-                  <li key={b.id} className={surface.rowBetween}>
-                    <Text
-                      size="small"
-                      style={{ color: "var(--fgColor-muted)" }}
-                    >
-                      {b.name}{" "}
-                      <Text size="small" style={{ opacity: 0.7 }}>
-                        ({b.type})
-                      </Text>
-                    </Text>
-                    <Text size="small" className={surface.num}>
-                      {b.remaining} left
-                    </Text>
-                  </li>
+          {warningCount > 0 ? (
+            <Flash variant="warning" className={styles.warnings}>
+              <div className={styles.warningBody}>
+                <AlertIcon />
+                <ul className={styles.bullets}>
+                  {safeToSpend.warnings.map((w) => (
+                    <li key={w}>{w}</li>
+                  ))}
+                </ul>
+              </div>
+            </Flash>
+          ) : null}
+
+          {safeToSpend.assumptions.length > 0 ? (
+            <details className={styles.assumptions}>
+              <summary>
+                <InfoIcon size={12} />
+                <span>Assumptions</span>
+              </summary>
+              <ul className={styles.bullets}>
+                {safeToSpend.assumptions.map((a) => (
+                  <li key={a}>{a}</li>
                 ))}
               </ul>
-            ) : null}
-          </>
-        ) : (
-          <Text as="p" size="small" style={{ color: "var(--fgColor-muted)" }}>
-            No monthly budget period configured for today.
-          </Text>
-        )}
-      </div>
+            </details>
+          ) : null}
+        </Card>
 
-      {/* Active goals */}
-      <div className={surface.panel}>
-        <div className={surface.panelHead}>
-          <span className={surface.iconChip}>
-            <GoalIcon size={18} />
-          </span>
-          <Heading as="h2" variant="small">
+        {/* Budget remaining — a different number than safe to spend. */}
+        <Card as="section" aria-labelledby="budget-remaining-heading">
+          <h2 id="budget-remaining-heading" className={styles.cardTitle}>
+            Budget remaining
+          </h2>
+
+          {budget ? (
+            <>
+              <FinancialMetric size="medium" className={styles.cardMetric}>
+                {budget.discretionary}
+              </FinancialMetric>
+              <p className={styles.caption}>
+                Discretionary budget remaining &mdash; a different number than
+                safe to spend.
+              </p>
+              {budget.buckets.length > 0 ? (
+                <ul className={`${styles.rows} ${styles.rowsSpaced}`}>
+                  {budget.buckets.map((b) => (
+                    <li key={b.id} className={styles.row}>
+                      <span className={styles.rowLabel}>
+                        {b.name}{" "}
+                        <span className={styles.rowMeta}>({b.type})</span>
+                      </span>
+                      <span className={styles.num}>{b.remaining} left</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </>
+          ) : (
+            <p className={styles.caption}>
+              No monthly budget period configured for today.
+            </p>
+          )}
+        </Card>
+
+        {/* Active goals */}
+        <Card as="section" aria-labelledby="active-goals-heading">
+          <h2 id="active-goals-heading" className={styles.cardTitle}>
             Active goals
-          </Heading>
-        </div>
+          </h2>
 
-        {goals.length === 0 ? (
-          <div
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              textAlign: "center",
-              gap: "0.5rem",
-              padding: "1.5rem 0",
-              color: "var(--fgColor-muted)",
-            }}
-          >
-            <TelescopeIcon size={24} />
-            <Text size="small">
-              No active goals yet. Committed goal contributions still reduce
-              safe-to-spend when allocated.
-            </Text>
-          </div>
-        ) : (
-          <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
-            {goals.map((goal) => (
-              <li key={goal.id} className={surface.goal}>
-                <div className={surface.goalTop}>
-                  <Text size="medium" weight="semibold">
-                    {goal.name}
-                  </Text>
-                  <Text size="small" className={surface.num}>
-                    {goal.current} / {goal.target}
-                  </Text>
-                </div>
-                <ProgressBar
-                  progress={goal.progress}
-                  aria-label={`${goal.name} progress`}
-                />
-                {goal.fundingLabel ? (
-                  <Text size="small" style={{ color: "var(--fgColor-muted)" }}>
-                    {goal.fundingLabel}
-                  </Text>
-                ) : null}
-                {goal.trajectoryLabel ? (
-                  <Text size="small" style={{ color: "var(--fgColor-muted)" }}>
-                    {goal.trajectoryLabel}
-                  </Text>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        )}
+          {goals.length === 0 ? (
+            <EmptyState
+              icon={TelescopeIcon}
+              description="No active goals yet. Committed goal contributions still reduce safe-to-spend when allocated."
+            />
+          ) : (
+            <ul className={styles.goals}>
+              {goals.map((goal) => (
+                <li key={goal.id} className={styles.goal}>
+                  <div className={styles.goalTop}>
+                    <span className={styles.goalName}>{goal.name}</span>
+                    <span className={styles.num}>
+                      {goal.current} / {goal.target}
+                    </span>
+                  </div>
+                  <ProgressBar
+                    progress={goal.progress}
+                    barSize="small"
+                    aria-label={`${goal.name} progress`}
+                  />
+                  {goal.fundingLabel ? (
+                    <span className={styles.goalNote}>{goal.fundingLabel}</span>
+                  ) : null}
+                  {goal.trajectoryLabel ? (
+                    <span className={styles.goalNote}>
+                      {goal.trajectoryLabel}
+                    </span>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
       </div>
-    </section>
+    </>
   );
 }

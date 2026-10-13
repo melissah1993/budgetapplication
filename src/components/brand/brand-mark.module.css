@@ -1,0 +1,20 @@
+.mark {
+  flex-shrink: 0;
+  color: var(--fgColor-accent);
+}
+
+.lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mc-space-3);
+  min-width: 0;
+}
+
+.wordmark {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--fgColor-default);
+}

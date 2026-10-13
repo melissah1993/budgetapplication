@@ -1,20 +1,31 @@
-import { getUser } from "@/lib/supabase/get-user";
-import { MissionPanel } from "@/components/ui/mission-panel";
+import { AppearanceToggle } from "@/components/settings/appearance-toggle";
+import { PageHeader } from "@/components/ui/page-header";
+import { PlannedFeature } from "@/components/ui/planned-feature";
+import { readColorMode } from "@/lib/theme/read-color-mode";
+
+const DESCRIPTION = "Manage your profile and preferences.";
 
 export default async function SettingsPage() {
-  const user = await getUser();
+  const colorMode = await readColorMode();
 
   return (
-    <MissionPanel
-      icon="settings"
-      title="Settings"
-      description="Calibrate your instruments. Manage your commander profile, preferences, and mission parameters from this control panel."
-      email={user?.email ?? undefined}
-      objectives={[
-        "Update commander profile and credentials",
-        "Set currency, timezone, and horizon preferences",
-        "Manage connected accounts and data",
-      ]}
-    />
+    <>
+      <PageHeader title="Settings" description={DESCRIPTION} />
+
+      <div style={{ marginBottom: "var(--mc-space-5)" }}>
+        <AppearanceToggle initialMode={colorMode} />
+      </div>
+
+      <PlannedFeature
+        hideHeader
+        title="Settings"
+        description={DESCRIPTION}
+        items={[
+          "Update profile and credentials",
+          "Set currency, timezone, and paycheck preferences",
+          "Manage connected accounts and data",
+        ]}
+      />
+    </>
   );
 }

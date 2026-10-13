@@ -1,0 +1,33 @@
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mc-space-3);
+  flex-wrap: wrap;
+  margin-bottom: var(--mc-space-4);
+}
+
+.heading {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list li {
+  padding: var(--mc-space-3) 0;
+  border-top: 1px solid var(--borderColor-muted);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--fgColor-muted);
+}
+
+.list li:last-child {
+  padding-bottom: 0;
+}

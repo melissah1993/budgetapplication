@@ -70,7 +70,7 @@ export async function signup(formData: FormData) {
   if (!data.session) {
     redirect(
       `/login?notice=${encodeURIComponent(
-        "Account created. Confirm your email, then sign in to build your flight plan.",
+        "Account created. Confirm your email, then sign in to set up your financial plan.",
       )}`,
     );
   }

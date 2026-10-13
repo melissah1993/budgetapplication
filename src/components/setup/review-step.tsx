@@ -14,10 +14,12 @@ import {
   MeterIcon,
   GoalIcon,
   PencilIcon,
-  RocketIcon,
+  CheckIcon,
   ArrowLeftIcon,
   CalendarIcon,
 } from "@primer/octicons-react";
+import { Card } from "@/components/ui/card";
+import { Eyebrow } from "@/components/ui/eyebrow";
 import { projectNonDebtGoalTrajectory } from "@/domain/goals/goal-trajectory";
 import { formatGoalTrajectory } from "@/features/goals/trajectory-display";
 import { dollarsToCents } from "@/lib/money/serialize";
@@ -72,13 +74,11 @@ function GoalFundingNote({
 
   return (
     <>
-      <Text size="small" style={{ color: "var(--fgColor-muted)" }}>
+      <span className={styles.reviewGoalNote}>
         Funded by {fundingBucket.name || "Untitled bucket"}
-      </Text>
+      </span>
       {trajectoryLabel ? (
-        <Text size="small" style={{ color: "var(--fgColor-muted)" }}>
-          {trajectoryLabel}
-        </Text>
+        <span className={styles.reviewGoalNote}>{trajectoryLabel}</span>
       ) : null}
     </>
   );
@@ -131,36 +131,24 @@ export function ReviewStep({
   );
 
   return (
-    <div className={`${styles.panel} ${styles.stepEnter}`}>
+    <div className={styles.stepEnter}>
       <div className={styles.stepHead}>
-        <span className={styles.stepHeadIcon}>
-          <RocketIcon size={22} />
-        </span>
-        <div>
-          <Text size="small" weight="semibold" className={styles.eyebrow}>
-            Step 4 of 4
-          </Text>
-          <Heading as="h1" variant="medium">
-            Review your financial plan
-          </Heading>
-          <Text
-            as="p"
-            style={{ color: "var(--fgColor-muted)", marginTop: "0.25rem" }}
-          >
-            Here&apos;s your flight plan. Double-check the numbers &mdash; you
-            can jump back to adjust anything before launch.
-          </Text>
-        </div>
+        <Eyebrow>Step 4 of 4</Eyebrow>
+        <Heading as="h1" className={styles.stepTitle}>
+          Review your financial plan
+        </Heading>
+        <Text as="p" className={styles.stepLede}>
+          Double-check the numbers &mdash; you can go back and adjust anything
+          before saving.
+        </Text>
       </div>
 
       <div className={styles.reviewGrid}>
         {/* Spending plan */}
-        <section className={styles.reviewCard}>
+        <Card as="section">
           <div className={styles.reviewCardHead}>
-            <div
-              style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}
-            >
-              <MeterIcon size={18} />
+            <div className={styles.inline}>
+              <MeterIcon size={16} />
               <Heading as="h2" variant="small">
                 Spending plan
               </Heading>
@@ -169,18 +157,14 @@ export function ReviewStep({
               as="button"
               onClick={onEditBuckets}
               muted
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "0.25rem",
-              }}
+              className={styles.editLink}
             >
               <PencilIcon size={14} /> Edit
             </Link>
           </div>
 
           {selected.length === 0 ? (
-            <Text style={{ color: "var(--fgColor-muted)" }}>
+            <Text className={styles.muted}>
               No buckets selected. You can add them later from the Budgets
               screen.
             </Text>
@@ -197,48 +181,32 @@ export function ReviewStep({
                   </div>
                   <Text className={styles.num} weight="semibold">
                     {formatUSD(totalsByType[t])}
-                    <Text
-                      as="span"
-                      size="small"
-                      style={{ color: "var(--fgColor-muted)" }}
-                    >
+                    <Text as="span" size="small" className={styles.muted}>
                       {" "}
                       /mo
                     </Text>
                   </Text>
                 </div>
               ))}
-              <div
-                className={styles.allocRow}
-                style={{
-                  marginTop: "0.5rem",
-                  borderTop: "1px solid var(--borderColor-default)",
-                }}
-              >
+              <div className={`${styles.allocRow} ${styles.allocTotal}`}>
                 <Text weight="semibold">Total monthly</Text>
                 <Text className={styles.num} weight="semibold">
                   {formatUSD(monthlyTotal)}
                 </Text>
               </div>
-              <Text
-                as="p"
-                size="small"
-                style={{ color: "var(--fgColor-muted)", marginTop: "0.75rem" }}
-              >
+              <p className={styles.reviewNote}>
                 {selected.length} active bucket
                 {selected.length === 1 ? "" : "s"}
-              </Text>
+              </p>
             </>
           )}
-        </section>
+        </Card>
 
         {/* Goals */}
-        <section className={styles.reviewCard}>
+        <Card as="section">
           <div className={styles.reviewCardHead}>
-            <div
-              style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}
-            >
-              <GoalIcon size={18} />
+            <div className={styles.inline}>
+              <GoalIcon size={16} />
               <Heading as="h2" variant="small">
                 Goals
               </Heading>
@@ -247,18 +215,14 @@ export function ReviewStep({
               as="button"
               onClick={onEditGoals}
               muted
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "0.25rem",
-              }}
+              className={styles.editLink}
             >
               <PencilIcon size={14} /> Edit
             </Link>
           </div>
 
           {goals.length === 0 ? (
-            <Text style={{ color: "var(--fgColor-muted)" }}>
+            <Text className={styles.muted}>
               No goals yet. You can add them later from the Goals screen.
             </Text>
           ) : (
@@ -277,14 +241,7 @@ export function ReviewStep({
               return (
                 <div key={goal.id} className={styles.reviewGoal}>
                   <div className={styles.reviewGoalTop}>
-                    <div
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: "0.5rem",
-                        minWidth: 0,
-                      }}
-                    >
+                    <div className={styles.inline}>
                       <Icon size={16} />
                       <Text weight="semibold">
                         {goal.name || "Untitled goal"}
@@ -297,13 +254,12 @@ export function ReviewStep({
 
                   {tracks ? (
                     <>
-                      <Text
-                        size="small"
-                        style={{ color: "var(--fgColor-muted)" }}
+                      <span
+                        className={`${styles.reviewGoalNote} ${styles.num}`}
                       >
                         {formatUSD(goal.currentAmount)} /{" "}
                         {formatUSD(goal.targetAmount)}
-                      </Text>
+                      </span>
                       <ProgressBar
                         progress={pct}
                         barSize="small"
@@ -311,27 +267,16 @@ export function ReviewStep({
                       />
                     </>
                   ) : (
-                    <Text
-                      size="small"
-                      style={{ color: "var(--fgColor-muted)" }}
-                    >
+                    <span className={styles.reviewGoalNote}>
                       Pay down {formatUSD(goal.currentAmount)} to a $0 balance
-                    </Text>
+                    </span>
                   )}
 
                   {goal.targetDate ? (
-                    <Text
-                      size="small"
-                      style={{
-                        color: "var(--fgColor-muted)",
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: "0.25rem",
-                      }}
-                    >
+                    <span className={styles.reviewGoalNote}>
                       <CalendarIcon size={12} />{" "}
                       {formatTargetDate(goal.targetDate)}
-                    </Text>
+                    </span>
                   ) : null}
 
                   <GoalFundingNote
@@ -343,11 +288,11 @@ export function ReviewStep({
               );
             })
           )}
-        </section>
+        </Card>
       </div>
 
       {error ? (
-        <Flash variant="danger" style={{ marginTop: "1.25rem" }}>
+        <Flash variant="danger" className={styles.reviewError}>
           {error}
         </Flash>
       ) : null}
@@ -355,9 +300,7 @@ export function ReviewStep({
       <div className={styles.summaryBar}>
         <div className={styles.summaryStats}>
           <div className={styles.summaryStat}>
-            <Text size="small" style={{ color: "var(--fgColor-muted)" }}>
-              Ready for launch
-            </Text>
+            <span className={styles.summaryLabel}>Ready to save</span>
             <span className={styles.summaryValue}>
               {selected.length} buckets &middot; {goals.length} goals
             </span>
@@ -375,11 +318,11 @@ export function ReviewStep({
           <Button
             variant="primary"
             size="large"
-            leadingVisual={RocketIcon}
+            leadingVisual={CheckIcon}
             onClick={onLaunch}
             loading={launching}
           >
-            Launch Mission Control
+            Save plan
           </Button>
         </div>
       </div>

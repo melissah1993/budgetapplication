@@ -8,7 +8,7 @@ export const SETUP_STEPS = [
   "Budget Buckets",
   "Financial Goals",
   "Review Plan",
-  "Launch",
+  "Complete",
 ] as const;
 
 interface SetupStepperProps {

@@ -1,113 +1,317 @@
-/* Authenticated app chrome. Tokens only; this file owns layout + the
-   glassy header treatment and the rocket badge motion. */
+/* Authenticated app chrome: a grouped left sidebar and a plain content
+   canvas. Tokens only. Below 768px the sidebar becomes an off-canvas drawer
+   opened from a slim top bar. */
 
 .shell {
-  position: relative;
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
+  --sidebar-width: 15.5rem;
+  display: grid;
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+  min-height: 100dvh;
 }
 
-.header {
-  position: sticky;
-  top: 0;
-  z-index: 10;
-  border-bottom: 1px solid var(--borderColor-muted);
-  background: color-mix(in srgb, var(--bgColor-inset) 82%, transparent);
-  backdrop-filter: blur(10px);
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
-.headerRow {
-  width: 100%;
-  max-width: 1100px;
-  margin: 0 auto;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 0.875rem 1.5rem;
-}
-
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  min-width: 0;
-}
-
-.rocket {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  flex-shrink: 0;
-  border-radius: 50%;
+.skipLink {
+  position: absolute;
+  top: var(--mc-space-2);
+  left: var(--mc-space-2);
+  z-index: 40;
+  padding: var(--mc-space-2) var(--mc-space-3);
+  border-radius: var(--mc-radius-control);
   color: var(--fgColor-onEmphasis);
   background: var(--bgColor-accent-emphasis);
-  box-shadow: 0 0 0 5px
-    color-mix(in srgb, var(--bgColor-accent-emphasis) 20%, transparent);
-  animation: float 5s ease-in-out infinite;
+  transform: translateY(-200%);
 }
 
-.brandText {
+.skipLink:focus-visible {
+  transform: none;
+}
+
+/* ---- Sidebar ---- */
+.sidebar {
+  position: sticky;
+  top: 0;
   display: flex;
   flex-direction: column;
-  min-width: 0;
+  gap: var(--mc-space-5);
+  height: 100dvh;
+  padding: var(--mc-space-5) var(--mc-space-3) var(--mc-space-4);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-right: 1px solid var(--borderColor-muted);
+  background: var(--mc-surface-sidebar);
 }
 
-.crew {
+.brandLink {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  min-height: 2rem;
+  padding: 0 var(--mc-space-3);
+  border-radius: var(--mc-radius-control);
+  text-decoration: none;
 }
 
-.email {
-  max-width: 200px;
+.brandCompact {
+  display: none;
+}
+
+.nav {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--mc-space-4);
+  min-height: 0;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.navFoot {
+  margin-top: auto;
+}
+
+.groupLabel {
+  margin: 0 0 var(--mc-space-1);
+  padding: 0 var(--mc-space-3);
+  font-family: var(--fontStack-monospace);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fgColor-muted);
+}
+
+.item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--mc-space-3);
+  width: 100%;
+  min-height: 2.25rem;
+  padding: 0 var(--mc-space-3);
+  border: 0;
+  border-radius: var(--mc-radius-control);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-align: left;
+  text-decoration: none;
+  color: var(--fgColor-muted);
+  background: none;
+  cursor: pointer;
+  transition:
+    background-color 0.12s ease,
+    color 0.12s ease;
+}
+
+.item svg {
+  flex-shrink: 0;
+}
+
+.item:hover {
+  color: var(--fgColor-default);
+  background: var(--control-transparent-bgColor-hover);
+}
+
+.item[aria-current="page"] {
+  color: var(--fgColor-default);
+  background: var(--bgColor-accent-muted);
+}
+
+.item[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.5rem;
+  bottom: 0.5rem;
+  width: 2px;
+  border-radius: 999px;
+  background: var(--fgColor-accent);
+}
+
+.item[aria-current="page"] svg {
+  color: var(--fgColor-accent);
+}
+
+.item:focus-visible,
+.brandLink:focus-visible,
+.iconButton:focus-visible {
+  outline: 2px solid var(--focus-outlineColor);
+  outline-offset: -2px;
+}
+
+.itemLabel {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.navBar {
-  border-bottom: 1px solid var(--borderColor-muted);
-  background: color-mix(in srgb, var(--bgColor-inset) 55%, transparent);
-  backdrop-filter: blur(10px);
+.account {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: var(--mc-space-3);
+  border-top: 1px solid var(--borderColor-muted);
 }
 
-.navRow {
-  max-width: 1100px;
-  margin: 0 auto;
-  padding: 0 1rem;
-  overflow-x: auto;
+.email {
+  margin: 0 0 var(--mc-space-1);
+  padding: 0 var(--mc-space-3);
+  overflow: hidden;
+  font-size: 0.75rem;
+  line-height: 1.25rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--fgColor-muted);
 }
 
+/* ---- Content ---- */
 .main {
-  width: 100%;
-  max-width: 1100px;
-  margin: 0 auto;
-  padding: 2rem 1.5rem 4rem;
-  flex: 1;
+  min-width: 0;
 }
 
-@keyframes float {
-  0%,
-  100% {
-    transform: translateY(0) rotate(-2deg);
+.main:focus {
+  outline: none;
+}
+
+.content {
+  width: 100%;
+  max-width: 70rem;
+  margin: 0 auto;
+  padding: var(--mc-space-6) clamp(1rem, 4vw, 2.5rem) var(--mc-space-8);
+}
+
+/* ---- Narrow-viewport top bar (hidden on desktop) ---- */
+.mobileBar,
+.scrim {
+  display: none;
+}
+
+.iconButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 1px solid var(--borderColor-default);
+  border-radius: var(--mc-radius-control);
+  color: var(--fgColor-default);
+  background: var(--control-bgColor-rest);
+  cursor: pointer;
+}
+
+/* ---- Desktop: collapsible to an icon rail ---- */
+@media (min-width: 768px) {
+  .shell[data-collapsed="true"] {
+    --sidebar-width: 4rem;
   }
-  50% {
-    transform: translateY(-4px) rotate(2deg);
+
+  .shell[data-collapsed="true"] .itemLabel,
+  .shell[data-collapsed="true"] .email {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .shell[data-collapsed="true"] .item,
+  .shell[data-collapsed="true"] .brandLink {
+    justify-content: center;
+    padding: 0;
+  }
+
+  .shell[data-collapsed="true"] .brandFull {
+    display: none;
+  }
+
+  .shell[data-collapsed="true"] .brandCompact {
+    display: inline-flex;
+  }
+
+  /* Group names collapse to a hairline so the grouping still reads. */
+  .shell[data-collapsed="true"] .groupLabel {
+    height: 1px;
+    margin: 0 var(--mc-space-3) var(--mc-space-2);
+    padding: 0;
+    overflow: hidden;
+    color: transparent;
+    background: var(--borderColor-muted);
+  }
+}
+
+/* ---- Narrow: off-canvas drawer ---- */
+@media (max-width: 767.98px) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+
+  .mobileBar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--mc-space-3);
+    padding: var(--mc-space-2) var(--mc-space-4);
+    border-bottom: 1px solid var(--borderColor-muted);
+    background: var(--mc-surface-sidebar);
+  }
+
+  .mobileBar .brandLink {
+    padding: 0;
+  }
+
+  .scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    display: block;
+    background: color-mix(in srgb, var(--bgColor-inset) 70%, transparent);
+  }
+
+  .sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 30;
+    width: min(18rem, 85vw);
+    visibility: hidden;
+    transform: translateX(-100%);
+    transition:
+      transform 0.2s ease,
+      visibility 0.2s;
+  }
+
+  .sidebar[data-open="true"] {
+    visibility: visible;
+    transform: none;
+    box-shadow: var(--mc-shadow-raised);
+  }
+
+  .collapseToggle {
+    display: none;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .rocket {
-    animation: none;
-  }
-}
-
-@media (max-width: 543px) {
-  .email {
-    display: none;
+  .item,
+  .sidebar {
+    transition: none;
   }
 }

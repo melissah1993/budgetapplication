@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { getUser } from "@/lib/supabase/get-user";
+import { readColorMode } from "@/lib/theme/read-color-mode";
 import { AppShell } from "@/components/shell/app-shell";
 
 export default async function ProtectedLayout({
@@ -13,5 +14,12 @@ export default async function ProtectedLayout({
     redirect("/login");
   }
 
-  return <AppShell userEmail={user.email ?? "commander"}>{children}</AppShell>;
+  return (
+    <AppShell
+      userEmail={user.email ?? "Signed in"}
+      colorMode={await readColorMode()}
+    >
+      {children}
+    </AppShell>
+  );
 }
