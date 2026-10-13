@@ -90,7 +90,7 @@ Revised by the design refresh (see UX-009). The space identity is carried **visu
 
 ### Brand moments
 
-Login, the setup wizard's welcome and completion steps, and future celebration / achievement screens may render the space backdrop (`SpaceBackdrop`). Working screens (dashboard, lists, forms, settings) render on a plain canvas.
+The landing page, login, the setup wizard's welcome and completion steps, and future celebration / achievement screens may render the space backdrop (`SpaceBackdrop`). Working screens (dashboard, lists, forms, settings) render on a plain canvas.
 
 Stronger Mission Control language remains appropriate for genuine achievement moments (see "Gamification Principle" below), e.g. "Mission complete" when a card is paid off. It is not used for routine chrome: no "Flight Deck", "Initiate launch", "All systems go", "Flight plan", or "Commander".
 
@@ -250,6 +250,30 @@ Add Bills, Reconciliation, Accounts, and Simulator to their groups when those ro
 ---
 
 # Surface Specifications
+
+## Landing Page
+
+Status: Implemented (`src/app/page.tsx`, `src/components/landing/landing-page.tsx`).
+
+Signed-out visitors to `/` see the public landing page; signed-in users are redirected to `/dashboard` as before.
+
+Structure, top to bottom:
+
+1. Sticky nav — brand, section anchors, Sign in, Get started
+2. Hero — one serif headline, one sentence, one primary action
+3. Product preview — a framed Safe to Spend card with its breakdown, using the synthetic figures from `docs/financial-domain.md` and captioned as illustrative
+4. Feature set — one card per product capability, each badged Available / In progress / Planned
+5. Principles — three numbered product principles
+6. Closing call to action and footer
+
+Rules:
+
+- The feature badges must match `docs/mission-control-mvp-sprint-tracker.md`. Do not present an unbuilt feature as working — update the `features` list when a sprint ships.
+- No invented social proof: no user counts, press logos, testimonials, or performance claims unless they are real and sourced.
+- Every claim in the Principles section must stay true of the product (explained calculations, conservative treatment of uncertain money, no bank logins, row-level security).
+- Preview figures are synthetic and labeled as such. Never real account data.
+
+Serif display headlines (IBM Plex Serif) are used on this page only.
 
 ## Authentication / Login
 
