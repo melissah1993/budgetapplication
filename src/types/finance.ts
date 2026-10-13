@@ -224,6 +224,34 @@ export interface BudgetRemainingResult {
   assumptions: string[];
 }
 
+/** One active bucket in a month's plan. */
+export interface PlanBucket {
+  id: string;
+  name: string;
+  bucketType: BucketType;
+  /** Effective amount for the month: that month's row, else the default. */
+  plannedCents: MoneyCents;
+  capType: "none" | "soft" | "hard";
+  fundedGoal: { id: string; name: string } | null;
+}
+
+export interface ArchivedBucket {
+  id: string;
+  name: string;
+  bucketType: BucketType;
+  /** ISO timestamp. */
+  archivedAt: string;
+}
+
+/** The user's plan for one month, as the Budgets tab reads it. */
+export interface BudgetPlan {
+  /** First day of the month the plan is for (YYYY-MM-DD). */
+  monthStartsOn: string;
+  buckets: PlanBucket[];
+  totalPlannedCents: MoneyCents;
+  archived: ArchivedBucket[];
+}
+
 export interface CategorizationRule {
   id: string;
   matchType: "contains" | "regex" | "exact";

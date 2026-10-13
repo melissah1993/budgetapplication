@@ -16,3 +16,15 @@ export function formatIsoDate(isoDate: string): string {
     timeZone: "UTC",
   });
 }
+
+/** "October 2026" for any ISO date in that month. Echoes unparseable input. */
+export function formatIsoMonth(isoDate: string): string {
+  const [year, month] = isoDate.split("-").map(Number);
+  if (!year || !month) return isoDate;
+
+  return new Date(Date.UTC(year, month - 1, 1)).toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "long",
+    timeZone: "UTC",
+  });
+}

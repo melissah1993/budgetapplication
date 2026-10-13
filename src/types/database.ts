@@ -1385,8 +1385,24 @@ export type Database = {
         Args: { p_month: number; p_user_id: string; p_year: number }
         Returns: string
       }
+      save_budget_bucket: {
+        Args: {
+          p_bucket_id?: string
+          p_bucket_type: Database["public"]["Enums"]["bucket_type"]
+          p_cap_type: Database["public"]["Enums"]["cap_type"]
+          p_month: number
+          p_monthly_target_cents: number
+          p_name: string
+          p_year: number
+        }
+        Returns: string
+      }
       save_setup_plan: {
         Args: { p_month: number; p_plan: Json; p_year: number }
+        Returns: string
+      }
+      set_budget_bucket_archived: {
+        Args: { p_archived: boolean; p_bucket_id: string }
         Returns: string
       }
     }

@@ -124,6 +124,16 @@ erDiagram
 - Buckets are archived (`archived_at` set, `is_active = false`), never deleted: `transactions`, `categorization_rules`, and `recurring_bills` reference them `ON DELETE SET NULL`. Plan reads skip archived buckets; their target rows stay as history.
 - `sort_order` holds the user's bucket order (the order chosen in setup). Lists sort by it, then by name.
 
+### Editing the plan after setup
+
+The Budgets tab writes through two functions, both `SECURITY INVOKER` and owned by `auth.uid()`:
+
+- `save_budget_bucket(p_name, p_bucket_type, p_monthly_target_cents, p_cap_type, p_year, p_month, p_bucket_id default null)` creates a bucket (no id) or edits one, in one transaction with its target row. **The monthly amount takes effect now and from now on:** it becomes the bucket's recurring default and the given month's target row. Earlier months are never touched. There is no UI yet for a one-month-only override; the precedence rule above already supports one.
+- `set_budget_bucket_archived(p_bucket_id, p_archived)` archives or restores a bucket and writes an `audit_events` row (`bucket_archived` / `bucket_restored`, ids only) in the same transaction. Archiving clears `funded_goal_id` and returns the goal that lost its funding; the goal itself is not changed. Restoring does not re-link.
+- A new bucket is appended to the user's order (`sort_order = max + 1`).
+- The funding link is not edited from the Budgets tab. A type change is rejected by `BudgetsService.saveBucket` when the bucket funds a goal the new type could not fund.
+- Bucket-goal compatibility is enforced in the service, not by a database constraint or trigger. A caller who bypasses the service can only affect their own rows.
+
 ### First-run setup
 
 `save_setup_plan(p_plan jsonb, p_year integer, p_month integer)` writes the whole first-run plan in one transaction: it locks the caller's profile row, archives the signup starter buckets, inserts goals and buckets (each bucket carrying its own monthly amount and its goal link), calls `ensure_monthly_period` for the given month, and stamps `profiles.onboarded_at`. Any error rolls back every write.

@@ -9,6 +9,31 @@ import { toDbCents } from "@/lib/money/serialize";
 import type { CapType } from "@/domain/budgets/resolve-effective-target";
 import type { AppSupabaseClient } from "@/server/supabase-client";
 
+/** The name is already used by another of the user's active buckets. */
+export class BucketNameTakenError extends Error {
+  constructor() {
+    super("An active bucket already has this name.");
+    this.name = "BucketNameTakenError";
+  }
+}
+
+/** No such bucket for this user in the state the operation needs. */
+export class BucketNotFoundError extends Error {
+  constructor() {
+    super("Budget bucket not found.");
+    this.name = "BucketNotFoundError";
+  }
+}
+
+const UNIQUE_VIOLATION = "23505";
+const NO_DATA_FOUND = "P0002";
+
+function bucketWriteError(code: string | undefined, fallback: string): Error {
+  if (code === UNIQUE_VIOLATION) return new BucketNameTakenError();
+  if (code === NO_DATA_FOUND) return new BucketNotFoundError();
+  return new Error(fallback);
+}
+
 const BUCKET_COLUMNS =
   "id, name, bucket_type, funded_goal_id, default_monthly_target_cents, default_cap_type, archived_at";
 
@@ -29,6 +54,16 @@ export interface BudgetBucketWrite {
   fundedGoalId: string | null;
   defaultMonthlyTargetCents?: MoneyCents;
   defaultCapType?: CapType;
+}
+
+/** One bucket and its monthly amount, saved together. */
+export interface BudgetBucketSave {
+  /** Null creates a bucket; an id edits that bucket. */
+  id: string | null;
+  name: string;
+  bucketType: BucketType;
+  monthlyTargetCents: MoneyCents;
+  capType: CapType;
 }
 
 export interface BudgetBucketTargetWrite {
@@ -95,6 +130,25 @@ export interface BudgetsRepository {
     userId: string,
     asOfDate: string,
   ): Promise<BudgetPeriodRecord>;
+  /** Archived buckets the user created; signup starter buckets are left out. */
+  listArchivedBuckets(userId: string): Promise<BudgetBucketRecord[]>;
+  /**
+   * Creates or edits a bucket and sets its monthly amount for the given month
+   * and every later one, in one transaction. Returns the bucket id. The owner
+   * is the authenticated session.
+   */
+  saveBucket(
+    input: BudgetBucketSave,
+    period: { year: number; month: number },
+  ): Promise<string>;
+  /**
+   * Archives or restores a bucket and records an audit event, in one
+   * transaction. Archiving clears any goal link and returns that goal's id.
+   */
+  setBucketArchived(
+    bucketId: string,
+    archived: boolean,
+  ): Promise<string | null>;
 }
 
 function toBucketRecord(row: {
@@ -436,5 +490,55 @@ export class SupabaseBudgetsRepository implements BudgetsRepository {
       startsOn: formatUtcDate(bounds.start),
       endsOn: formatUtcDate(bounds.end),
     };
+  }
+
+  async listArchivedBuckets(userId: string): Promise<BudgetBucketRecord[]> {
+    const { data, error } = await this.client
+      .from("budget_buckets")
+      .select(BUCKET_COLUMNS)
+      .eq("user_id", userId)
+      .eq("is_system", false)
+      .not("archived_at", "is", null)
+      .order("archived_at", { ascending: false });
+
+    if (error) {
+      throw new Error("Failed to load archived buckets.");
+    }
+    return (data ?? []).map(toBucketRecord);
+  }
+
+  async saveBucket(
+    input: BudgetBucketSave,
+    period: { year: number; month: number },
+  ): Promise<string> {
+    const { data, error } = await this.client.rpc("save_budget_bucket", {
+      p_name: input.name,
+      p_bucket_type: input.bucketType,
+      p_monthly_target_cents: toDbCents(input.monthlyTargetCents),
+      p_cap_type: input.capType,
+      p_year: period.year,
+      p_month: period.month,
+      ...(input.id === null ? {} : { p_bucket_id: input.id }),
+    });
+
+    if (error || !data) {
+      throw bucketWriteError(error?.code, "Failed to save budget bucket.");
+    }
+    return data;
+  }
+
+  async setBucketArchived(
+    bucketId: string,
+    archived: boolean,
+  ): Promise<string | null> {
+    const { data, error } = await this.client.rpc(
+      "set_budget_bucket_archived",
+      { p_bucket_id: bucketId, p_archived: archived },
+    );
+
+    if (error) {
+      throw bucketWriteError(error.code, "Failed to update budget bucket.");
+    }
+    return data ?? null;
   }
 }

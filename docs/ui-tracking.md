@@ -238,26 +238,26 @@ Add Bills, Reconciliation, Accounts, and Simulator to their groups when those ro
 
 Verified against the repository on 2026-10-13. Status uses the states defined in `docs/mission-control-mvp-sprint-tracker.md`; that file holds the per-ticket detail.
 
-| Phase | Surface                         | Route           | Status              | Notes                                                               |
-| ----- | ------------------------------- | --------------- | ------------------- | ------------------------------------------------------------------- |
-| 0     | Landing page                    | `/`             | Persisted and wired | Feature badges must track this table.                               |
-| 0     | Login / sign-up                 | `/login`        | Persisted and wired |                                                                     |
-| 0     | App shell, sidebar, theme       | (protected)     | Persisted and wired |                                                                     |
-| 1     | Financial Setup wizard          | `/setup`        | Persisted and wired | Saves in one transaction. No authenticated end-to-end test yet.     |
-| 1     | Dashboard                       | `/dashboard`    | Persisted and wired | Plan and goals are real; Safe to Spend shows its unavailable state. |
-| 1     | Bucket Manager                  | `/budgets`      | Not started         | Placeholder (`PlannedFeature`).                                     |
-| 1     | Goals Overview                  | `/goals`        | Not started         | Placeholder.                                                        |
-| 2     | Accounts                        | —               | Not started         | No route.                                                           |
-| 2     | Import Flow                     | `/imports`      | Not started         | Placeholder. Parser and import service exist without a UI.          |
-| 2     | Transaction Review              | `/transactions` | Not started         | Placeholder.                                                        |
-| 3     | Paycheck Planner                | `/paychecks`    | Not started         | Placeholder.                                                        |
-| 3     | Bills Manager                   | —               | Not started         | No route.                                                           |
-| 4     | Safe to Spend (on Dashboard)    | `/dashboard`    | Persisted and wired | Unavailable state only; an amount needs Phases 2 and 3.             |
-| 5     | Basic debt tracking             | `/debts`        | Not started         | Placeholder.                                                        |
-| 6     | Billing, export, account delete | `/settings`     | Not started         | Settings has the appearance toggle only.                            |
-| Post  | Monthly Close / Reconciliation  | —               | Not started         | Post-beta.                                                          |
-| Post  | Debt Command Center (optimizer) | —               | Not started         | Post-beta.                                                          |
-| Post  | Can I Afford This?              | —               | Not started         | Post-beta.                                                          |
+| Phase | Surface                         | Route           | Status              | Notes                                                                     |
+| ----- | ------------------------------- | --------------- | ------------------- | ------------------------------------------------------------------------- |
+| 0     | Landing page                    | `/`             | Persisted and wired | Feature badges must track this table.                                     |
+| 0     | Login / sign-up                 | `/login`        | Persisted and wired |                                                                           |
+| 0     | App shell, sidebar, theme       | (protected)     | Persisted and wired |                                                                           |
+| 1     | Financial Setup wizard          | `/setup`        | Persisted and wired | Saves in one transaction. No authenticated end-to-end test yet.           |
+| 1     | Dashboard                       | `/dashboard`    | Persisted and wired | Plan and goals are real; Safe to Spend shows its unavailable state.       |
+| 1     | Bucket Manager                  | `/budgets`      | Persisted and wired | Read, create, edit, archive, restore. Planned amounts only until Phase 2. |
+| 1     | Goals Overview                  | `/goals`        | Not started         | Placeholder.                                                              |
+| 2     | Accounts                        | —               | Not started         | No route.                                                                 |
+| 2     | Import Flow                     | `/imports`      | Not started         | Placeholder. Parser and import service exist without a UI.                |
+| 2     | Transaction Review              | `/transactions` | Not started         | Placeholder.                                                              |
+| 3     | Paycheck Planner                | `/paychecks`    | Not started         | Placeholder.                                                              |
+| 3     | Bills Manager                   | —               | Not started         | No route.                                                                 |
+| 4     | Safe to Spend (on Dashboard)    | `/dashboard`    | Persisted and wired | Unavailable state only; an amount needs Phases 2 and 3.                   |
+| 5     | Basic debt tracking             | `/debts`        | Not started         | Placeholder.                                                              |
+| 6     | Billing, export, account delete | `/settings`     | Not started         | Settings has the appearance toggle only.                                  |
+| Post  | Monthly Close / Reconciliation  | —               | Not started         | Post-beta.                                                                |
+| Post  | Debt Command Center (optimizer) | —               | Not started         | Post-beta.                                                                |
+| Post  | Can I Afford This?              | —               | Not started         | Post-beta.                                                                |
 
 ---
 
@@ -300,6 +300,25 @@ Visual direction:
 Copy is plain: Email, Password, Sign in, Create account, Sign up. No themed labels.
 
 ## Bucket Manager
+
+Status: Persisted and wired (`src/app/(protected)/budgets/`, `src/features/budgets/view-model.ts`, `src/components/budgets/`). Not yet checked in an authenticated browser session.
+
+What is built:
+
+- The month's plan total, then active buckets grouped by purpose — Spending, Savings, Debt. Purpose and the Essential / Discretionary classification are derived from `bucket_type` in the view model; they are not separate columns.
+- Each row shows the planned monthly amount, the limit, and the goal the bucket funds.
+- Add and edit use one dialog: name, monthly amount, type, limit. The amount applies to this month and every month after.
+- Archive asks first, and names the goal that would lose its funding. **There is no delete.**
+- Archived buckets are listed separately and can be restored. Signup starter buckets are not shown there.
+- States: populated, empty, archived (inactive), loading, error, and setup-incomplete.
+
+Not built, by design or by sequence:
+
+- Spent, pending, remaining, and over / near / under budget — there is no spending data until Phase 2. Nothing on this screen says "remaining".
+- Per-paycheck target, rollover, drag-to-reorder, bucket transaction list, and a one-month-only amount override.
+- Changing which goal a bucket funds — that is done from the Goals tab (ticket 10).
+
+The questions and states below are the full specification this surface grows into.
 
 ### Questions
 
@@ -773,7 +792,9 @@ The plan foundation is in place: setup saves atomically, the plan carries into n
 
 ### UI, in order
 
-1. **Bucket Manager** (`/budgets`): read persisted buckets with planned amount, cap, and funded goal; then create, rename, retarget, retype, and archive. No delete control. Show planned amounts only — there is no spending to report until Phase 2.
+Bucket Manager is built (see its section above). Remaining:
+
+1. ~~**Bucket Manager** (`/budgets`): read persisted buckets with planned amount, cap, and funded goal; then create, rename, retarget, retype, and archive. No delete control. Show planned amounts only — there is no spending to report until Phase 2.~~ Done.
 2. **Goals Overview** (`/goals`): read persisted goals with funding bucket, monthly allocation, and trajectory; then create, edit, pause, archive, and relink funding. Debt goals show the unavailable-forecast state.
 3. Required monthly amount on goals that have a target date.
 
