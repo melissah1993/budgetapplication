@@ -90,6 +90,6 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.ensure_monthly_period(uuid, integer, integer) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.ensure_monthly_period(uuid, integer, integer) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.ensure_monthly_period(uuid, integer, integer) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.ensure_monthly_period(uuid, integer, integer) TO service_role;

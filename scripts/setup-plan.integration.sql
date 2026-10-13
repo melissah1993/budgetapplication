@@ -300,7 +300,13 @@ SELECT pg_temp.expect_true(
 
 -- ---------------------------------------------------------------------------
 -- Tenant isolation: user B cannot link a bucket to user A's goal.
+-- The goal is one nothing funds yet, so the composite foreign key is what
+-- rejects the link rather than the one-funder-per-goal index.
 -- ---------------------------------------------------------------------------
+INSERT INTO public.goals (user_id, name, target_cents)
+VALUES (:'user_a', 'Unfunded goal', 1000)
+RETURNING id AS goal_unfunded \gset
+
 SELECT set_config(
   'test.plan_b_cross',
   jsonb_build_object(
@@ -308,7 +314,7 @@ SELECT set_config(
     'buckets', jsonb_build_array(
       jsonb_build_object(
         'id', gen_random_uuid(), 'name', 'Borrowed link',
-        'bucket_type', 'savings', 'funded_goal_id', :'goal_trip',
+        'bucket_type', 'savings', 'funded_goal_id', :'goal_unfunded',
         'monthly_target_cents', 1000, 'cap_type', 'none', 'sort_order', 0
       )
     )
