@@ -236,16 +236,28 @@ Add Bills, Reconciliation, Accounts, and Simulator to their groups when those ro
 
 # Sprint UI Tracker
 
-| Sprint | Product capability                  | Primary surfaces                | Status  |
-| ------ | ----------------------------------- | ------------------------------- | ------- |
-| 1      | Buckets + Goals                     | Bucket Manager, Goals Overview  | Planned |
-| 2      | Accounts + Balances                 | Account Setup, Account Overview | Planned |
-| 3      | Transaction Import + Categorization | Import Flow, Transaction Review | Planned |
-| 4      | Paychecks + Bills                   | Paycheck Planner, Bills Manager | Planned |
-| 5      | Safe to Spend                       | Mission Control Dashboard       | Planned |
-| 6      | Reconciliation                      | Monthly Close, Variance Review  | Planned |
-| 7      | Debt Engine                         | Debt Command Center             | Future  |
-| 8      | Scenario Engine                     | Can I Afford This?              | Future  |
+Verified against the repository on 2026-10-13. Status uses the states defined in `docs/mission-control-mvp-sprint-tracker.md`; that file holds the per-ticket detail.
+
+| Phase | Surface                         | Route           | Status              | Notes                                                               |
+| ----- | ------------------------------- | --------------- | ------------------- | ------------------------------------------------------------------- |
+| 0     | Landing page                    | `/`             | Persisted and wired | Feature badges must track this table.                               |
+| 0     | Login / sign-up                 | `/login`        | Persisted and wired |                                                                     |
+| 0     | App shell, sidebar, theme       | (protected)     | Persisted and wired |                                                                     |
+| 1     | Financial Setup wizard          | `/setup`        | Persisted and wired | Saves in one transaction. No authenticated end-to-end test yet.     |
+| 1     | Dashboard                       | `/dashboard`    | Persisted and wired | Plan and goals are real; Safe to Spend shows its unavailable state. |
+| 1     | Bucket Manager                  | `/budgets`      | Not started         | Placeholder (`PlannedFeature`).                                     |
+| 1     | Goals Overview                  | `/goals`        | Not started         | Placeholder.                                                        |
+| 2     | Accounts                        | —               | Not started         | No route.                                                           |
+| 2     | Import Flow                     | `/imports`      | Not started         | Placeholder. Parser and import service exist without a UI.          |
+| 2     | Transaction Review              | `/transactions` | Not started         | Placeholder.                                                        |
+| 3     | Paycheck Planner                | `/paychecks`    | Not started         | Placeholder.                                                        |
+| 3     | Bills Manager                   | —               | Not started         | No route.                                                           |
+| 4     | Safe to Spend (on Dashboard)    | `/dashboard`    | Persisted and wired | Unavailable state only; an amount needs Phases 2 and 3.             |
+| 5     | Basic debt tracking             | `/debts`        | Not started         | Placeholder.                                                        |
+| 6     | Billing, export, account delete | `/settings`     | Not started         | Settings has the appearance toggle only.                            |
+| Post  | Monthly Close / Reconciliation  | —               | Not started         | Post-beta.                                                          |
+| Post  | Debt Command Center (optimizer) | —               | Not started         | Post-beta.                                                          |
+| Post  | Can I Afford This?              | —               | Not started         | Post-beta.                                                          |
 
 ---
 
@@ -268,7 +280,7 @@ Structure, top to bottom:
 
 Rules:
 
-- The feature badges must match `docs/mission-control-mvp-sprint-tracker.md`. Do not present an unbuilt feature as working — update the `features` list when a sprint ships.
+- The feature badges must match `docs/mission-control-mvp-sprint-tracker.md`. Do not present an unbuilt feature as working — update the `features` list when a sprint ships. "Available" means the tracker says Tested end-to-end or Complete; anything Persisted and wired, or partly built, is "In progress". Buckets and Goals are "In progress" until they can be edited after setup.
 - No invented social proof: no user counts, press logos, testimonials, or performance claims unless they are real and sourced.
 - Every claim in the Principles section must stay true of the product (explained calculations, conservative treatment of uncertain money, no bank logins, row-level security).
 - Preview figures are synthetic and labeled as such. Never real account data.
@@ -442,6 +454,19 @@ Unallocated money must not automatically be labeled Safe to Spend.
 ## Mission Control Dashboard
 
 Do not finalize until underlying concepts are implemented.
+
+Status: Persisted and wired (`src/app/(protected)/dashboard/page.tsx`, `src/features/dashboard/view-model.ts`, `src/components/dashboard/dashboard-view.tsx`). The view model decides what may be shown as a number; the component only renders it.
+
+Current behavior — each of these is a rule, not a styling choice:
+
+- **Safe to spend** shows an amount only when a spendable account, an upcoming paycheck, and a recurring bill exist (`rules.md` Safe to spend #8). Otherwise the card reads "Not enough data yet" and lists what is still needed. It never shows `$0.00` for an empty account.
+- **Monthly planned allocation** shows what the user planned, labeled as planned. The words "remaining" and "left" appear only once the period has recorded spending. Until then: "Spending data starts after your first import."
+- **Active goals** read the same rows as setup. A savings goal shows funded / target, its funding bucket, and a labeled projection. A goal with no bucket reads "No funding source". A debt goal shows "Starting balance" and "Forecast unavailable — debt projections require APR history" — no progress bar and no date.
+- Before setup is finished there is no plan to show; the card says so and links to setup.
+
+Known UI debt: amounts render without thousands separators (`$2000.00`) because `formatCents` does no grouping; fix with the shared `Money` component.
+
+Target content once the later phases ship:
 
 ### Primary
 
@@ -742,28 +767,20 @@ Agents should reuse approved components, implement required states, include load
 
 # Current Next Step
 
-## Sprint 1 — Buckets + Goals
+## Phase 1 — Buckets + Goals (Sprint 1B)
 
-### Product
+The plan foundation is in place: setup saves atomically, the plan carries into new months, and the dashboard shows only what has been computed. What remains is the two management surfaces.
 
-- finalize bucket behavior
-- finalize goal behavior
-- define acceptance criteria
+### UI, in order
 
-### UI
+1. **Bucket Manager** (`/budgets`): read persisted buckets with planned amount, cap, and funded goal; then create, rename, retarget, retype, and archive. No delete control. Show planned amounts only — there is no spending to report until Phase 2.
+2. **Goals Overview** (`/goals`): read persisted goals with funding bucket, monthly allocation, and trajectory; then create, edit, pause, archive, and relink funding. Debt goals show the unavailable-forecast state.
+3. Required monthly amount on goals that have a target date.
 
-- prototype Bucket Manager in v0
-- prototype Goals Overview in v0
-- continue the approved Mission Control visual direction
-- test the balance between space branding and plain financial language
-- establish initial design-system direction
+Both surfaces need the states listed in their specifications above (populated, empty, inactive, loading, error), keyboard access, and labeled controls.
 
-### Architecture
+### Verification
 
-- Claude reviews bucket / goal persistence and domain boundaries
+One Playwright flow proves the phase: Setup → Budgets → Goals → Dashboard, editing in one place and seeing it in the others. It needs local Supabase (Docker).
 
-### Implementation
-
-- Cursor builds the approved vertical slice against real persisted data
-
-The sprint is complete only when the feature works end to end and all required UI states have been verified.
+The phase is complete only when the feature works end to end and all required UI states have been verified.

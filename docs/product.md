@@ -68,6 +68,12 @@ The MVP should include:
 19. No-new-credit-card-spending metric
 20. Net revolving debt change
 
+### Beta scope
+
+The paid beta narrows and reorders the list above. The phase sequence and the status of each item are in [mission-control-mvp-sprint-tracker.md](mission-control-mvp-sprint-tracker.md); acceptance criteria are in [beta-release-criteria.md](beta-release-criteria.md).
+
+Moved to post-beta: the scenario simulator (17), advanced reconciliation reporting within the monthly summary (18), and debt strategy comparison. Debt tracking in the beta covers balances, effective-dated APRs, minimum payments, and interest-aware payoff estimates.
+
 ## Explicitly out of scope for MVP
 
 - Plaid or direct bank integrations
@@ -83,7 +89,7 @@ The MVP should include:
 - cryptocurrency tracking
 - business finances
 - automatic transaction scraping
-- monetization
+- monetization beyond the beta's single $2/month founding-member subscription
 
 ## Key product surfaces
 

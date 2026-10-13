@@ -4,6 +4,8 @@ Before planning or modifying code, read all files in `docs/`.
 
 Treat `docs/rules.md` and `docs/financial-domain.md` as authoritative for financial calculations and product behavior.
 
+The beta roadmap and the verified status of every feature are in `docs/mission-control-mvp-sprint-tracker.md`; acceptance criteria are in `docs/beta-release-criteria.md`. Update the tracker in the same pull request that changes a feature's status.
+
 Do not silently change a documented rule. When implementation requires a rule change, propose the change first and update the relevant documentation in the same pull request.
 
 ## Product purpose

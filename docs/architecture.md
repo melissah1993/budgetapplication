@@ -242,6 +242,7 @@ Initial modules:
 domain/
   cash-flow/
     safe-to-spend.ts
+    safe-to-spend-readiness.ts
     summarize-month.ts
   paychecks/
     allocate-paycheck.ts
@@ -259,7 +260,7 @@ domain/
     bucket-goal-compatibility.ts
     goal-trajectory.ts
     resolve-goal-commitments.ts
-    required-monthly-allocation.ts
+    required-monthly-allocation.ts   (planned — Sprint 1B ticket 11)
   categorization/
     apply-rules.ts
   reconciliation/

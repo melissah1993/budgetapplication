@@ -117,8 +117,20 @@ erDiagram
 - The recurring plan lives on the bucket: `default_monthly_target_cents` and `default_cap_type`.
 - A period instance lives in `budget_bucket_targets` for that month (planned amount, cap, rollover).
 - **Precedence:** if a `budget_bucket_targets` row exists for the bucket in that period, it is the effective target — including an explicit `planned_cents = 0`. If no row exists, the bucket default is the effective target.
-- `ensure_monthly_period` materializes the monthly period (upsert on `(user_id, year, month)` where monthly) and snapshots missing target rows from those defaults on first read of a new month.
+- `ensure_monthly_period` materializes the monthly period (upsert on `(user_id, year, month)` where monthly) and snapshots missing target rows from those defaults on first read of a new month. Existing rows are never overwritten, so an override survives and a later change to the bucket default applies only to months not yet opened. Archived buckets are not carried into a new month.
+- Materialize the **current** month only. Opening a past month would snapshot today's plan into history; a read of an unopened past month should resolve through the bucket default instead.
+- "Current month" is the calendar month of today's date in the user's timezone (`profiles.timezone`), resolved once at the request boundary by `src/lib/dates/time-zone.ts` and passed down. Setup and every read use the same rule.
 - Active bucket names are unique per user (`archived_at IS NULL` only). Archiving a bucket frees the name.
+- Buckets are archived (`archived_at` set, `is_active = false`), never deleted: `transactions`, `categorization_rules`, and `recurring_bills` reference them `ON DELETE SET NULL`. Plan reads skip archived buckets; their target rows stay as history.
+- `sort_order` holds the user's bucket order (the order chosen in setup). Lists sort by it, then by name.
+
+### First-run setup
+
+`save_setup_plan(p_plan jsonb, p_year integer, p_month integer)` writes the whole first-run plan in one transaction: it locks the caller's profile row, archives the signup starter buckets, inserts goals and buckets (each bucket carrying its own monthly amount and its goal link), calls `ensure_monthly_period` for the given month, and stamps `profiles.onboarded_at`. Any error rolls back every write.
+
+- `SECURITY INVOKER`, so RLS applies to every statement. The owner is `auth.uid()`; the payload carries no user id.
+- Idempotent: a caller whose profile is already onboarded gets `already_onboarded` and no writes. The profile row lock makes a concurrent second submission wait and then take that path.
+- The server action validates the payload with Zod (`src/lib/validation/setup-plan.ts`) and checks bucket-goal compatibility with the domain predicate before calling it. The function itself relies on table constraints: non-negative amounts, the composite tenant keys, and one funding bucket per goal.
 
 ### Bucket-goal funding
 
@@ -183,4 +195,4 @@ Goal-Safe Spend (spending guidance that accounts for goal delay) is a future con
 
 ## Signup seeding
 
-`handle_new_user` creates a `profiles` row and default **budget buckets** (system names for convenience only). Domain logic must not hard-code bucket names.
+`handle_new_user` creates a `profiles` row and default **budget buckets** (system names for convenience only). Domain logic must not hard-code bucket names. First-run setup archives these starter buckets and replaces them with the user's plan (see First-run setup).
