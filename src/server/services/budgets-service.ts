@@ -1,11 +1,16 @@
 import { z } from "zod";
 import { bucketGoalCompatibilityError } from "@/domain/goals/bucket-goal-compatibility";
-import type { BucketType } from "@/types/finance";
+import {
+  resolveEffectiveTarget,
+  type CapType,
+} from "@/domain/budgets/resolve-effective-target";
+import type { BucketType, MoneyCents } from "@/types/finance";
 import {
   SupabaseBudgetsRepository,
   type BudgetBucketRecord,
   type BudgetBucketTargetWrite,
   type BudgetBucketWrite,
+  type BudgetPeriodRecord,
   type BudgetsRepository,
 } from "@/server/repositories/budgets-repository";
 import {
@@ -21,11 +26,20 @@ export class BucketGoalFundingError extends Error {
   }
 }
 
+export class BucketNameConflictError extends Error {
+  constructor(name: string) {
+    super(`You already have an active bucket named "${name}".`);
+    this.name = "BucketNameConflictError";
+  }
+}
+
 const bucketWriteSchema = z.object({
   id: z.string().uuid().optional(),
   name: z.string().trim().min(1).max(120),
   bucketType: z.enum(["essential", "discretionary", "debt", "savings", "goal"]),
   fundedGoalId: z.string().uuid().nullable(),
+  defaultMonthlyTargetCents: z.bigint().nonnegative().optional(),
+  defaultCapType: z.enum(["none", "soft", "hard"]).optional(),
 });
 
 export type BucketWriteInput = z.infer<typeof bucketWriteSchema>;
@@ -53,9 +67,14 @@ export class BudgetsService {
   ): Promise<BudgetBucketRecord[]> {
     const rows: BudgetBucketWrite[] = [];
     const claimedGoalIds = new Set<string>();
+    const claimedNames = new Set<string>();
 
     for (const input of inputs) {
       const parsed = bucketWriteSchema.parse(input);
+      if (claimedNames.has(parsed.name)) {
+        throw new BucketNameConflictError(parsed.name);
+      }
+      claimedNames.add(parsed.name);
       // Two buckets in one batch cannot both claim a goal; neither is
       // persisted yet, so the stored-state check below would miss it.
       if (parsed.fundedGoalId) {
@@ -65,6 +84,13 @@ export class BudgetsService {
           );
         }
         claimedGoalIds.add(parsed.fundedGoalId);
+      }
+      const existing = await this.budgets.findActiveBucketByName(
+        userId,
+        parsed.name,
+      );
+      if (existing) {
+        throw new BucketNameConflictError(parsed.name);
       }
       await this.assertFundedGoalCompatible(
         userId,
@@ -122,6 +148,56 @@ export class BudgetsService {
     rows: BudgetBucketTargetWrite[],
   ): Promise<void> {
     return this.budgets.insertTargets(userId, periodId, rows);
+  }
+
+  async ensureMonthlyPeriod(
+    userId: string,
+    asOfDate: string,
+  ): Promise<BudgetPeriodRecord> {
+    return this.budgets.ensureMonthlyPeriod(userId, asOfDate);
+  }
+
+  async listEffectiveTargets(
+    userId: string,
+    periodId: string | null,
+  ): Promise<
+    Array<{
+      bucketId: string;
+      name: string;
+      bucketType: BucketType;
+      plannedCents: MoneyCents;
+      capType: CapType;
+    }>
+  > {
+    const [buckets, overrides] = await Promise.all([
+      this.budgets.listActiveBuckets(userId),
+      periodId
+        ? this.budgets.listPeriodTargetOverrides(userId, periodId)
+        : Promise.resolve([]),
+    ]);
+    const overrideByBucket = new Map(
+      overrides.map((row) => [row.bucketId, row]),
+    );
+
+    return buckets.map((bucket) => {
+      const override = overrideByBucket.get(bucket.id);
+      const effective = resolveEffectiveTarget(
+        override
+          ? { plannedCents: override.plannedCents, capType: override.capType }
+          : null,
+        {
+          defaultMonthlyTargetCents: bucket.defaultMonthlyTargetCents,
+          defaultCapType: bucket.defaultCapType,
+        },
+      );
+      return {
+        bucketId: bucket.id,
+        name: bucket.name,
+        bucketType: bucket.bucketType,
+        plannedCents: effective.plannedCents,
+        capType: effective.capType,
+      };
+    });
   }
 
   /**

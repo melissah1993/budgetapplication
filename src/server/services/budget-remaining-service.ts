@@ -17,8 +17,7 @@ export class BudgetRemainingService {
     userId: string,
     asOfDate: string,
   ): Promise<BudgetRemainingResult | null> {
-    const period = await this.budgets.getCurrentMonthlyPeriod(userId, asOfDate);
-    if (!period) return null;
+    const period = await this.budgets.ensureMonthlyPeriod(userId, asOfDate);
 
     const [targets, spendEntries] = await Promise.all([
       this.budgets.listTargetsForPeriod(userId, period.id),

@@ -4,14 +4,22 @@ import type {
   BudgetSpendEntry,
   MoneyCents,
 } from "@/types/finance";
+import { formatUtcDate, monthBounds, parseUtcDate } from "@/lib/dates/utc";
 import { toDbCents } from "@/lib/money/serialize";
+import type { CapType } from "@/domain/budgets/resolve-effective-target";
 import type { AppSupabaseClient } from "@/server/supabase-client";
+
+const BUCKET_COLUMNS =
+  "id, name, bucket_type, funded_goal_id, default_monthly_target_cents, default_cap_type, archived_at";
 
 export interface BudgetBucketRecord {
   id: string;
   name: string;
   bucketType: BucketType;
   fundedGoalId: string | null;
+  defaultMonthlyTargetCents: MoneyCents;
+  defaultCapType: CapType;
+  archivedAt: string | null;
 }
 
 export interface BudgetBucketWrite {
@@ -19,6 +27,8 @@ export interface BudgetBucketWrite {
   name: string;
   bucketType: BucketType;
   fundedGoalId: string | null;
+  defaultMonthlyTargetCents?: MoneyCents;
+  defaultCapType?: CapType;
 }
 
 export interface BudgetBucketTargetWrite {
@@ -70,6 +80,41 @@ export interface BudgetsRepository {
     periodId: string,
     rows: BudgetBucketTargetWrite[],
   ): Promise<void>;
+  findActiveBucketByName(
+    userId: string,
+    name: string,
+  ): Promise<BudgetBucketRecord | null>;
+  listActiveBuckets(userId: string): Promise<BudgetBucketRecord[]>;
+  listPeriodTargetOverrides(
+    userId: string,
+    periodId: string,
+  ): Promise<
+    Array<{ bucketId: string; plannedCents: MoneyCents; capType: CapType }>
+  >;
+  ensureMonthlyPeriod(
+    userId: string,
+    asOfDate: string,
+  ): Promise<BudgetPeriodRecord>;
+}
+
+function toBucketRecord(row: {
+  id: string;
+  name: string;
+  bucket_type: BucketType;
+  funded_goal_id: string | null;
+  default_monthly_target_cents: number;
+  default_cap_type: CapType;
+  archived_at: string | null;
+}): BudgetBucketRecord {
+  return {
+    id: row.id,
+    name: row.name,
+    bucketType: row.bucket_type,
+    fundedGoalId: row.funded_goal_id,
+    defaultMonthlyTargetCents: BigInt(row.default_monthly_target_cents),
+    defaultCapType: row.default_cap_type,
+    archivedAt: row.archived_at,
+  };
 }
 
 export class SupabaseBudgetsRepository implements BudgetsRepository {
@@ -180,7 +225,7 @@ export class SupabaseBudgetsRepository implements BudgetsRepository {
   ): Promise<BudgetBucketRecord | null> {
     const { data, error } = await this.client
       .from("budget_buckets")
-      .select("id, name, bucket_type, funded_goal_id")
+      .select(BUCKET_COLUMNS)
       .eq("user_id", userId)
       .eq("id", bucketId)
       .maybeSingle();
@@ -189,12 +234,7 @@ export class SupabaseBudgetsRepository implements BudgetsRepository {
       throw new Error("Failed to load budget bucket.");
     }
     if (!data) return null;
-    return {
-      id: data.id,
-      name: data.name,
-      bucketType: data.bucket_type,
-      fundedGoalId: data.funded_goal_id,
-    };
+    return toBucketRecord(data);
   }
 
   async listBucketsFundingGoal(
@@ -203,7 +243,7 @@ export class SupabaseBudgetsRepository implements BudgetsRepository {
   ): Promise<BudgetBucketRecord[]> {
     const { data, error } = await this.client
       .from("budget_buckets")
-      .select("id, name, bucket_type, funded_goal_id")
+      .select(BUCKET_COLUMNS)
       .eq("user_id", userId)
       .eq("funded_goal_id", goalId);
 
@@ -211,12 +251,7 @@ export class SupabaseBudgetsRepository implements BudgetsRepository {
       throw new Error("Failed to load buckets funding this goal.");
     }
 
-    return (data ?? []).map((row) => ({
-      id: row.id,
-      name: row.name,
-      bucketType: row.bucket_type,
-      fundedGoalId: row.funded_goal_id,
-    }));
+    return (data ?? []).map(toBucketRecord);
   }
 
   async insertBuckets(
@@ -234,20 +269,25 @@ export class SupabaseBudgetsRepository implements BudgetsRepository {
           name: row.name,
           bucket_type: row.bucketType,
           funded_goal_id: row.fundedGoalId,
+          ...(row.defaultMonthlyTargetCents !== undefined
+            ? {
+                default_monthly_target_cents: toDbCents(
+                  row.defaultMonthlyTargetCents,
+                ),
+              }
+            : {}),
+          ...(row.defaultCapType !== undefined
+            ? { default_cap_type: row.defaultCapType }
+            : {}),
         })),
       )
-      .select("id, name, bucket_type, funded_goal_id");
+      .select(BUCKET_COLUMNS);
 
     if (error || !data) {
       throw new Error("Failed to create budget buckets.");
     }
 
-    return data.map((row) => ({
-      id: row.id,
-      name: row.name,
-      bucketType: row.bucket_type,
-      fundedGoalId: row.funded_goal_id,
-    }));
+    return data.map(toBucketRecord);
   }
 
   async updateBucket(
@@ -259,30 +299,34 @@ export class SupabaseBudgetsRepository implements BudgetsRepository {
       name?: string;
       bucket_type?: BucketType;
       funded_goal_id?: string | null;
+      default_monthly_target_cents?: number;
+      default_cap_type?: CapType;
     } = {};
     if (patch.name !== undefined) update.name = patch.name;
     if (patch.bucketType !== undefined) update.bucket_type = patch.bucketType;
     if (patch.fundedGoalId !== undefined)
       update.funded_goal_id = patch.fundedGoalId;
+    if (patch.defaultMonthlyTargetCents !== undefined) {
+      update.default_monthly_target_cents = toDbCents(
+        patch.defaultMonthlyTargetCents,
+      );
+    }
+    if (patch.defaultCapType !== undefined)
+      update.default_cap_type = patch.defaultCapType;
 
     const { data, error } = await this.client
       .from("budget_buckets")
       .update(update)
       .eq("user_id", userId)
       .eq("id", bucketId)
-      .select("id, name, bucket_type, funded_goal_id")
+      .select(BUCKET_COLUMNS)
       .single();
 
     if (error || !data) {
       throw new Error("Failed to update budget bucket.");
     }
 
-    return {
-      id: data.id,
-      name: data.name,
-      bucketType: data.bucket_type,
-      fundedGoalId: data.funded_goal_id,
-    };
+    return toBucketRecord(data);
   }
 
   async insertTargets(
@@ -305,5 +349,88 @@ export class SupabaseBudgetsRepository implements BudgetsRepository {
     if (error) {
       throw new Error("Failed to save budget targets.");
     }
+  }
+
+  async findActiveBucketByName(
+    userId: string,
+    name: string,
+  ): Promise<BudgetBucketRecord | null> {
+    const { data, error } = await this.client
+      .from("budget_buckets")
+      .select(BUCKET_COLUMNS)
+      .eq("user_id", userId)
+      .eq("name", name)
+      .is("archived_at", null)
+      .maybeSingle();
+
+    if (error) {
+      throw new Error("Failed to load budget bucket.");
+    }
+    if (!data) return null;
+    return toBucketRecord(data);
+  }
+
+  async listActiveBuckets(userId: string): Promise<BudgetBucketRecord[]> {
+    const { data, error } = await this.client
+      .from("budget_buckets")
+      .select(BUCKET_COLUMNS)
+      .eq("user_id", userId)
+      .eq("is_active", true)
+      .is("archived_at", null)
+      .order("sort_order", { ascending: true })
+      .order("name", { ascending: true });
+
+    if (error) {
+      throw new Error("Failed to load budget buckets.");
+    }
+    return (data ?? []).map(toBucketRecord);
+  }
+
+  async listPeriodTargetOverrides(
+    userId: string,
+    periodId: string,
+  ): Promise<
+    Array<{ bucketId: string; plannedCents: MoneyCents; capType: CapType }>
+  > {
+    const { data, error } = await this.client
+      .from("budget_bucket_targets")
+      .select("bucket_id, planned_cents, cap_type")
+      .eq("user_id", userId)
+      .eq("period_id", periodId);
+
+    if (error) {
+      throw new Error("Failed to load budget targets.");
+    }
+
+    return (data ?? []).map((row) => ({
+      bucketId: row.bucket_id,
+      plannedCents: BigInt(row.planned_cents),
+      capType: row.cap_type,
+    }));
+  }
+
+  async ensureMonthlyPeriod(
+    userId: string,
+    asOfDate: string,
+  ): Promise<BudgetPeriodRecord> {
+    const asOf = parseUtcDate(asOfDate);
+    const year = asOf.getUTCFullYear();
+    const month = asOf.getUTCMonth() + 1;
+    const { data, error } = await this.client.rpc("ensure_monthly_period", {
+      p_user_id: userId,
+      p_year: year,
+      p_month: month,
+    });
+
+    if (error || !data) {
+      throw new Error("Failed to ensure budget period.");
+    }
+
+    const bounds = monthBounds(year, month);
+    return {
+      id: data,
+      startsOn: formatUtcDate(bounds.start),
+      endsOn: formatUtcDate(bounds.end),
+    };
   }
 }

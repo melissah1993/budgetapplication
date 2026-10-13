@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   BucketGoalFundingError,
+  BucketNameConflictError,
   BudgetsService,
 } from "@/server/services/budgets-service";
 import type {
@@ -23,6 +24,19 @@ const USER = "11111111-1111-1111-1111-111111111111";
 const GOAL_ID = "22222222-2222-2222-2222-222222222222";
 const BUCKET_ID = "33333333-3333-3333-3333-333333333333";
 
+function storedBucket(
+  override: Partial<BudgetBucketRecord> &
+    Pick<BudgetBucketRecord, "id" | "name" | "bucketType">,
+): BudgetBucketRecord {
+  return {
+    fundedGoalId: null,
+    defaultMonthlyTargetCents: 0n,
+    defaultCapType: "none",
+    archivedAt: null,
+    ...override,
+  };
+}
+
 function goalRecord(goalType: GoalType): GoalRecord {
   return {
     id: GOAL_ID,
@@ -38,9 +52,17 @@ function goalRecord(goalType: GoalType): GoalRecord {
 
 class FakeBudgetsRepository implements BudgetsRepository {
   buckets: BudgetBucketRecord[] = [];
+  periodOverrides: Array<{
+    bucketId: string;
+    plannedCents: bigint;
+    capType: "none" | "soft" | "hard";
+  }> = [];
+  period: { id: string; startsOn: string; endsOn: string } | null = null;
+  periodInserts = 0;
+  targetSnapshots: Array<{ bucketId: string; plannedCents: bigint }> = [];
 
   async getCurrentMonthlyPeriod() {
-    return null;
+    return this.period;
   }
   async listTargetsForPeriod() {
     return [];
@@ -69,6 +91,9 @@ class FakeBudgetsRepository implements BudgetsRepository {
       name: row.name,
       bucketType: row.bucketType,
       fundedGoalId: row.fundedGoalId,
+      defaultMonthlyTargetCents: row.defaultMonthlyTargetCents ?? 0n,
+      defaultCapType: row.defaultCapType ?? "none",
+      archivedAt: null,
     }));
     this.buckets.push(...created);
     return created;
@@ -88,6 +113,39 @@ class FakeBudgetsRepository implements BudgetsRepository {
   }
   async insertTargets(): Promise<void> {
     return;
+  }
+  async findActiveBucketByName(
+    _userId: string,
+    name: string,
+  ): Promise<BudgetBucketRecord | null> {
+    return (
+      this.buckets.find(
+        (bucket) => bucket.name === name && bucket.archivedAt === null,
+      ) ?? null
+    );
+  }
+  async listActiveBuckets(): Promise<BudgetBucketRecord[]> {
+    return this.buckets.filter((bucket) => bucket.archivedAt === null);
+  }
+  async listPeriodTargetOverrides() {
+    return this.periodOverrides;
+  }
+  async ensureMonthlyPeriod() {
+    if (!this.period) {
+      this.periodInserts += 1;
+      this.period = {
+        id: "55555555-5555-5555-5555-555555555555",
+        startsOn: "2026-09-01",
+        endsOn: "2026-09-30",
+      };
+      this.targetSnapshots = this.buckets
+        .filter((bucket) => bucket.archivedAt === null)
+        .map((bucket) => ({
+          bucketId: bucket.id,
+          plannedCents: bucket.defaultMonthlyTargetCents,
+        }));
+    }
+    return this.period;
   }
 }
 
@@ -171,12 +229,12 @@ describe("BudgetsService bucket-goal funding", () => {
   it("rejects a second bucket funding an already-funded goal", async () => {
     const { budgets, service: budgetsService } = service("emergency_fund");
     budgets.buckets = [
-      {
+      storedBucket({
         id: BUCKET_ID,
         name: "Emergency savings",
         bucketType: "savings",
         fundedGoalId: GOAL_ID,
-      },
+      }),
     ];
 
     await expect(
@@ -205,12 +263,12 @@ describe("BudgetsService bucket-goal funding", () => {
   it("lets a bucket keep the goal it already funds on update", async () => {
     const { budgets, service: budgetsService } = service("emergency_fund");
     budgets.buckets = [
-      {
+      storedBucket({
         id: BUCKET_ID,
         name: "Savings",
         bucketType: "savings",
         fundedGoalId: GOAL_ID,
-      },
+      }),
     ];
 
     await budgetsService.updateBucket(USER, BUCKET_ID, { name: "Renamed" });
@@ -220,12 +278,12 @@ describe("BudgetsService bucket-goal funding", () => {
   it("allows clearing a funded_goal_id on update", async () => {
     const { budgets, service: budgetsService } = service("emergency_fund");
     budgets.buckets = [
-      {
+      storedBucket({
         id: BUCKET_ID,
         name: "Savings",
         bucketType: "savings",
         fundedGoalId: GOAL_ID,
-      },
+      }),
     ];
     await budgetsService.updateBucket(USER, BUCKET_ID, { fundedGoalId: null });
     expect(budgets.buckets[0]?.fundedGoalId).toBeNull();
@@ -234,17 +292,99 @@ describe("BudgetsService bucket-goal funding", () => {
   it("re-validates when an existing funded bucket changes type", async () => {
     const { budgets, service: budgetsService } = service("emergency_fund");
     budgets.buckets = [
-      {
+      storedBucket({
         id: BUCKET_ID,
         name: "Savings",
         bucketType: "savings",
         fundedGoalId: GOAL_ID,
-      },
+      }),
     ];
     await expect(
       budgetsService.updateBucket(USER, BUCKET_ID, {
         bucketType: "essential" as BucketType,
       }),
     ).rejects.toBeInstanceOf(BucketGoalFundingError);
+  });
+});
+
+describe("BudgetsService plan defaults", () => {
+  it("resolves a bucket with no period target row to its default, not zero", async () => {
+    const { budgets, service: budgetsService } = service(null);
+    budgets.buckets = [
+      storedBucket({
+        id: BUCKET_ID,
+        name: "Savings",
+        bucketType: "savings",
+        defaultMonthlyTargetCents: 50_000n,
+        defaultCapType: "soft",
+      }),
+    ];
+
+    const [target] = await budgetsService.listEffectiveTargets(USER, null);
+    expect(target?.plannedCents).toBe(50_000n);
+    expect(target?.capType).toBe("soft");
+  });
+
+  it("resolves an explicit planned_cents of 0 to zero, not the bucket default", async () => {
+    const { budgets, service: budgetsService } = service(null);
+    budgets.buckets = [
+      storedBucket({
+        id: BUCKET_ID,
+        name: "Savings",
+        bucketType: "savings",
+        defaultMonthlyTargetCents: 50_000n,
+        defaultCapType: "soft",
+      }),
+    ];
+    budgets.periodOverrides = [
+      { bucketId: BUCKET_ID, plannedCents: 0n, capType: "none" },
+    ];
+
+    const [target] = await budgetsService.listEffectiveTargets(
+      USER,
+      "period-1",
+    );
+    expect(target?.plannedCents).toBe(0n);
+    expect(target?.capType).toBe("none");
+  });
+
+  it("creates the monthly period and target rows once on first read", async () => {
+    const { budgets, service: budgetsService } = service(null);
+    budgets.buckets = [
+      storedBucket({
+        id: BUCKET_ID,
+        name: "Housing",
+        bucketType: "essential",
+        defaultMonthlyTargetCents: 120_000n,
+      }),
+    ];
+
+    const first = await budgetsService.ensureMonthlyPeriod(USER, "2026-09-15");
+    const second = await budgetsService.ensureMonthlyPeriod(USER, "2026-09-15");
+
+    expect(first.id).toBe(second.id);
+    expect(budgets.periodInserts).toBe(1);
+    expect(budgets.targetSnapshots).toEqual([
+      { bucketId: BUCKET_ID, plannedCents: 120_000n },
+    ]);
+  });
+
+  it("rejects a second active bucket with the same name", async () => {
+    const { budgets, service: budgetsService } = service(null);
+    budgets.buckets = [
+      storedBucket({
+        id: BUCKET_ID,
+        name: "Travel",
+        bucketType: "discretionary",
+      }),
+    ];
+
+    await expect(
+      budgetsService.createBucket(USER, {
+        name: "Travel",
+        bucketType: "discretionary",
+        fundedGoalId: null,
+      }),
+    ).rejects.toBeInstanceOf(BucketNameConflictError);
   });
 });

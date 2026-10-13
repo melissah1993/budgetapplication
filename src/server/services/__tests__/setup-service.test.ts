@@ -44,6 +44,9 @@ class ReversingBudgetsRepository implements BudgetsRepository {
       name: row.name,
       bucketType: row.bucketType,
       fundedGoalId: row.fundedGoalId,
+      defaultMonthlyTargetCents: row.defaultMonthlyTargetCents ?? 0n,
+      defaultCapType: row.defaultCapType ?? "none",
+      archivedAt: null,
     }));
     this.inserted = created;
     // Reproduce the RETURNING-reorder hazard: SQL may not echo VALUES order.
@@ -58,6 +61,18 @@ class ReversingBudgetsRepository implements BudgetsRepository {
     rows: BudgetBucketTargetWrite[],
   ): Promise<void> {
     this.targets = rows;
+  }
+  async findActiveBucketByName() {
+    return null;
+  }
+  async listActiveBuckets() {
+    return [];
+  }
+  async listPeriodTargetOverrides() {
+    return [];
+  }
+  async ensureMonthlyPeriod(): Promise<never> {
+    throw new Error("unused");
   }
 }
 

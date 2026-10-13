@@ -163,8 +163,11 @@ export type Database = {
       }
       budget_buckets: {
         Row: {
+          archived_at: string | null
           bucket_type: Database["public"]["Enums"]["bucket_type"]
           created_at: string
+          default_cap_type: Database["public"]["Enums"]["cap_type"]
+          default_monthly_target_cents: number
           funded_goal_id: string | null
           id: string
           include_in_reports: boolean
@@ -172,12 +175,16 @@ export type Database = {
           is_system: boolean
           name: string
           parent_id: string | null
+          sort_order: number
           updated_at: string
           user_id: string
         }
         Insert: {
+          archived_at?: string | null
           bucket_type: Database["public"]["Enums"]["bucket_type"]
           created_at?: string
+          default_cap_type?: Database["public"]["Enums"]["cap_type"]
+          default_monthly_target_cents?: number
           funded_goal_id?: string | null
           id?: string
           include_in_reports?: boolean
@@ -185,12 +192,16 @@ export type Database = {
           is_system?: boolean
           name: string
           parent_id?: string | null
+          sort_order?: number
           updated_at?: string
           user_id: string
         }
         Update: {
+          archived_at?: string | null
           bucket_type?: Database["public"]["Enums"]["bucket_type"]
           created_at?: string
+          default_cap_type?: Database["public"]["Enums"]["cap_type"]
+          default_monthly_target_cents?: number
           funded_goal_id?: string | null
           id?: string
           include_in_reports?: boolean
@@ -198,6 +209,7 @@ export type Database = {
           is_system?: boolean
           name?: string
           parent_id?: string | null
+          sort_order?: number
           updated_at?: string
           user_id?: string
         }
@@ -1369,7 +1381,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      ensure_monthly_period: {
+        Args: { p_month: number; p_user_id: string; p_year: number }
+        Returns: string
+      }
     }
     Enums: {
       account_type:

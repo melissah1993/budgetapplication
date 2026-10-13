@@ -112,6 +112,14 @@ erDiagram
   import_rows ||--o| transactions : commits_to
 ```
 
+### Bucket plan vs period instance
+
+- The recurring plan lives on the bucket: `default_monthly_target_cents` and `default_cap_type`.
+- A period instance lives in `budget_bucket_targets` for that month (planned amount, cap, rollover).
+- **Precedence:** if a `budget_bucket_targets` row exists for the bucket in that period, it is the effective target — including an explicit `planned_cents = 0`. If no row exists, the bucket default is the effective target.
+- `ensure_monthly_period` materializes the monthly period (upsert on `(user_id, year, month)` where monthly) and snapshots missing target rows from those defaults on first read of a new month.
+- Active bucket names are unique per user (`archived_at IS NULL` only). Archiving a bucket frees the name.
+
 ### Bucket-goal funding
 
 - Cardinality is at most one bucket → zero-or-one goal (`budget_buckets.funded_goal_id`). A goal may be funded by at most one bucket (rules.md Savings and goals #10; partial unique index `budget_buckets_funded_goal_id_key`). A single bucket cannot point at more than one goal — there is no bucket-to-many-goals join table, and none is planned. Debt-payoff that looks like “one bucket, several debts” is not a second bucket-goal link; see the debt-optimizer note below.
