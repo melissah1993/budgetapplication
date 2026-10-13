@@ -111,7 +111,7 @@ export function BudgetsView({
                 id={`group-${group.purpose}-heading`}
                 className={styles.groupHeading}
               >
-                {group.label}
+                {group.label}{" "}
                 <span className={styles.groupCount}>
                   {group.buckets.length}{" "}
                   {group.buckets.length === 1 ? "bucket" : "buckets"}

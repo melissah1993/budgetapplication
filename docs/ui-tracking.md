@@ -301,7 +301,7 @@ Copy is plain: Email, Password, Sign in, Create account, Sign up. No themed labe
 
 ## Bucket Manager
 
-Status: Persisted and wired (`src/app/(protected)/budgets/`, `src/features/budgets/view-model.ts`, `src/components/budgets/`). Not yet checked in an authenticated browser session.
+Status: Persisted and wired (`src/app/(protected)/budgets/`, `src/features/budgets/view-model.ts`, `src/components/budgets/`). Layout, dialogs, both themes, and a 375px width were checked in a browser with synthetic data; not yet checked against a signed-in session.
 
 What is built:
 

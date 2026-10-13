@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, useTransition, type FormEvent } from "react";
+import { useId, useRef, useState, useTransition, type FormEvent } from "react";
 import { Dialog, Flash, FormControl, Select, TextInput } from "@primer/react";
 import {
   CAP_OPTIONS,
@@ -25,6 +25,9 @@ interface BucketFormDialogProps {
  */
 export function BucketFormDialog({ bucket, onClose }: BucketFormDialogProps) {
   const formId = useId();
+  // Focus starts in the first field, not on the dialog's close button, so
+  // typing and Enter work as soon as the dialog opens.
+  const nameRef = useRef<HTMLInputElement>(null);
   const [name, setName] = useState(bucket?.name ?? "");
   const [monthlyTarget, setMonthlyTarget] = useState(
     bucket?.plannedInput ?? "",
@@ -67,6 +70,7 @@ export function BucketFormDialog({ bucket, onClose }: BucketFormDialogProps) {
       title={bucket ? "Edit bucket" : "Add bucket"}
       onClose={onClose}
       width="large"
+      initialFocusRef={nameRef}
       footerButtons={[
         { content: "Cancel", onClick: onClose, disabled: pending },
         {
@@ -83,6 +87,7 @@ export function BucketFormDialog({ bucket, onClose }: BucketFormDialogProps) {
         <FormControl required>
           <FormControl.Label>Name</FormControl.Label>
           <TextInput
+            ref={nameRef}
             block
             value={name}
             maxLength={120}
