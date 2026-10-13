@@ -1,0 +1,152 @@
+import { isDebtPurposeGoalType } from "@/domain/goals/bucket-goal-compatibility";
+import type {
+  SafeToSpendAssessment,
+  SafeToSpendRequirement,
+} from "@/domain/cash-flow/safe-to-spend-readiness";
+import { formatGoalTrajectory } from "@/features/goals/trajectory-display";
+import { formatIsoDate } from "@/lib/dates/format";
+import { formatCents } from "@/lib/money/format";
+import type {
+  BucketType,
+  BudgetRemainingResult,
+  GoalSummary,
+} from "@/types/finance";
+import type {
+  BudgetView,
+  DashboardViewModel,
+  GoalView,
+  SafeToSpendView,
+} from "./types";
+
+const REQUIREMENT_LABELS: Record<SafeToSpendRequirement, string> = {
+  spendable_account: "A checking or cash account with its current balance",
+  upcoming_paycheck: "Your next paycheck date",
+  recurring_bills: "Your recurring bills",
+};
+
+/** `goal` buckets are savings-purpose; the plan view groups them as savings. */
+const BUCKET_TYPE_LABELS: Record<BucketType, string> = {
+  essential: "Essential",
+  discretionary: "Discretionary",
+  debt: "Debt",
+  savings: "Savings",
+  goal: "Savings",
+};
+
+export const DEBT_FORECAST_UNAVAILABLE =
+  "Forecast unavailable — debt projections require APR history.";
+
+function toSafeToSpendView(assessment: SafeToSpendAssessment): SafeToSpendView {
+  if (assessment.status === "unavailable") {
+    return {
+      status: "unavailable",
+      missing: assessment.missing.map(
+        (requirement) => REQUIREMENT_LABELS[requirement],
+      ),
+    };
+  }
+
+  const { result } = assessment;
+  return {
+    status: "available",
+    amount: formatCents(result.amountCents),
+    nextPaycheckDate: formatIsoDate(
+      result.nextPaycheckDate ?? result.horizonEnd.slice(0, 10),
+    ),
+    lineItems: result.lineItems.map((item, index) => ({
+      key: `${index}-${item.type}`,
+      label: item.label,
+      amount: formatCents(item.amountCents),
+    })),
+    warnings: result.warnings,
+    assumptions: result.assumptions,
+  };
+}
+
+function toBudgetView(
+  setupIncomplete: boolean,
+  budget: BudgetRemainingResult | null,
+): BudgetView {
+  if (setupIncomplete || budget === null) {
+    return { status: "setup_incomplete" };
+  }
+  if (budget.buckets.length === 0) {
+    return { status: "no_buckets" };
+  }
+
+  // With nothing spent, "remaining" equals the plan. Showing it would present
+  // a target as a measurement, so it stays out until spending is recorded.
+  const tracking = budget.hasSpendActivity;
+  return {
+    status: tracking ? "tracking" : "planned",
+    totalPlanned: formatCents(budget.totalPlannedCents),
+    discretionaryRemaining: tracking
+      ? formatCents(budget.discretionaryRemainingCents)
+      : null,
+    buckets: budget.buckets.map((bucket) => ({
+      id: bucket.bucketId,
+      name: bucket.name,
+      typeLabel: BUCKET_TYPE_LABELS[bucket.bucketType],
+      planned: formatCents(bucket.plannedCents),
+      remaining: tracking ? formatCents(bucket.remainingCents) : null,
+    })),
+  };
+}
+
+function progressPercent(current: bigint, target: bigint): number {
+  if (target <= 0n) return 0;
+  const percent = Number((current * 100n) / target);
+  return Math.max(0, Math.min(100, percent));
+}
+
+function toGoalView(goal: GoalSummary): GoalView {
+  const fundingLabel =
+    goal.fundingBuckets.length > 0
+      ? `Funded by ${goal.fundingBuckets.map((bucket) => bucket.bucketName).join(", ")}`
+      : "No funding source";
+
+  // A debt goal stores the balance to eliminate as its target, so a
+  // "funded / target" ratio would read as 0% forever. Show the balance for
+  // what it is, and say plainly that no forecast exists yet.
+  if (isDebtPurposeGoalType(goal.goalType)) {
+    return {
+      id: goal.id,
+      name: goal.name,
+      amountLabel: `Starting balance ${formatCents(goal.targetCents)}`,
+      progress: null,
+      fundingLabel,
+      forecastLabel: DEBT_FORECAST_UNAVAILABLE,
+    };
+  }
+
+  return {
+    id: goal.id,
+    name: goal.name,
+    amountLabel: `${formatCents(goal.currentCents)} / ${formatCents(goal.targetCents)}`,
+    progress: progressPercent(goal.currentCents, goal.targetCents),
+    fundingLabel,
+    forecastLabel:
+      goal.fundingBuckets.length > 0
+        ? formatGoalTrajectory(goal.trajectory)
+        : null,
+  };
+}
+
+/**
+ * Turns the dashboard's computed inputs into display strings. Every decision
+ * about what may be shown as a number lives here, not in the component.
+ */
+export function buildDashboardViewModel(input: {
+  setupIncomplete: boolean;
+  safeToSpend: SafeToSpendAssessment;
+  /** Null when setup is incomplete — there is no plan to read yet. */
+  budget: BudgetRemainingResult | null;
+  goals: GoalSummary[];
+}): DashboardViewModel {
+  return {
+    setupIncomplete: input.setupIncomplete,
+    safeToSpend: toSafeToSpendView(input.safeToSpend),
+    budget: toBudgetView(input.setupIncomplete, input.budget),
+    goals: input.goals.map(toGoalView),
+  };
+}

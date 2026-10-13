@@ -67,6 +67,13 @@ jobs:
             psql -U postgres -d postgres -v ON_ERROR_STOP=1 \
             < scripts/schema-hardening.integration.sql
 
+      # F4 / F5 / F16: setup saves atomically (and not at all on failure or
+      # across tenants), a repeat submission is a no-op, and a new month is
+      # materialized from the recurring plan without rewriting earlier months.
+      - name: Setup plan integration tests
+        run: |
+          docker exec -i supabase_db_mission-control             psql -U postgres -d postgres -v ON_ERROR_STOP=1             < scripts/setup-plan.integration.sql
+
       # Regenerates types from the freshly-migrated local schema and compares
       # them to the committed file. Drift here means src/types/database.ts was
       # generated from a database whose schema no migration reproduces.

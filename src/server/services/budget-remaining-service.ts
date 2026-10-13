@@ -13,10 +13,16 @@ export class BudgetRemainingService {
     return new BudgetRemainingService(new SupabaseBudgetsRepository(client));
   }
 
+  /**
+   * Planned vs actual for the month containing `asOfDate`. Materializes that
+   * month's period from the recurring plan on first read, so a new month is
+   * never empty. Call it with today's date only: materializing a past month
+   * would write the current plan into history.
+   */
   async calculateForDate(
     userId: string,
     asOfDate: string,
-  ): Promise<BudgetRemainingResult | null> {
+  ): Promise<BudgetRemainingResult> {
     const period = await this.budgets.ensureMonthlyPeriod(userId, asOfDate);
 
     const [targets, spendEntries] = await Promise.all([

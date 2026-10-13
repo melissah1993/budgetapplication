@@ -212,7 +212,15 @@ export interface BudgetRemainingBucketResult {
 export interface BudgetRemainingResult {
   periodId: string;
   buckets: BudgetRemainingBucketResult[];
+  /** Sum of every bucket's planned amount for the period. */
+  totalPlannedCents: MoneyCents;
   discretionaryRemainingCents: MoneyCents;
+  /**
+   * False until at least one transaction counts toward a bucket. Without
+   * spending, "remaining" is just the plan restated and must not be shown as
+   * if it were measured.
+   */
+  hasSpendActivity: boolean;
   assumptions: string[];
 }
 

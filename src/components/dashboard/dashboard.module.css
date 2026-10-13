@@ -124,6 +124,17 @@
   list-style: disc;
 }
 
+/* Inputs safe-to-spend is waiting on, in its unavailable state. */
+.needed {
+  margin-top: var(--mc-space-4);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.needed .bullets {
+  margin-top: var(--mc-space-2);
+}
+
 .assumptions {
   margin-top: var(--mc-space-4);
   font-size: 0.75rem;

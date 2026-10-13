@@ -2,6 +2,8 @@ import type { SafeToSpendObligation } from "@/types/finance";
 import type { AppSupabaseClient } from "@/server/supabase-client";
 
 export interface BillsRepository {
+  /** Active recurring bills on file, committed or not. */
+  countActiveBills(userId: string): Promise<number>;
   listCommittedDueBefore(
     userId: string,
     horizonEndDate: string,
@@ -10,6 +12,20 @@ export interface BillsRepository {
 
 export class SupabaseBillsRepository implements BillsRepository {
   constructor(private readonly client: AppSupabaseClient) {}
+
+  async countActiveBills(userId: string): Promise<number> {
+    const { count, error } = await this.client
+      .from("recurring_bills")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", userId)
+      .eq("is_active", true);
+
+    if (error) {
+      throw new Error("Failed to count recurring bills.");
+    }
+
+    return count ?? 0;
+  }
 
   async listCommittedDueBefore(
     userId: string,

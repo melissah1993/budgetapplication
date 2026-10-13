@@ -54,13 +54,13 @@ const features: {
     icon: MeterIcon,
     title: "Budget buckets",
     body: "Divide each month into buckets, with a target for every one.",
-    availability: "available",
+    availability: "in-progress",
   },
   {
     icon: GoalIcon,
     title: "Goals",
     body: "Link a goal to the bucket that funds it and see a projected timeline.",
-    availability: "available",
+    availability: "in-progress",
   },
   {
     icon: ShieldCheckIcon,

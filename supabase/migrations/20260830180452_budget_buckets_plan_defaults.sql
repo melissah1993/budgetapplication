@@ -22,6 +22,8 @@ FROM (
   FROM public.budget_bucket_targets AS target
   INNER JOIN public.budget_periods AS period
     ON period.id = target.period_id
+  -- Monthly periods only: a paycheck-scoped target is not a monthly plan.
+  WHERE period.period_type = 'monthly'
   ORDER BY target.bucket_id, period.starts_on DESC, period.created_at DESC
 ) AS latest
 WHERE bucket.id = latest.bucket_id;

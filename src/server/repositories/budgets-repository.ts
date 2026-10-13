@@ -162,10 +162,14 @@ export class SupabaseBudgetsRepository implements BudgetsRepository {
     const bucketIds = (targets ?? []).map((row) => row.bucket_id);
     if (bucketIds.length === 0) return [];
 
+    // Archived buckets keep their target rows as history but drop out of the
+    // plan: setup archives the signup starter buckets rather than deleting
+    // them, and their rows must not resurface as $0 lines.
     const { data: buckets, error: bucketError } = await this.client
       .from("budget_buckets")
       .select("id, name, bucket_type")
       .eq("user_id", userId)
+      .is("archived_at", null)
       .in("id", bucketIds);
 
     if (bucketError) {

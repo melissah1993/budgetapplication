@@ -1385,6 +1385,10 @@ export type Database = {
         Args: { p_month: number; p_user_id: string; p_year: number }
         Returns: string
       }
+      save_setup_plan: {
+        Args: { p_month: number; p_plan: Json; p_year: number }
+        Returns: string
+      }
     }
     Enums: {
       account_type:

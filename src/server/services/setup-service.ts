@@ -1,62 +1,139 @@
+import {
+  bucketGoalCompatibilityError,
+  isDebtPurposeGoalType,
+} from "@/domain/goals/bucket-goal-compatibility";
+import { WIZARD_GOAL_TYPE_TO_CANONICAL } from "@/components/setup/setup-types";
+import { isoDateInTimeZone } from "@/lib/dates/time-zone";
+import { parseUtcDate } from "@/lib/dates/utc";
 import { dollarsToCents } from "@/lib/money/serialize";
-import { BudgetsService } from "@/server/services/budgets-service";
+import type { ValidatedSetupPlan } from "@/lib/validation/setup-plan";
+import {
+  SupabaseProfilesRepository,
+  type ProfilesRepository,
+} from "@/server/repositories/profiles-repository";
+import {
+  SupabaseSetupRepository,
+  type SetupPlanOutcome,
+  type SetupPlanRows,
+  type SetupRepository,
+} from "@/server/repositories/setup-repository";
+import type { AppSupabaseClient } from "@/server/supabase-client";
 
-/** Wizard bucket row — money in whole dollars, same shape as SetupBucketInput. */
-export interface SetupBucketPersistInput {
-  id: string;
-  name: string;
-  monthlyTarget: number;
-  type: "essential" | "discretionary" | "savings" | "debt";
-  limitMode: "none" | "soft" | "hard";
+/** A plan that is well-formed but breaks a product rule; safe to show as-is. */
+export class SetupPlanRuleError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "SetupPlanRuleError";
+  }
 }
 
+/** Lower integers rank higher; the wizard exposes three tiers. */
+const PRIORITY_RANK: Record<
+  ValidatedSetupPlan["goals"][number]["priority"],
+  number
+> = {
+  high: 1,
+  medium: 2,
+  low: 3,
+};
+
 /**
- * Inserts first-run buckets and their monthly targets.
+ * Maps the validated wizard payload onto the rows the database stores.
  *
- * Bucket ids are generated here, not read back from INSERT. SQL does not
- * promise RETURNING order matches the VALUES list, so zipping that result
- * to the input array by index can put Housing's target on Dining.
+ * Ids are generated here so each bucket can carry its goal link directly;
+ * nothing is paired by array position or by the order rows come back in.
+ * `newId` is injectable so tests can assert on exact ids.
  */
-export async function persistSetupBuckets(
-  budgets: BudgetsService,
-  userId: string,
-  periodId: string,
-  buckets: SetupBucketPersistInput[],
-  fundedGoalIdByBucketClientId: Map<string, string>,
-): Promise<void> {
-  const writes = buckets.map((bucket) => {
-    const id = crypto.randomUUID();
+export function buildSetupPlanRows(
+  plan: ValidatedSetupPlan,
+  newId: () => string = () => crypto.randomUUID(),
+): SetupPlanRows {
+  const bucketByClientId = new Map(
+    plan.buckets.map((bucket) => [bucket.id, bucket]),
+  );
+  const goalIdByBucketClientId = new Map<string, string>();
+
+  const goals = plan.goals.map((goal) => {
+    const id = newId();
+    const goalType = WIZARD_GOAL_TYPE_TO_CANONICAL[goal.type];
+    const isDebt = isDebtPurposeGoalType(goalType);
+
+    if (goal.fundingBucketId !== null) {
+      const bucket = bucketByClientId.get(goal.fundingBucketId);
+      // The schema already rejects a link to a bucket outside the plan.
+      if (bucket) {
+        const incompatible = bucketGoalCompatibilityError(
+          bucket.type,
+          goalType,
+        );
+        if (incompatible) {
+          throw new SetupPlanRuleError(
+            `“${bucket.name}” cannot fund “${goal.name}”: ${incompatible}`,
+          );
+        }
+        goalIdByBucketClientId.set(bucket.id, id);
+      }
+    }
+
     return {
       id,
-      name: bucket.name.trim() || "Untitled bucket",
-      bucketType: bucket.type,
-      fundedGoalId: fundedGoalIdByBucketClientId.get(bucket.id) ?? null,
-      plannedCents: dollarsToCents(bucket.monthlyTarget),
-      capType: bucket.limitMode,
+      name: goal.name,
+      goalType,
+      // Interim convention for debt-payoff goals: the amount to eliminate is
+      // stored as the target and nothing counts as funded yet. The balance
+      // moves to the linked debt record when debt tracking ships.
+      targetCents: dollarsToCents(
+        isDebt ? goal.currentAmount : goal.targetAmount,
+      ),
+      currentCents: isDebt ? 0n : dollarsToCents(goal.currentAmount),
+      targetDate: goal.targetDate === "" ? null : goal.targetDate,
+      priority: PRIORITY_RANK[goal.priority],
     };
   });
 
-  await budgets.createBuckets(
-    userId,
-    writes.map(
-      ({ id, name, bucketType, fundedGoalId, plannedCents, capType }) => ({
-        id,
-        name,
-        bucketType,
-        fundedGoalId,
-        defaultMonthlyTargetCents: plannedCents,
-        defaultCapType: capType,
-      }),
-    ),
-  );
+  const buckets = plan.buckets.map((bucket, index) => ({
+    id: newId(),
+    name: bucket.name,
+    bucketType: bucket.type,
+    fundedGoalId: goalIdByBucketClientId.get(bucket.id) ?? null,
+    monthlyTargetCents: dollarsToCents(bucket.monthlyTarget),
+    capType: bucket.limitMode,
+    sortOrder: index,
+  }));
 
-  await budgets.createTargets(
-    userId,
-    periodId,
-    writes.map(({ id, plannedCents, capType }) => ({
-      bucketId: id,
-      plannedCents,
-      capType,
-    })),
-  );
+  return { goals, buckets };
+}
+
+/**
+ * First-run setup: resolves which month the plan starts in, then hands the
+ * whole plan to the repository as a single all-or-nothing write.
+ */
+export class SetupService {
+  constructor(
+    private readonly setup: SetupRepository,
+    private readonly profiles: ProfilesRepository,
+  ) {}
+
+  static withSupabaseClient(client: AppSupabaseClient): SetupService {
+    return new SetupService(
+      new SupabaseSetupRepository(client),
+      new SupabaseProfilesRepository(client),
+    );
+  }
+
+  /** `now` is passed in so the month boundary is testable. */
+  async savePlan(
+    userId: string,
+    plan: ValidatedSetupPlan,
+    now: Date,
+  ): Promise<SetupPlanOutcome> {
+    const rows = buildSetupPlanRows(plan);
+    const { timeZone } = await this.profiles.getSettings(userId);
+    const today = parseUtcDate(isoDateInTimeZone(now, timeZone));
+
+    return this.setup.savePlan(rows, {
+      year: today.getUTCFullYear(),
+      month: today.getUTCMonth() + 1,
+    });
+  }
 }

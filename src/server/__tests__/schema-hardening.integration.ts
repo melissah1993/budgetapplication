@@ -27,12 +27,14 @@ if (requireDb && !container) {
   );
 }
 
+const SCRIPTS = [
+  ["F9, F10, F12, and F19", "scripts/schema-hardening.integration.sql"],
+  ["F4, F5, and F16", "scripts/setup-plan.integration.sql"],
+] as const;
+
 describe.skipIf(!container)("schema hardening", () => {
-  it("applies F9, F10, F12, and F19 against the live database", () => {
-    const sqlPath = path.resolve(
-      process.cwd(),
-      "scripts/schema-hardening.integration.sql",
-    );
+  it.each(SCRIPTS)("applies %s against the live database", (_label, script) => {
+    const sqlPath = path.resolve(process.cwd(), script);
     const sql = readFileSync(sqlPath, "utf8");
     const result = spawnSync(
       "docker",

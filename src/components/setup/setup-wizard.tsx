@@ -119,24 +119,31 @@ export function SetupWizard({ asOfDate }: SetupWizardProps) {
     setLaunchError(null);
     setLaunching(true);
 
+    // Send exactly what the review step showed: a blank name reads as
+    // "Untitled …" there, and a goal whose funding bucket was deselected reads
+    // as unfunded. The server rejects both rather than guessing.
     const selected = state.buckets.filter((b) => b.selected);
+    const selectedIds = new Set(selected.map((b) => b.id));
     const plan: SetupPlanInput = {
       buckets: selected.map((b) => ({
         id: b.id,
-        name: b.name,
+        name: b.name.trim() || "Untitled bucket",
         monthlyTarget: b.monthlyTarget,
         type: b.type,
         limitMode: b.limitMode,
       })),
       goals: state.goals.map((g) => ({
         id: g.id,
-        name: g.name,
+        name: g.name.trim() || "Untitled goal",
         type: g.type,
         targetAmount: g.targetAmount,
         currentAmount: g.currentAmount,
         targetDate: g.targetDate,
         priority: g.priority,
-        fundingBucketId: g.fundingBucketId,
+        fundingBucketId:
+          g.fundingBucketId && selectedIds.has(g.fundingBucketId)
+            ? g.fundingBucketId
+            : null,
       })),
     };
 
