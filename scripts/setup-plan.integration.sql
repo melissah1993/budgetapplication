@@ -603,9 +603,11 @@ BEGIN
   RESET ROLE;
 END $$;
 
+-- Two rows carry the name: the active bucket and the archived signup starter.
 SELECT pg_temp.expect_true(
-  (SELECT count(*) FROM public.budget_buckets
-   WHERE user_id = :'user_a' AND name = 'Housing') = 1,
+  (SELECT count(*) FILTER (WHERE archived_at IS NULL) = 1 AND count(*) = 2
+   FROM public.budget_buckets
+   WHERE user_id = :'user_a' AND name = 'Housing'),
   'the rejected duplicate wrote nothing'
 );
 
