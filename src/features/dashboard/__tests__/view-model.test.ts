@@ -65,6 +65,7 @@ function goal(overrides: Partial<GoalSummary> = {}): GoalSummary {
         assumptions: [],
       },
     },
+    requiredMonthly: null,
     ...overrides,
   };
 }

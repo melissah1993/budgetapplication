@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   DEBT_FORECAST_UNAVAILABLE,
+  REQUIRED_MONTHLY_ASSUMPTION,
   buildGoalsViewModel,
   describeForecast,
+  describeRequiredMonthly,
   emptyGoalForm,
   goalTypeOptions,
   priorityFromRank,
@@ -52,6 +54,7 @@ function goal(overrides: Partial<GoalSummary> = {}): GoalSummary {
       },
     ],
     forecast: available(),
+    requiredMonthly: null,
     ...overrides,
   };
 }
@@ -405,5 +408,80 @@ describe("goal form helpers", () => {
       progressAmount: "0",
       fundingBucketId: null,
     });
+  });
+});
+
+describe("describeRequiredMonthly", () => {
+  it("sets what is needed beside what the bucket gives now", () => {
+    expect(
+      describeRequiredMonthly(
+        {
+          status: "required",
+          requiredMonthlyCents: 13_637n,
+          months: 11,
+          remainingCents: 150_000n,
+        },
+        20_000n,
+      ),
+    ).toBe(
+      "To reach the target date: $136.37 / mo for 11 months. Its bucket gives $200.00 / mo now.",
+    );
+  });
+
+  it("says when no bucket funds the goal yet", () => {
+    expect(
+      describeRequiredMonthly(
+        {
+          status: "required",
+          requiredMonthlyCents: 5_000n,
+          months: 1,
+          remainingCents: 5_000n,
+        },
+        null,
+      ),
+    ).toBe(
+      "To reach the target date: $50.00 / mo for 1 month. No bucket funds it yet.",
+    );
+  });
+
+  it("explains a passed or imminent target date instead of a monthly amount", () => {
+    expect(
+      describeRequiredMonthly(
+        { status: "target_date_passed", remainingCents: 10_000n },
+        null,
+      ),
+    ).toBe("The target date has passed with $100.00 still to fund.");
+    expect(
+      describeRequiredMonthly(
+        { status: "due_within_a_month", remainingCents: 10_000n },
+        null,
+      ),
+    ).toBe(
+      "$100.00 is still needed, and the target date is less than a month away.",
+    );
+  });
+
+  it("says nothing when funded, without a target date, or for a debt goal", () => {
+    expect(describeRequiredMonthly({ status: "funded" }, 1n)).toBeNull();
+    expect(
+      describeRequiredMonthly(
+        { status: "no_target_date", remainingCents: 1n },
+        1n,
+      ),
+    ).toBeNull();
+    expect(describeRequiredMonthly(null, 1n)).toBeNull();
+  });
+
+  it("adds its assumption to the card only when it shows an amount", () => {
+    const withAmount = card({
+      requiredMonthly: {
+        status: "required",
+        requiredMonthlyCents: 13_637n,
+        months: 11,
+        remainingCents: 150_000n,
+      },
+    });
+    expect(withAmount.assumptions).toContain(REQUIRED_MONTHLY_ASSUMPTION);
+    expect(card().assumptions).not.toContain(REQUIRED_MONTHLY_ASSUMPTION);
   });
 });

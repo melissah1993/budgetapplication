@@ -301,6 +301,23 @@ export interface GoalFundingBucket {
 
 export type GoalTrajectoryStatus = "funded" | "on_track" | "off_track";
 
+/**
+ * The monthly amount a savings goal needs to reach its target date, or why
+ * there is no single number. Derived on every read, never stored.
+ */
+export type RequiredMonthlyAllocation =
+  | { status: "funded" }
+  | { status: "no_target_date"; remainingCents: MoneyCents }
+  | { status: "target_date_passed"; remainingCents: MoneyCents }
+  | { status: "due_within_a_month"; remainingCents: MoneyCents }
+  | {
+      status: "required";
+      requiredMonthlyCents: MoneyCents;
+      /** Monthly contributions that land on or before the target date. */
+      months: number;
+      remainingCents: MoneyCents;
+    };
+
 /** Derived linear projection — never stored as authoritative money. */
 export interface GoalTrajectory {
   status: GoalTrajectoryStatus;
@@ -365,4 +382,6 @@ export interface GoalSummary extends GoalRecord {
   /** The bucket that funds the goal — at most one. */
   fundingBuckets: GoalFundingBucket[];
   forecast: GoalForecast;
+  /** Null for debt goals and for goals that are not active. */
+  requiredMonthly: RequiredMonthlyAllocation | null;
 }

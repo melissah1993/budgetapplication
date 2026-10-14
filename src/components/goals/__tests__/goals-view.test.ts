@@ -57,6 +57,12 @@ const trip: GoalSummary = {
       assumptions: ["This is a linear projection, not a guarantee."],
     },
   },
+  requiredMonthly: {
+    status: "required",
+    requiredMonthlyCents: 13_637n,
+    months: 11,
+    remainingCents: 150_000n,
+  },
 };
 
 const card: GoalSummary = {
@@ -69,6 +75,7 @@ const card: GoalSummary = {
   targetDate: null,
   fundingBuckets: [],
   forecast: { status: "unavailable", reason: "debt_requires_rate_history" },
+  requiredMonthly: null,
 };
 
 function render(goals: GoalSummary[]): string {
@@ -89,6 +96,9 @@ describe("GoalsView", () => {
     expect(html).toContain("Projection");
     expect(html).toContain("Assumptions behind this projection");
     expect(html).toContain("This is a linear projection, not a guarantee.");
+    expect(html).toContain(
+      "To reach the target date: $136.37 / mo for 11 months. Its bucket gives $200.00 / mo now.",
+    );
   });
 
   it("shows a debt goal as a starting balance with no forecast or progress bar", () => {

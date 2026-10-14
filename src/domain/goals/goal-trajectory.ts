@@ -19,7 +19,8 @@ function ceilDiv(numerator: bigint, denominator: bigint): bigint {
   return (numerator + denominator - 1n) / denominator;
 }
 
-function addUtcMonths(isoDate: string, months: number): string {
+/** `isoDate` plus whole months, clamped to the last day of a shorter month. */
+export function addUtcMonths(isoDate: string, months: number): string {
   const date = parseUtcDate(isoDate);
   const day = date.getUTCDate();
   const shifted = new Date(

@@ -3,6 +3,7 @@ import {
   isDebtPurposeGoalType,
 } from "@/domain/goals/bucket-goal-compatibility";
 import { projectNonDebtGoalTrajectory } from "@/domain/goals/goal-trajectory";
+import { calculateRequiredMonthlyAllocation } from "@/domain/goals/required-monthly-allocation";
 import type { GoalPriority, ValidatedGoalForm } from "@/lib/validation/goal";
 import type {
   GoalAmounts,
@@ -209,7 +210,25 @@ function summarize(
       recurringCommittedCents: target.plannedCents,
     })),
     forecast: forecastFor(goal, funding, asOfDate),
+    requiredMonthly: requiredMonthlyFor(goal, asOfDate),
   };
+}
+
+/**
+ * The monthly amount a savings goal needs to reach its target date. Shown
+ * beside the bucket's actual amount, so a moved target date reads as a change
+ * in what is needed — never as a change to the bucket. Debt goals get none for
+ * the same reason they get no forecast; closed goals need nothing.
+ */
+function requiredMonthlyFor(goal: GoalRecord, asOfDate: string) {
+  if (goal.amounts.kind === "debt") return null;
+  if (goal.status === "completed" || goal.status === "cancelled") return null;
+  return calculateRequiredMonthlyAllocation({
+    targetCents: goal.amounts.targetCents,
+    currentCents: goal.amounts.fundedCents,
+    asOfDate,
+    targetDate: goal.targetDate ?? null,
+  });
 }
 
 /**
