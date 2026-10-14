@@ -389,7 +389,9 @@ What is built:
 
 Wording note: status badges say "On track" / "Off track", the same words the setup wizard and dashboard already use, rather than "On trajectory" / "Off trajectory".
 
-Not built: contributing to a goal, linking a goal to an account or a debt, the monthly amount required to hit a target date (ticket 11), and creating a bucket from inside the goal form.
+- A savings goal with a target date also shows what reaching that date would take each month, beside what its bucket gives now ("To reach the target date: $136.37 / mo for 11 months. Its bucket gives $200.00 / mo now."). A moved target date changes this line, never the bucket.
+
+Not built: contributing to a goal, linking a goal to an account or a debt, and creating a bucket from inside the goal form.
 
 The questions and states below are the full specification this surface grows into.
 
@@ -814,7 +816,7 @@ Bucket Manager and Goals Overview are built (see their sections above). Remainin
 
 1. ~~**Bucket Manager** (`/budgets`): read persisted buckets with planned amount, cap, and funded goal; then create, rename, retarget, retype, and archive. No delete control. Show planned amounts only — there is no spending to report until Phase 2.~~ Done.
 2. ~~**Goals Overview** (`/goals`): read persisted goals with funding bucket, monthly allocation, and trajectory; then create, edit, pause, archive, and relink funding. Debt goals show the unavailable-forecast state.~~ Done.
-3. Required monthly amount on goals that have a target date.
+3. ~~Required monthly amount on goals that have a target date.~~ Done.
 
 Both surfaces need the states listed in their specifications above (populated, empty, inactive, loading, error), keyboard access, and labeled controls.
 
