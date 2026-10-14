@@ -20,7 +20,9 @@ async function signUp(page: Page) {
   await page.goto("/login?mode=signup");
   await page.getByLabel(/Email/).fill(uniqueEmail());
   await page.getByLabel(/Password/).fill(PASSWORD);
-  await page.getByRole("button", { name: "Create account" }).click();
+  await page
+    .getByRole("button", { name: "Create account", exact: true })
+    .click();
   await expect(page).toHaveURL(/\/setup/);
 }
 
@@ -42,8 +44,10 @@ test("a plan made in setup is the same plan on every screen", async ({
   await signUp(page);
 
   // --- Setup: the starter plan, with Wedding Travel funded by Travel ------
-  await page.getByRole("button", { name: "Begin setup" }).click();
-  await page.getByRole("button", { name: "Continue to goals" }).click();
+  await page.getByRole("button", { name: "Begin setup", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Continue to goals", exact: true })
+    .click();
 
   // Starter goals, in order: Emergency Fund, Wedding Travel, Pay Off Credit Card.
   await page.getByLabel("Target date (optional)").nth(1).fill("2030-01-01");
@@ -52,10 +56,12 @@ test("a plan made in setup is the same plan on every screen", async ({
     .nth(1)
     .selectOption({ label: "Travel" });
 
-  await page.getByRole("button", { name: "Review plan" }).click();
-  await page.getByRole("button", { name: "Save plan" }).click();
+  await page.getByRole("button", { name: "Review plan", exact: true }).click();
+  await page.getByRole("button", { name: "Save plan", exact: true }).click();
   await expect(page.getByText("Setup complete")).toBeVisible();
-  await page.getByRole("button", { name: "Go to dashboard" }).click();
+  await page
+    .getByRole("button", { name: "Go to dashboard", exact: true })
+    .click();
   await expect(page).toHaveURL(/\/dashboard/);
 
   // --- Dashboard: planned amounts only, and no Safe to Spend amount -------
@@ -82,11 +88,13 @@ test("a plan made in setup is the same plan on every screen", async ({
   // --- Edit the bucket: the goal's projection moves with it ---------------
   await page.goto("/budgets");
   await bucketRow(page, "Travel")
-    .getByRole("button", { name: "Edit Travel" })
+    .getByRole("button", { name: "Edit Travel", exact: true })
     .click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel(/Monthly amount/).fill("400");
-  await dialog.getByRole("button", { name: "Save changes" }).click();
+  await dialog
+    .getByRole("button", { name: "Save changes", exact: true })
+    .click();
   await expect(dialog).toBeHidden();
   await expect(bucketRow(page, "Travel")).toContainText("$400.00");
 
@@ -101,11 +109,13 @@ test("a plan made in setup is the same plan on every screen", async ({
 
   // --- Edit the goal: the bucket does not change --------------------------
   await goalCard(page, "Wedding Travel")
-    .getByRole("button", { name: "Edit Wedding Travel" })
+    .getByRole("button", { name: "Edit Wedding Travel", exact: true })
     .click();
   const goalDialog = page.getByRole("dialog");
   await goalDialog.getByLabel(/Target amount/).fill("5000");
-  await goalDialog.getByRole("button", { name: "Save changes" }).click();
+  await goalDialog
+    .getByRole("button", { name: "Save changes", exact: true })
+    .click();
   await expect(goalDialog).toBeHidden();
   await expect(goalCard(page, "Wedding Travel")).toContainText(
     "$0.00 / $5000.00",
@@ -115,11 +125,13 @@ test("a plan made in setup is the same plan on every screen", async ({
 
   // --- Archive the bucket: the goal stays, with no funding source ---------
   await bucketRow(page, "Travel")
-    .getByRole("button", { name: "Archive Travel" })
+    .getByRole("button", { name: "Archive Travel", exact: true })
     .click();
   const confirm = page.getByRole("alertdialog");
   await expect(confirm).toContainText("Wedding Travel");
-  await confirm.getByRole("button", { name: "Archive bucket" }).click();
+  await confirm
+    .getByRole("button", { name: "Archive bucket", exact: true })
+    .click();
   await expect(confirm).toBeHidden();
   await expect(page.getByText("Archived buckets (1)")).toBeVisible();
 
@@ -135,10 +147,12 @@ test("one user never sees another user's plan", async ({ browser }) => {
   const contextA = await browser.newContext();
   const pageA = await contextA.newPage();
   await signUp(pageA);
-  await pageA.getByRole("button", { name: "Begin setup" }).click();
-  await pageA.getByRole("button", { name: "Continue to goals" }).click();
-  await pageA.getByRole("button", { name: "Review plan" }).click();
-  await pageA.getByRole("button", { name: "Save plan" }).click();
+  await pageA.getByRole("button", { name: "Begin setup", exact: true }).click();
+  await pageA
+    .getByRole("button", { name: "Continue to goals", exact: true })
+    .click();
+  await pageA.getByRole("button", { name: "Review plan", exact: true }).click();
+  await pageA.getByRole("button", { name: "Save plan", exact: true }).click();
   await expect(pageA.getByText("Setup complete")).toBeVisible();
   await pageA.goto("/goals");
   await expect(goalCard(pageA, "Wedding Travel")).toBeVisible();
