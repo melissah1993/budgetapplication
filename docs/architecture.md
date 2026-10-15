@@ -66,7 +66,9 @@ src/
     scenarios/
   domain/
     money/
-    cash-flow/
+    accounts/
+    account-roles.ts
+  cash-flow/
     paychecks/
     debt/
     budgets/

@@ -21,6 +21,18 @@ class FakeAccountsRepository implements AccountsRepository {
   async listSpendableBalances(): Promise<AccountBalance[]> {
     return this.balances;
   }
+  async listAccounts(): Promise<never[]> {
+    return [];
+  }
+  async getAccount() {
+    return null;
+  }
+  async saveAccount(): Promise<string> {
+    throw new Error("unused");
+  }
+  async setAccountClosed(): Promise<void> {
+    throw new Error("unused");
+  }
 }
 
 class FakeProfilesRepository implements ProfilesRepository {

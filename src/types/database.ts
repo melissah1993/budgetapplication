@@ -565,37 +565,52 @@ export type Database = {
       financial_accounts: {
         Row: {
           account_type: Database["public"]["Enums"]["account_type"]
+          balance_as_of: string | null
+          closed_at: string | null
           created_at: string
           current_balance_cents: number
           id: string
+          institution_name: string | null
           is_active: boolean
           is_emergency_savings: boolean
           masked_identifier: string | null
           name: string
+          role: Database["public"]["Enums"]["account_role"]
+          source: Database["public"]["Enums"]["record_source"]
           updated_at: string
           user_id: string
         }
         Insert: {
           account_type: Database["public"]["Enums"]["account_type"]
+          balance_as_of?: string | null
+          closed_at?: string | null
           created_at?: string
           current_balance_cents?: number
           id?: string
+          institution_name?: string | null
           is_active?: boolean
           is_emergency_savings?: boolean
           masked_identifier?: string | null
           name: string
+          role?: Database["public"]["Enums"]["account_role"]
+          source?: Database["public"]["Enums"]["record_source"]
           updated_at?: string
           user_id: string
         }
         Update: {
           account_type?: Database["public"]["Enums"]["account_type"]
+          balance_as_of?: string | null
+          closed_at?: string | null
           created_at?: string
           current_balance_cents?: number
           id?: string
+          institution_name?: string | null
           is_active?: boolean
           is_emergency_savings?: boolean
           masked_identifier?: string | null
           name?: string
+          role?: Database["public"]["Enums"]["account_role"]
+          source?: Database["public"]["Enums"]["record_source"]
           updated_at?: string
           user_id?: string
         }
@@ -1381,6 +1396,17 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      account_role_fits_type: {
+        Args: {
+          p_account_type: Database["public"]["Enums"]["account_type"]
+          p_role: Database["public"]["Enums"]["account_role"]
+        }
+        Returns: boolean
+      }
+      default_account_role: {
+        Args: { p_account_type: Database["public"]["Enums"]["account_type"] }
+        Returns: Database["public"]["Enums"]["account_role"]
+      }
       ensure_monthly_period: {
         Args: { p_month: number; p_user_id: string; p_year: number }
         Returns: string
@@ -1414,9 +1440,25 @@ export type Database = {
         Args: { p_month: number; p_plan: Json; p_year: number }
         Returns: string
       }
+      save_financial_account: {
+        Args: {
+          p_account_id?: string
+          p_account_type: Database["public"]["Enums"]["account_type"]
+          p_balance_cents?: number
+          p_institution_name?: string
+          p_masked_identifier?: string
+          p_name: string
+          p_role: Database["public"]["Enums"]["account_role"]
+        }
+        Returns: string
+      }
       set_budget_bucket_archived: {
         Args: { p_archived: boolean; p_bucket_id: string }
         Returns: string
+      }
+      set_financial_account_closed: {
+        Args: { p_account_id: string; p_closed: boolean }
+        Returns: undefined
       }
       set_goal_status: {
         Args: {
@@ -1427,6 +1469,14 @@ export type Database = {
       }
     }
     Enums: {
+      account_role:
+        | "spending"
+        | "bills"
+        | "reserve"
+        | "emergency"
+        | "external_bill_pay"
+        | "debt"
+        | "investment"
       account_type:
         | "checking"
         | "savings"
@@ -1488,6 +1538,7 @@ export type Database = {
         | "irregular"
         | "manual"
       paycheck_status: "expected" | "received" | "skipped"
+      record_source: "manual" | "csv" | "plaid"
       reimbursement_status: "pending" | "received" | "cancelled"
       rollover_policy: "expire" | "roll" | "to_debt" | "to_savings"
       transaction_status: "pending" | "settled" | "void" | "pending_categorization"
@@ -1634,6 +1685,15 @@ export const Constants = {
   },
   public: {
     Enums: {
+      account_role: [
+        "spending",
+        "bills",
+        "reserve",
+        "emergency",
+        "external_bill_pay",
+        "debt",
+        "investment",
+      ],
       account_type: [
         "checking",
         "savings",
@@ -1702,6 +1762,7 @@ export const Constants = {
         "manual",
       ],
       paycheck_status: ["expected", "received", "skipped"],
+      record_source: ["manual", "csv", "plaid"],
       reimbursement_status: ["pending", "received", "cancelled"],
       rollover_policy: ["expire", "roll", "to_debt", "to_savings"],
       transaction_status: [

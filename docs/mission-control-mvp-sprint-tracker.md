@@ -119,18 +119,18 @@ not computed.
 **Goal:** Mission Control knows where money lives and what actually happened
 to it, without double-counting money that only moved.
 
-| Item                                                | Status            | Notes                                                                                    |
-| --------------------------------------------------- | ----------------- | ---------------------------------------------------------------------------------------- |
-| Manual account management (create, edit, close)     | Not started       | Table and a read-only repository exist.                                                  |
-| Account roles and protected balances                | Not started       | Only `is_emergency_savings` exists today.                                                |
-| Transaction ledger with search and filtering        | Not started       | `/transactions` is a placeholder.                                                        |
-| CSV import: upload, preview, column mapping, commit | Domain logic only | Generic parser and import service are unit tested; no upload path.                       |
-| Duplicate detection                                 | Domain logic only | Dedup hash and unique index exist; no UI.                                                |
-| Categorization and remembered rules                 | Domain logic only | `apply-rules.ts`.                                                                        |
-| Manual recategorization with audit trail            | Not started       |                                                                                          |
-| Internal transfer matching                          | Not started       | Transfers are already excluded from spending totals in domain code; matching is unbuilt. |
-| Credit-card payment classification                  | Domain logic only | Payment vs purchase types are distinct and tested; detection on import is unbuilt.       |
-| Savings contribution / withdrawal classification    | Not started       |                                                                                          |
+| Item                                                | Status              | Notes                                                                                                                                                                                                                       |
+| --------------------------------------------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Manual account management (create, edit, close)     | Persisted and wired | `/accounts`: add, edit, close, reopen; no delete. Each confirmed balance is dated and kept as a snapshot. Atomic, audited writes; `scripts/accounts.integration.sql` and `e2e/accounts.spec.ts` run in CI.                  |
+| Account roles and protected balances                | Persisted and wired | Roles (spending, bills, reserve, emergency, external bill pay, debt, investment) constrained by type in the database. The emergency role is what makes savings protected; Safe to Spend's spendable-cash rule is unchanged. |
+| Transaction ledger with search and filtering        | Not started         | `/transactions` is a placeholder.                                                                                                                                                                                           |
+| CSV import: upload, preview, column mapping, commit | Domain logic only   | Generic parser and import service are unit tested; no upload path.                                                                                                                                                          |
+| Duplicate detection                                 | Domain logic only   | Dedup hash and unique index exist; no UI.                                                                                                                                                                                   |
+| Categorization and remembered rules                 | Domain logic only   | `apply-rules.ts`.                                                                                                                                                                                                           |
+| Manual recategorization with audit trail            | Not started         |                                                                                                                                                                                                                             |
+| Internal transfer matching                          | Not started         | Transfers are already excluded from spending totals in domain code; matching is unbuilt.                                                                                                                                    |
+| Credit-card payment classification                  | Domain logic only   | Payment vs purchase types are distinct and tested; detection on import is unbuilt.                                                                                                                                          |
+| Savings contribution / withdrawal classification    | Not started         |                                                                                                                                                                                                                             |
 
 ---
 

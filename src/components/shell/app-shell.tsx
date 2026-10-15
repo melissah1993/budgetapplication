@@ -9,6 +9,7 @@ import {
   CalendarIcon,
   CreditCardIcon,
   MeterIcon,
+  OrganizationIcon,
   GoalIcon,
   UploadIcon,
   GearIcon,
@@ -49,6 +50,7 @@ const navGroups: { label: string; items: NavItem[] }[] = [
   {
     label: "Track",
     items: [
+      { href: "/accounts", label: "Accounts", icon: OrganizationIcon },
       { href: "/transactions", label: "Transactions", icon: ArrowSwitchIcon },
       { href: "/imports", label: "Imports", icon: UploadIcon },
     ],

@@ -8,6 +8,7 @@ const protectedPrefixes = [
   "/paychecks",
   "/debts",
   "/budgets",
+  "/accounts",
   "/goals",
   "/imports",
   "/settings",

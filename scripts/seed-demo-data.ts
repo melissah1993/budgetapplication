@@ -25,7 +25,7 @@ async function seedDemoData() {
       user_id: userId,
       name: "Synthetic Checking",
       account_type: "checking",
-      masked_identifier: "****1234",
+      masked_identifier: "1234",
       current_balance_cents: 250_000,
     })
     .select("id")
@@ -37,7 +37,7 @@ async function seedDemoData() {
     user_id: userId,
     name: "Synthetic Emergency Savings",
     account_type: "savings",
-    masked_identifier: "****5678",
+    masked_identifier: "5678",
     current_balance_cents: 100_000,
     is_emergency_savings: true,
   });

@@ -112,6 +112,132 @@ erDiagram
   import_rows ||--o| transactions : commits_to
 ```
 
+### Accounts
+
+- `financial_accounts.role` (`account_role`: spending, bills, reserve, emergency, external_bill_pay, debt, investment) says what an account is used for. Which roles fit which type is enforced by a trigger (`account_role_fits_type`): credit cards, loans, and mortgages are `debt`; investment and retirement accounts are `investment`; cash-type accounts take the cash roles; `other` takes any. A missing role gets the type's default.
+- `is_emergency_savings` is derived from `role = 'emergency'` by the same trigger and cannot be set apart from it. It is what Safe to Spend reads, unchanged.
+- `masked_identifier` holds the last four digits or nothing (CHECK `^[0-9]{4}# Data Model
+
+Authoritative entity catalog for Mission Control (Sprint 1).  
+SQL migrations under `supabase/migrations/` are the source of truth for Postgres; this document describes the intended model for application code.
+
+## Principles
+
+1. UUID primary keys.
+2. Every user-owned row has `user_id` (except `profiles`, keyed by `id = auth.users.id`).
+3. Monetary fields use `bigint` cents.
+4. APR uses integer basis points.
+5. Timestamps stored as UTC (`timestamptz`); user timezone from `profiles.timezone` at boundaries.
+6. Transactions are append-oriented; corrections are auditable.
+7. Imports preserve raw source data separately from committed ledger rows.
+8. Postgres is the only writable source of truth.
+9. Calculated projections are derived, never stored as authoritative money.
+
+## Core entities
+
+| Table                       | Purpose                                                             |
+| --------------------------- | ------------------------------------------------------------------- |
+| `profiles`                  | User settings: timezone, `required_cash_buffer_cents`               |
+| `financial_accounts`        | Asset/liability accounts; `current_balance_cents` is a **cache**    |
+| `account_balance_snapshots` | Point-in-time balances for reconciliation / as-of reads             |
+| `budget_buckets`            | Purpose buckets (essential / discretionary / debt / savings / goal) |
+| `budget_periods`            | Monthly or paycheck budget headers                                  |
+| `budget_bucket_targets`     | Planned amount, cap, rollover per bucket per period                 |
+| `merchants`                 | Normalized merchant identity per user                               |
+| `merchant_aliases`          | Raw description patterns → merchant                                 |
+| `categorization_rules`      | Deterministic type / merchant / bucket suggestions                  |
+| `transactions`              | Typed ledger entries (committed)                                    |
+| `recurring_bills`           | Recurring obligations with estimates and paycheck strategy          |
+| `paycheck_schedules`        | Cadence + anchor for expected pay                                   |
+| `paychecks`                 | Expected vs actual paycheck instances                               |
+| `paycheck_allocations`      | Funding lines to bill / bucket / goal / debt                        |
+| `debts`                     | Revolving and installment balances                                  |
+| `debt_promotions`           | Promo balances with expiration                                      |
+| `debt_payments`             | Minimum vs extra payment records                                    |
+| `goals`                     | Savings / payoff / sinking targets (evolved from `savings_goals`)   |
+| `goal_contributions`        | Explicit funding toward goals                                       |
+| `reimbursements`            | Expected vs received (partial supported)                            |
+| `imported_files`            | CSV upload metadata                                                 |
+| `import_rows`               | Staged raw/normalized rows before commit                            |
+| `audit_events`              | Import commits, corrections, deletes (opaque IDs)                   |
+
+### Legacy (migrated, not used by app paths)
+
+- `transaction_categories` → migrated into `budget_buckets`
+- `monthly_budgets` / `budget_categories` → `budget_periods` / `budget_bucket_targets`
+- `category_rules` → copied into `categorization_rules`
+
+## Enums (Sprint 1)
+
+| Enum                        | Values                                                                                                                                       |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `account_type`              | checking, savings, hysa, credit_card, loan, mortgage, investment, retirement, cash, other                                                    |
+| `transaction_type`          | purchase, income, transfer_in, transfer_out, credit_card_payment, debt_payment, refund, fee, interest, reimbursement, cash_withdrawal, other |
+| `transaction_status`        | pending, settled, void, pending_categorization                                                                                               |
+| `bucket_type`               | essential, discretionary, debt, savings, goal                                                                                                |
+| `budget_period_type`        | monthly, paycheck                                                                                                                            |
+| `cap_type`                  | none, soft, hard                                                                                                                             |
+| `rollover_policy`           | expire, roll, to_debt, to_savings                                                                                                            |
+| `paycheck_cadence`          | biweekly, semimonthly, monthly, irregular, manual                                                                                            |
+| `paycheck_status`           | expected, received, skipped                                                                                                                  |
+| `allocation_type`           | bill, minimum_debt, extra_debt, savings, goal, spending, buffer                                                                              |
+| `allocation_status`         | planned, reserved, transferred, paid, reconciled                                                                                             |
+| `goal_type`                 | emergency_fund, debt_payoff, promo_payoff, sinking_fund, future_purchase, retirement, investment, travel, home_maintenance, custom           |
+| `goal_status`               | active, paused, completed, cancelled                                                                                                         |
+| `categorization_match_type` | contains, regex, exact                                                                                                                       |
+| `debt_payment_type`         | minimum, extra                                                                                                                               |
+| `reimbursement_status`      | pending, received, cancelled                                                                                                                 |
+| `import_file_status`        | uploaded, processing, preview, committed, failed                                                                                             |
+| `import_row_status`         | pending, duplicate, committed, rejected, skipped                                                                                             |
+
+## Relationships
+
+```mermaid
+erDiagram
+  profiles ||--o{ financial_accounts : owns
+  profiles ||--o{ budget_buckets : owns
+  profiles ||--o{ goals : owns
+  profiles ||--o{ paycheck_schedules : owns
+  profiles ||--o{ merchants : owns
+
+  financial_accounts ||--o{ account_balance_snapshots : snapshots
+  financial_accounts ||--o{ transactions : posts
+
+  budget_buckets ||--o{ budget_bucket_targets : planned_in
+  budget_periods ||--o{ budget_bucket_targets : contains
+  budget_buckets ||--o{ transactions : categorizes
+  budget_buckets }o--o| goals : may_fund
+
+  merchants ||--o{ merchant_aliases : aliases
+  merchants ||--o{ transactions : normalizes
+  categorization_rules }o--|| budget_buckets : suggests
+  categorization_rules }o--o| merchants : creates
+
+  paycheck_schedules ||--o{ paychecks : generates
+  paychecks ||--o{ paycheck_allocations : allocates
+  recurring_bills ||--o{ paycheck_allocations : funded_by
+  paycheck_allocations }o--o| budget_buckets : may_target
+  paycheck_allocations }o--o| goals : may_target
+  paycheck_allocations }o--o| debts : may_target
+
+  goals ||--o{ goal_contributions : receives
+  debts ||--o{ debt_promotions : has
+  debts ||--o{ debt_payments : receives
+  transactions ||--o| debt_payments : may_link
+  reimbursements }o--|| transactions : original_expense
+
+  imported_files ||--o{ import_rows : contains
+  import_rows ||--o| transactions : commits_to
+```
+
+). No column stores a full account or routing number.
+
+- `current_balance_cents` is a cache of the latest confirmed balance. For debts it is the amount owed. Every confirmed balance is also written to `account_balance_snapshots`, and `balance_as_of` records when it was confirmed (null if never).
+- `source` (`record_source`: manual, csv, plaid) records how an account arrived; it never changes a calculation. `institution_name` is display only.
+- Accounts are closed, never deleted: `closed_at` is set and `is_active` cleared together (CHECK keeps them in step). Closed accounts are excluded from Safe to Spend and totals and stay in history.
+- Writes: `save_financial_account(...)` creates or edits an account and, when a balance is given, records it with a snapshot, in one transaction; on an edit, no balance leaves the balance and its date unchanged. `set_financial_account_closed(id, closed)` closes or reopens. Both are `SECURITY INVOKER` and audited with ids only.
+- Whether roles should change what counts as spendable (for example, excluding a bills account) is a Safe to Spend decision for Phase 4. Today spendable cash is still non-emergency checking and cash.
+
 ### Bucket plan vs period instance
 
 - The recurring plan lives on the bucket: `default_monthly_target_cents` and `default_cap_type`.

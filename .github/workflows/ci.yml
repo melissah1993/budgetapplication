@@ -80,6 +80,14 @@ jobs:
             psql -U postgres -d postgres -v ON_ERROR_STOP=1 \
             < scripts/setup-plan.integration.sql
 
+      # Accounts: roles that fit their type, last four digits only, dated balance
+      # history, close and reopen, and tenant isolation.
+      - name: Accounts integration tests
+        run: |
+          docker exec -i supabase_db_mission-control \
+            psql -U postgres -d postgres -v ON_ERROR_STOP=1 \
+            < scripts/accounts.integration.sql
+
       # Regenerates types from the freshly-migrated local schema and compares
       # them to the committed file. Drift here means src/types/database.ts was
       # generated from a database whose schema no migration reproduces.
