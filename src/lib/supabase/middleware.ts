@@ -1,5 +1,6 @@
 import { createServerClient, type SetAllCookies } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { logWarning } from "@/lib/logger";
 import type { Database } from "@/types/database";
 
 export async function updateSession(request: NextRequest) {
@@ -11,9 +12,7 @@ export async function updateSession(request: NextRequest) {
   // If Supabase credentials aren't configured in this environment yet,
   // skip session handling instead of throwing and crashing the request.
   if (!supabaseUrl || !supabaseAnonKey) {
-    console.warn(
-      "[v0] Supabase env vars missing (NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_ANON_KEY); skipping session update.",
-    );
+    logWarning("auth.session_skipped_missing_supabase_env");
     return { supabaseResponse, user: null };
   }
 

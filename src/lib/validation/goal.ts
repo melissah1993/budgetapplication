@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/validation/zod";
 import { parseDollarsToCents } from "@/lib/money/parse";
 import { isoDateSchema } from "./finance";
 

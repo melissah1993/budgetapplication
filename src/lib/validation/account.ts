@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/validation/zod";
 import { accountRoleFitsType } from "@/domain/accounts/account-roles";
 import { parseDollarsToCents } from "@/lib/money/parse";
 
