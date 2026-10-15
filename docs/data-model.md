@@ -235,6 +235,7 @@ Goal-Safe Spend (spending guidance that accounts for goal delay) is a future con
 
 - `debt_rate_history` — required before any debt-goal forecast can be interest-aware (`rules.md` Debt #3). Until it ships (targeted for the Sprint 7 debt engine, alongside `debt-optimizer.ts`), debt-payoff goals expose linkage and actual funded amount only — no trajectory/forecast.
 - `scenarios` / `scenario_results` persistence
+- Canonical-source fields (`source`, `external_id`, `institution_name`, `balance_as_of`), `bank_connections`, and the non-exposed `private.plaid_items` — designed in `privacy-architecture.md` §5, added in Phase 2 (fields) and with the Plaid proof of concept (tables)
 - Multi-currency columns
 - Full Goal-Safe Spend optimizer
 - AI categorization

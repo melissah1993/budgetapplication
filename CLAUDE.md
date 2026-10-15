@@ -91,7 +91,11 @@ Run `pnpm build` too for anything touching routing, config, or dependencies — 
 - Validate inputs with Zod
 - Enforce authorization server-side and via RLS
 - Do not log transaction descriptions, account numbers, balances, or CSV contents in production
-- Mask account identifiers in UI
+- Mask account identifiers in UI; never store more than the last four digits
+- Never collect bank credentials; Plaid tokens are encrypted outside the database's reach and stay server-side
+- Never retain original statement files; parse in the browser where feasible
+- Never send financial data to third-party AI services, analytics, or error reports
+- Follow `docs/privacy-architecture.md` for any change to imports, accounts, transactions, logging, or third-party services
 
 ## Definition of done (infrastructure)
 
@@ -105,6 +109,6 @@ Run `pnpm build` too for anything touching routing, config, or dependencies — 
 ## Out of scope
 
 - Polished dashboard UI
-- Plaid/bank integration
+- Live Plaid/bank connectivity (a Sandbox proof of concept is planned post-foundation; see `docs/privacy-architecture.md`)
 - AI API integration
 - Production deployment

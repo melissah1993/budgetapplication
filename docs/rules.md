@@ -187,3 +187,14 @@ Rules:
 8. Exports must be user-initiated.
 9. Destructive actions require confirmation.
 10. Data deletion must be auditable.
+11. Bank credentials are never collected or stored. Bank access goes through a provider's own flow (Plaid Link).
+12. No full account or routing number is stored; the last four digits at most.
+13. Original statement files are never retained. Only normalized records are kept, and the staged rows from an import are purged after commit or abandonment.
+14. Statement parsing happens in the browser where feasible. Server-side processing is in memory or ephemeral storage with guaranteed cleanup.
+15. Provider access tokens are encrypted with a key held outside the database, stored server-side apart from user-readable tables, and never returned to a client, logged, or sent to analytics.
+16. Financial data is never sent to a third-party AI service.
+17. Logs, telemetry, and error reports carry opaque ids, event names, and counts only.
+18. Connecting a bank or importing data requires a plain-language consent that says what is kept and for how long.
+19. Users can disconnect a bank (revoking the provider token), export their data, and delete their account.
+
+Design and retention schedule: `privacy-architecture.md`.
