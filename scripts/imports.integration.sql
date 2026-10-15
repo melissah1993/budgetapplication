@@ -96,7 +96,7 @@ SELECT public.save_financial_account(
   p_role => 'reserve', p_balance_cents => 50000
 ) AS savings_a \gset
 SELECT public.save_budget_bucket(
-  p_name => 'Groceries', p_bucket_type => 'essential',
+  p_name => 'Imports IT bucket', p_bucket_type => 'essential',
   p_monthly_target_cents => 40000, p_cap_type => 'none',
   p_year => 2026, p_month => 10
 ) AS bucket_a \gset
