@@ -29,7 +29,7 @@ The architecture should prioritize:
 - pnpm
 - GitHub Actions
 - Vercel for deployment
-- CSV import before bank integrations
+- CSV import before bank integrations (Plaid later, never a beta dependency — see `privacy-architecture.md`)
 
 ## Repository strategy
 
@@ -390,6 +390,10 @@ Do not log:
 - or scenario details containing private financial data.
 
 Use structured event names and opaque IDs.
+
+### Privacy and data handling
+
+The data inventory, minimization policy, statement-import and Plaid lifecycles, canonical account and transaction schema, token encryption, retention and deletion, threat model, and beta boundaries are in [privacy-architecture.md](privacy-architecture.md). Any change touching imports, accounts, transactions, logging, monitoring, or third-party services follows it.
 
 ### Audit
 

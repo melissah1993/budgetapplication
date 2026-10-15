@@ -76,7 +76,7 @@ Moved to post-beta: the scenario simulator (17), advanced reconciliation reporti
 
 ## Explicitly out of scope for MVP
 
-- Plaid or direct bank integrations
+- Live Plaid or direct bank integrations (a Plaid Sandbox proof of concept may follow the foundation; see `privacy-architecture.md`)
 - tax filing or tax advice
 - investment execution
 - bill payment execution

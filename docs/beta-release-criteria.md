@@ -75,20 +75,24 @@ recorded result. A criterion without evidence is not met.
 
 ## Phase 2 — Accounts + Transactions
 
-| #    | Criterion                                                                                                                 | Evidence         |
-| ---- | ------------------------------------------------------------------------------------------------------------------------- | ---------------- |
-| 2.1  | A user can add, edit, and close an account. Closed accounts remain in history. Account identifiers are masked everywhere. | Playwright       |
-| 2.2  | Each account has a role, and a protected balance is never counted as spendable.                                           | Unit test        |
-| 2.3  | Available credit is never shown or counted as cash.                                                                       | Unit test        |
-| 2.4  | A CSV import shows a preview before anything is committed. Nothing reaches the ledger until the user confirms.            | Playwright       |
-| 2.5  | Importing the same file twice adds zero transactions the second time.                                                     | Integration test |
-| 2.6  | A transfer between two of the user's own accounts appears as neither income nor spending in any total.                    | Unit test        |
-| 2.7  | A credit-card payment is not counted as spending; the underlying purchases are, exactly once.                             | Unit test        |
-| 2.8  | A savings contribution or withdrawal is classified as money movement, not spending, unless the user says otherwise.       | Unit test        |
-| 2.9  | An ambiguous transaction is flagged for review rather than silently classified.                                           | Integration test |
-| 2.10 | Recategorizing a transaction keeps its original imported description and writes an audit record.                          | Integration test |
-| 2.11 | For a synthetic month with known inputs, total spending by bucket equals the hand-calculated total to the cent.           | Unit test        |
-| 2.12 | No transaction description, balance, or account identifier appears in server logs.                                        | Log review       |
+| #    | Criterion                                                                                                                 | Evidence                 |
+| ---- | ------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
+| 2.1  | A user can add, edit, and close an account. Closed accounts remain in history. Account identifiers are masked everywhere. | Playwright               |
+| 2.2  | Each account has a role, and a protected balance is never counted as spendable.                                           | Unit test                |
+| 2.3  | Available credit is never shown or counted as cash.                                                                       | Unit test                |
+| 2.4  | A CSV import shows a preview before anything is committed. Nothing reaches the ledger until the user confirms.            | Playwright               |
+| 2.5  | Importing the same file twice adds zero transactions the second time.                                                     | Integration test         |
+| 2.6  | A transfer between two of the user's own accounts appears as neither income nor spending in any total.                    | Unit test                |
+| 2.7  | A credit-card payment is not counted as spending; the underlying purchases are, exactly once.                             | Unit test                |
+| 2.8  | A savings contribution or withdrawal is classified as money movement, not spending, unless the user says otherwise.       | Unit test                |
+| 2.9  | An ambiguous transaction is flagged for review rather than silently classified.                                           | Integration test         |
+| 2.10 | Recategorizing a transaction keeps its original imported description and writes an audit record.                          | Integration test         |
+| 2.11 | For a synthetic month with known inputs, total spending by bucket equals the hand-calculated total to the cent.           | Unit test                |
+| 2.12 | No transaction description, balance, or account identifier appears in server logs.                                        | Log review               |
+| 2.13 | Importing a CSV sends only normalized rows to the server; the file and its unmapped columns never leave the browser.      | Playwright (network log) |
+| 2.14 | After commit, staged import rows hold only a dedup hash and a transaction link; uncommitted rows are gone after 7 days.   | Integration test         |
+| 2.15 | No column anywhere stores more than the last four digits of an account number.                                            | Schema review            |
+| 2.16 | Manual and imported transactions share one table and one calculation path; `source` records only how a row arrived.       | Unit test                |
 
 ---
 
@@ -141,20 +145,24 @@ recorded result. A criterion without evidence is not met.
 
 ## Phase 6 — Beta Readiness
 
-| #    | Criterion                                                                                                            | Evidence                     |
-| ---- | -------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
-| 6.1  | A user can subscribe to the $2/month founding-member plan and reach the app immediately after payment.               | Playwright, Stripe test mode |
-| 6.2  | Access follows subscription state within one webhook delivery, including failed payment and cancellation.            | Integration test             |
-| 6.3  | A user can update the payment method and cancel without contacting support.                                          | Playwright, Stripe test mode |
-| 6.4  | After cancellation, the user keeps read access and export until the paid period ends.                                | Integration test             |
-| 6.5  | A user can export all of their data in a documented format, on demand.                                               | Playwright                   |
-| 6.6  | Account deletion removes every user-owned row and is recorded in an audit log that contains no financial content.    | Integration test             |
-| 6.7  | Privacy policy and terms are published and linked from sign-up and the footer.                                       | Manual check                 |
-| 6.8  | Unhandled errors reach the monitoring service with no financial data in the payload.                                 | Manual check                 |
-| 6.9  | A second user cannot read or modify the first user's data through any route, server action, or database function.    | Security test                |
-| 6.10 | The service-role key is absent from every client bundle.                                                             | Build inspection             |
-| 6.11 | Every critical journey below passes on a 375px viewport.                                                             | Playwright                   |
-| 6.12 | A private alpha with at least five users completes every critical journey with no financial-correctness defect open. | Alpha log                    |
+| #    | Criterion                                                                                                                 | Evidence                     |
+| ---- | ------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| 6.1  | A user can subscribe to the $2/month founding-member plan and reach the app immediately after payment.                    | Playwright, Stripe test mode |
+| 6.2  | Access follows subscription state within one webhook delivery, including failed payment and cancellation.                 | Integration test             |
+| 6.3  | A user can update the payment method and cancel without contacting support.                                               | Playwright, Stripe test mode |
+| 6.4  | After cancellation, the user keeps read access and export until the paid period ends.                                     | Integration test             |
+| 6.5  | A user can export all of their data in a documented format, on demand.                                                    | Playwright                   |
+| 6.6  | Account deletion removes every user-owned row and is recorded in an audit log that contains no financial content.         | Integration test             |
+| 6.7  | Privacy policy and terms are published and linked from sign-up and the footer.                                            | Manual check                 |
+| 6.8  | Unhandled errors reach the monitoring service with no financial data in the payload.                                      | Manual check                 |
+| 6.9  | A second user cannot read or modify the first user's data through any route, server action, or database function.         | Security test                |
+| 6.10 | The service-role key is absent from every client bundle.                                                                  | Build inspection             |
+| 6.11 | Every critical journey below passes on a 375px viewport.                                                                  | Playwright                   |
+| 6.12 | A private alpha with at least five users completes every critical journey with no financial-correctness defect open.      | Alpha log                    |
+| 6.13 | An error report triggered on a page full of transactions contains no amount, description, balance, or account identifier. | Manual check                 |
+| 6.14 | Account deletion leaves a deletion record (hashed id, time, reason) and no other row for that user.                       | Integration test             |
+| 6.15 | The privacy policy states what is collected, what is never collected, retention per data type, and backup limitations.    | Manual check                 |
+| 6.16 | No production secret is present in any developer environment file.                                                        | Manual check                 |
 
 ---
 

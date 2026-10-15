@@ -132,6 +132,18 @@ to it, without double-counting money that only moved.
 | Credit-card payment classification                  | Domain logic only | Payment vs purchase types are distinct and tested; detection on import is unbuilt.       |
 | Savings contribution / withdrawal classification    | Not started       |                                                                                          |
 
+**Privacy requirements for Phase 2** ([privacy-architecture.md](privacy-architecture.md); gap numbers refer to its §0):
+
+| Item                                                                           | Status      | Notes                                                                       |
+| ------------------------------------------------------------------------------ | ----------- | --------------------------------------------------------------------------- |
+| Canonical schema: `source`, `external_id`, `institution_name`, `balance_as_of` | Not started | One model for manual, CSV, and future Plaid records (G10).                  |
+| Client-side CSV parsing; only normalized rows reach the server                 | Not started | The current import service takes the whole file server-side (G2).           |
+| Stage minimal fields; purge staged rows on commit and after 7 days             | Not started | `import_rows.raw_data` currently keeps every column forever (G1, G4).       |
+| Neutral import label instead of the file name                                  | Not started | (G3)                                                                        |
+| Import consent notice                                                          | Not started | Says what is kept: the transactions, not the file (G9).                     |
+| Log redaction by default                                                       | Not started | `safeLog` misses email, token, name, and account fields and is unused (G5). |
+| CSV size, row, and formula-injection limits                                    | Not started | Threat model §8.                                                            |
+
 ---
 
 ## Phase 3 — Paychecks + Bills (Sprint 4)
@@ -185,20 +197,23 @@ optimizer UI is not part of the beta.
 
 ## Phase 6 — Beta Readiness
 
-| Item                                                | Status      |
-| --------------------------------------------------- | ----------- |
-| Stripe subscriptions, $2/month founding-member plan | Not started |
-| Subscription access controls                        | Not started |
-| Privacy policy and terms                            | Not started |
-| Data export                                         | Not started |
-| Account deletion                                    | Not started |
-| Error monitoring                                    | Not started |
-| Security testing                                    | Not started |
-| Financial calculation test review                   | Not started |
-| Mobile responsiveness pass                          | Not started |
-| Private alpha, then paid beta release               | Not started |
+| Item                                                                      | Status      |
+| ------------------------------------------------------------------------- | ----------- |
+| Stripe subscriptions, $2/month founding-member plan                       | Not started |
+| Subscription access controls                                              | Not started |
+| Privacy policy and terms, including backup retention limits               | Not started |
+| Data export (user-initiated, streamed, not stored)                        | Not started |
+| Account deletion, with a deletion record that outlives the account        | Not started |
+| Error monitoring that scrubs financial data before sending                | Not started |
+| Security headers (CSP, frame-ancestors, referrer policy)                  | Not started |
+| Security testing against the threat model in `privacy-architecture.md` §8 | Not started |
+| Financial calculation test review                                         | Not started |
+| Mobile responsiveness pass                                                | Not started |
+| Private alpha, then paid beta release                                     | Not started |
 
 Do not start Stripe work before Phases 1–5 meet their criteria.
+
+**Operational, do now:** keep production secrets (service-role key, database password, access tokens) only in Vercel and GitHub environment secrets, point local development at local Supabase, and rotate those secrets once they are off developer machines (`privacy-architecture.md` G12).
 
 ---
 
@@ -207,19 +222,26 @@ Do not start Stripe work before Phases 1–5 meet their criteria.
 Moved out of the beta. Some have tested domain logic already; none is
 scheduled.
 
-| Item                                                | Status            |
-| --------------------------------------------------- | ----------------- |
-| Reconciliation reporting / "Where did my money go?" | Domain logic only |
-| Debt strategy comparison and optimizer UI           | Domain logic only |
-| "Can I buy this?" purchase simulator                | Domain logic only |
-| Goal-Safe Spend                                     | Not started       |
-| Automated bank connections                          | Not started       |
-| AI features                                         | Not started       |
-| Job-loss and other scenario simulations             | Not started       |
-| Net worth, historical trends, notifications         | Not started       |
+| Item                                                                                                                                        | Status            |
+| ------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
+| Reconciliation reporting / "Where did my money go?"                                                                                         | Domain logic only |
+| Debt strategy comparison and optimizer UI                                                                                                   | Domain logic only |
+| "Can I buy this?" purchase simulator                                                                                                        | Domain logic only |
+| Goal-Safe Spend                                                                                                                             | Not started       |
+| Plaid Sandbox proof of concept — after the Phase 1 foundation is stable and the Phase 2 canonical schema exists; off the beta critical path | Not started       |
+| Live Plaid bank connections                                                                                                                 | Not started       |
+| PDF statement import                                                                                                                        | Not started       |
+| AI features                                                                                                                                 | Not started       |
+| Job-loss and other scenario simulations                                                                                                     | Not started       |
+| Net worth, historical trends, notifications                                                                                                 | Not started       |
 
 Foundational reconciliation logic that other phases depend on — transfer
 matching in particular — stays in the beta under Phase 2.
+
+Live Plaid connectivity is never a dependency of the $2 beta. The beta ships
+with manual accounts and CSV import. The design for bank connections, token
+encryption, and statement handling is in
+[privacy-architecture.md](privacy-architecture.md).
 
 ---
 
