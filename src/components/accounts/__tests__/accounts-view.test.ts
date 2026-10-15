@@ -12,6 +12,11 @@ vi.mock("@/server/actions/accounts", () => ({
   setAccountClosedAction: vi.fn(),
 }));
 
+// No app router is mounted in a static render.
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: vi.fn() }),
+}));
+
 function account(
   overrides: Partial<FinancialAccountRecord>,
 ): FinancialAccountRecord {

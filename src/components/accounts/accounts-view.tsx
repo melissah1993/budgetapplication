@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { Button, Flash, IconButton } from "@primer/react";
 import {
   ArchiveIcon,
@@ -33,8 +34,20 @@ export function AccountsView({ groups, closed }: AccountsViewModel) {
   const [reopenError, setReopenError] = useState<string | null>(null);
   const [reopeningId, setReopeningId] = useState<string | null>(null);
   const [, startTransition] = useTransition();
+  const router = useRouter();
 
   const closeDialog = () => setDialog(null);
+
+  /**
+   * After a successful write, ask for the page again. The action already
+   * revalidates /accounts, but CI showed Next occasionally dropping that
+   * refreshed tree when saves came in quick succession: the row was saved and
+   * the screen did not show it.
+   */
+  const afterSave = () => {
+    setDialog(null);
+    router.refresh();
+  };
 
   function reopen(accountId: string) {
     setReopenError(null);
@@ -42,7 +55,8 @@ export function AccountsView({ groups, closed }: AccountsViewModel) {
     startTransition(async () => {
       const result = await setAccountClosedAction(accountId, false);
       setReopeningId(null);
-      if (!result.ok) setReopenError(result.error);
+      if (result.ok) router.refresh();
+      else setReopenError(result.error);
     });
   }
 
@@ -187,10 +201,18 @@ export function AccountsView({ groups, closed }: AccountsViewModel) {
       </div>
 
       {dialog?.kind === "form" ? (
-        <AccountFormDialog initial={dialog.initial} onClose={closeDialog} />
+        <AccountFormDialog
+          initial={dialog.initial}
+          onClose={closeDialog}
+          onSaved={afterSave}
+        />
       ) : null}
       {dialog?.kind === "close" ? (
-        <CloseAccountDialog account={dialog.account} onClose={closeDialog} />
+        <CloseAccountDialog
+          account={dialog.account}
+          onClose={closeDialog}
+          onSaved={afterSave}
+        />
       ) : null}
     </>
   );

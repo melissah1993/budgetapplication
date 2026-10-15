@@ -23,6 +23,8 @@ interface AccountFormDialogProps {
   /** Starting values; `initial.id` is null when creating an account. */
   initial: AccountFormValues;
   onClose: () => void;
+  /** Called instead of `onClose` once the save succeeded. */
+  onSaved: () => void;
 }
 
 /**
@@ -32,6 +34,7 @@ interface AccountFormDialogProps {
 export function AccountFormDialog({
   initial,
   onClose,
+  onSaved,
 }: AccountFormDialogProps) {
   const formId = useId();
   const nameRef = useRef<HTMLInputElement>(null);
@@ -81,7 +84,7 @@ export function AccountFormDialog({
         balance: editing && balance.trim() === initial.balance ? "" : balance,
       });
       if (result.ok) {
-        onClose();
+        onSaved();
         return;
       }
       setError(result.error);

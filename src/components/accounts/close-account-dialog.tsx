@@ -9,12 +9,15 @@ import styles from "./accounts.module.css";
 interface CloseAccountDialogProps {
   account: AccountRowView;
   onClose: () => void;
+  /** Called instead of `onClose` once the account is closed. */
+  onSaved: () => void;
 }
 
 /** Confirms closing an account. There is no delete; it can be reopened. */
 export function CloseAccountDialog({
   account,
   onClose,
+  onSaved,
 }: CloseAccountDialogProps) {
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -25,7 +28,7 @@ export function CloseAccountDialog({
     startTransition(async () => {
       const result = await setAccountClosedAction(account.id, true);
       if (result.ok) {
-        onClose();
+        onSaved();
         return;
       }
       setError(result.error);
