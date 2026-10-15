@@ -37,7 +37,9 @@ jobs:
         run: pnpm test
 
       - name: Build
-        run: pnpm build
+        # The build downloads Google Fonts; one retry absorbs a bad response
+        # from Google without hiding a real compile error (it fails twice).
+        run: pnpm build || pnpm build
 
   migrations:
     name: Migrations apply from scratch
@@ -133,7 +135,9 @@ jobs:
         run: pnpm exec playwright install --with-deps chromium
 
       - name: Build
-        run: pnpm build
+        # The build downloads Google Fonts; one retry absorbs a bad response
+        # from Google without hiding a real compile error (it fails twice).
+        run: pnpm build || pnpm build
 
       - name: End-to-end tests
         run: pnpm test:e2e --reporter=line

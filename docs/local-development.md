@@ -19,7 +19,9 @@ This project does **not** ship hardcoded test credentials. Create an account via
 Signup triggers:
 
 - `profiles` row creation
-- Default `transaction_categories`
+- Default starter budget buckets (archived when first-run setup saves a plan)
+
+Local Supabase has email confirmation turned off (`supabase/config.toml`), so signing up goes straight to setup. The hosted project sends a confirmation email; see Deployment > Sign-up emails in `architecture.md`.
 
 ## Optional synthetic demo data
 

@@ -487,6 +487,17 @@ Initial deployment:
 
 Do not self-host initially. Home infrastructure adds operational work without validating product value.
 
+### Sign-up emails
+
+The sign-up action asks Supabase to link its confirmation email back to the deployment the person signed up on (`/auth/callback?next=/setup`), or to `NEXT_PUBLIC_SITE_URL` when that is set. Supabase only follows a link it is allowed to, so the hosted project needs these settings in the Supabase dashboard under Authentication → URL Configuration:
+
+- **Site URL**: the production address people use. This is the fallback for any link the app does not set.
+- **Redirect URLs**: `<production address>/auth/callback`, plus `http://localhost:3000/auth/callback` for local work. Add Vercel preview addresses only if previews are meant to be used for sign-up.
+
+Vercel preview deployments are protected by Vercel's own sign-in by default. A confirmation link that points at a preview address therefore lands on Vercel's login page, not the app.
+
+Supabase's built-in email sender is meant for development: it allows only a few emails per hour, and repeat sign-ups for one address within a minute are refused ("you can only request this after N seconds"). The app shows that refusal as "we just sent a confirmation email" and disables the button while a request is in flight. Before real users sign up, configure a custom SMTP provider under Authentication → Emails.
+
 ### Database migrations
 
 `.github/workflows/db-migrate.yml` runs `supabase db push` against the linked

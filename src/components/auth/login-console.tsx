@@ -1,6 +1,7 @@
 "use client";
 
 import NextLink from "next/link";
+import { useFormStatus } from "react-dom";
 import {
   Button,
   FormControl,
@@ -30,6 +31,27 @@ const highlights = [
   { icon: GoalIcon, label: "Set savings & debt targets" },
   { icon: ShieldLockIcon, label: "Stay on top of your plan" },
 ];
+
+/**
+ * Disabled while the request is in flight. A second click on "Create account"
+ * asks Supabase for a second confirmation email, which it refuses for a
+ * minute — and that refusal used to be shown as an error.
+ */
+function SubmitButton({ label }: { label: string }) {
+  const { pending } = useFormStatus();
+  return (
+    <Button
+      type="submit"
+      variant="primary"
+      size="large"
+      block
+      loading={pending}
+      disabled={pending}
+    >
+      {label}
+    </Button>
+  );
+}
 
 interface LoginConsoleProps {
   isSignup: boolean;
@@ -137,9 +159,7 @@ export function LoginConsole({
               <FormControl.Caption>Minimum 8 characters.</FormControl.Caption>
             </FormControl>
 
-            <Button type="submit" variant="primary" size="large" block>
-              {isSignup ? "Create account" : "Sign in"}
-            </Button>
+            <SubmitButton label={isSignup ? "Create account" : "Sign in"} />
           </form>
 
           <p className={styles.switch}>

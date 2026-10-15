@@ -1,11 +1,15 @@
 "use server";
 
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { authErrorMessage } from "@/lib/auth/messages";
+import { safeRedirectPath } from "@/lib/auth/safe-redirect";
+import { resolveSiteOrigin } from "@/lib/auth/site-origin";
 import { createClient } from "@/lib/supabase/server";
 import type { AppSupabaseClient } from "@/server/supabase-client";
 
 /**
- * A commander is "onboarded" once they've completed the first-run setup, which
+ * A user is "onboarded" once they've completed the first-run setup, which
  * stamps `profiles.onboarded_at`. (A signup trigger seeds default buckets, so
  * bucket presence alone can't signal completion.)
  */
@@ -25,7 +29,8 @@ async function hasCompletedSetup(
 export async function login(formData: FormData) {
   const email = formData.get("email") as string;
   const password = formData.get("password") as string;
-  const requestedRedirect = formData.get("redirect") as string | null;
+  // Only a path on this site: an absolute URL here would be an open redirect.
+  const requestedRedirect = safeRedirectPath(formData.get("redirect"));
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithPassword({
@@ -34,7 +39,9 @@ export async function login(formData: FormData) {
   });
 
   if (error) {
-    redirect(`/login?error=${encodeURIComponent(error.message)}`);
+    redirect(
+      `/login?error=${encodeURIComponent(authErrorMessage(error, "login"))}`,
+    );
   }
 
   // Honor an explicit redirect (e.g. from a protected page they were sent
@@ -58,19 +65,34 @@ export async function signup(formData: FormData) {
   const email = formData.get("email") as string;
   const password = formData.get("password") as string;
 
+  // The confirmation email links back to the deployment the person signed up
+  // on. Without this Supabase uses its project-wide "Site URL", which can be a
+  // different (or protected) deployment.
+  const origin = resolveSiteOrigin(
+    await headers(),
+    process.env.NEXT_PUBLIC_SITE_URL,
+  );
+
   const supabase = await createClient();
-  const { data, error } = await supabase.auth.signUp({ email, password });
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: origin
+      ? { emailRedirectTo: `${origin}/auth/callback?next=/setup` }
+      : undefined,
+  });
 
   if (error) {
-    redirect(`/login?error=${encodeURIComponent(error.message)}&mode=signup`);
+    redirect(
+      `/login?error=${encodeURIComponent(authErrorMessage(error, "signup"))}&mode=signup`,
+    );
   }
 
-  // When email confirmation is enabled, signUp returns no session. Send the
-  // commander back to sign in with a "check your email" notice.
+  // When email confirmation is enabled, signUp returns no session.
   if (!data.session) {
     redirect(
       `/login?notice=${encodeURIComponent(
-        "Account created. Confirm your email, then sign in to set up your financial plan.",
+        "Account created. We sent a confirmation link to your email. It can take a minute; check your spam folder too. Open the link to start setting up your plan.",
       )}`,
     );
   }
