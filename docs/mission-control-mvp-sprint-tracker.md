@@ -145,7 +145,7 @@ recategorization on the same pipeline. Design and tickets:
 | ------------------------------------------------------------------------------ | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Canonical schema: `source`, `external_id`, `institution_name`, `balance_as_of` | Not started | The account half (`source`, `institution_name`, `balance_as_of`) shipped with accounts. The transaction half, plus composite tenant keys on `transactions`, is ONB-1 (G10). |
 | Client-side CSV parsing; only normalized rows reach the server                 | Not started | The current import service takes the whole file server-side (G2), and the parser imports Node's `crypto`, so it cannot run in a browser. ONB-2–ONB-4.                       |
-| No server staging: the preview stays in the browser; `import_rows` purged      | Not started | Proposed in `statement-onboarding.md` (D3) in place of stage-then-purge. `import_rows.raw_data` currently keeps every column forever (G1, G4). ONB-1.                       |
+| No server staging: the preview stays in the browser; `import_rows` purged      | Not started | Approved (`statement-onboarding.md` D3) in place of stage-then-purge. `import_rows.raw_data` currently keeps every column forever (G1, G4). ONB-1.                          |
 | Neutral import label instead of the file name                                  | Not started | (G3)                                                                                                                                                                        |
 | Import consent notice                                                          | Not started | Says what is kept: the transactions, not the file (G9).                                                                                                                     |
 | Log redaction by default                                                       | Not started | `safeLog` misses email, token, name, and account fields and is unused (G5). ONB-0, before any import code ships.                                                            |
@@ -155,9 +155,8 @@ recategorization on the same pipeline. Design and tickets:
 
 Recommended setup path; manual setup stays. Approved suggestions are saved as
 ordinary buckets through the existing setup path — no new planning model.
-**Design under review:** do not start these tickets until
-[statement-onboarding.md](statement-onboarding.md) and its decisions (§0) are
-approved.
+**Design approved 2026-10-15** ([statement-onboarding.md](statement-onboarding.md);
+decisions D1–D7 accepted as recommended).
 
 | Ticket | Item                                                                        | Status      |
 | ------ | --------------------------------------------------------------------------- | ----------- |
@@ -303,7 +302,6 @@ encryption, and statement handling is in
 **Active:** Phase 2. Accounts are Persisted and wired. Phase 1's criteria
 are not yet all checked off; Phase 2 work began at the user's request.
 
-**Next task:** review [statement-onboarding.md](statement-onboarding.md) and
-its decisions (§0). On approval, start with ONB-0 and ONB-1.
+**Next task:** ONB-0 and ONB-1 ([statement-onboarding.md](statement-onboarding.md) §10).
 
 **Rule:** Phase 2 is not Complete until Phase 1 meets its criteria.

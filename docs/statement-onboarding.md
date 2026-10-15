@@ -1,6 +1,6 @@
 # Mission Control — Statement-First Onboarding
 
-**Status: proposed design, for review. Nothing here is implemented.** Do not start the tickets in §10 until this document, the decisions in §0, and the roadmap changes are approved.
+**Status: approved 2026-10-15.** Decisions D1–D7 were accepted as recommended, along with the roadmap and rule changes. Implementation follows the tickets in §10; their status is in the tracker.
 
 Statement-first onboarding becomes the recommended way to set up Mission Control. The user imports recent statements and reviews their spending, categorized. Mission Control then suggests monthly buckets, which the user edits and approves as their plan. Manual setup stays as an equal alternative.
 
@@ -10,9 +10,9 @@ Related: [privacy-architecture.md](privacy-architecture.md) (statement lifecycle
 
 ---
 
-## 0. Decisions needed before implementation
+## 0. Decisions (approved 2026-10-15)
 
-| #   | Decision                                                                                  | Recommendation                                                                                                                                                                                                                                                     |
+| #   | Decision                                                                                  | Decision taken                                                                                                                                                                                                                                                     |
 | --- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | D1  | After approval, are the imported transactions kept in the ledger, or used for setup only? | **Keep them**, so the user starts with history and Budget Remaining has data. Offer "Use for setup only" at approval; with it, only the plan is saved. Either way the user can delete an import later.                                                             |
 | D2  | Where does "known income" come from? Paychecks are Phase 3.                               | The user enters take-home pay and cadence on the suggestions step. Without it, use pay observed in the statements and label it an estimate. Validation uses this figure but does not persist it. When Phase 3 ships, the same input creates the paycheck schedule. |
