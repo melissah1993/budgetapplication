@@ -117,32 +117,65 @@ not computed.
 ## Phase 2 — Accounts + Transactions (Sprints 2 and 3)
 
 **Goal:** Mission Control knows where money lives and what actually happened
-to it, without double-counting money that only moved.
+to it, without double-counting money that only moved. A new user can start
+from their own statements: import, review, and approve a suggested plan.
 
-| Item                                                | Status              | Notes                                                                                                                                                                                                                       |
-| --------------------------------------------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Manual account management (create, edit, close)     | Persisted and wired | `/accounts`: add, edit, close, reopen; no delete. Each confirmed balance is dated and kept as a snapshot. Atomic, audited writes; `scripts/accounts.integration.sql` and `e2e/accounts.spec.ts` run in CI.                  |
-| Account roles and protected balances                | Persisted and wired | Roles (spending, bills, reserve, emergency, external bill pay, debt, investment) constrained by type in the database. The emergency role is what makes savings protected; Safe to Spend's spendable-cash rule is unchanged. |
-| Transaction ledger with search and filtering        | Not started         | `/transactions` is a placeholder.                                                                                                                                                                                           |
-| CSV import: upload, preview, column mapping, commit | Domain logic only   | Generic parser and import service are unit tested; no upload path.                                                                                                                                                          |
-| Duplicate detection                                 | Domain logic only   | Dedup hash and unique index exist; no UI.                                                                                                                                                                                   |
-| Categorization and remembered rules                 | Domain logic only   | `apply-rules.ts`.                                                                                                                                                                                                           |
-| Manual recategorization with audit trail            | Not started         |                                                                                                                                                                                                                             |
-| Internal transfer matching                          | Not started         | Transfers are already excluded from spending totals in domain code; matching is unbuilt.                                                                                                                                    |
-| Credit-card payment classification                  | Domain logic only   | Payment vs purchase types are distinct and tested; detection on import is unbuilt.                                                                                                                                          |
-| Savings contribution / withdrawal classification    | Not started         |                                                                                                                                                                                                                             |
+**Sequence:** privacy prerequisites and canonical schema → ingestion pipeline
+→ plan suggestions → statement-first onboarding → Imports page, ledger, and
+recategorization on the same pipeline. Design and tickets:
+[statement-onboarding.md](statement-onboarding.md).
+
+| Item                                                 | Status              | Notes                                                                                                                                                                                                                       |
+| ---------------------------------------------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Manual account management (create, edit, close)      | Persisted and wired | `/accounts`: add, edit, close, reopen; no delete. Each confirmed balance is dated and kept as a snapshot. Atomic, audited writes; `scripts/accounts.integration.sql` and `e2e/accounts.spec.ts` run in CI.                  |
+| Account roles and protected balances                 | Persisted and wired | Roles (spending, bills, reserve, emergency, external bill pay, debt, investment) constrained by type in the database. The emergency role is what makes savings protected; Safe to Spend's spendable-cash rule is unchanged. |
+| Transaction ledger with search and filtering         | Not started         | `/transactions` is a placeholder.                                                                                                                                                                                           |
+| CSV import: upload, preview, column mapping, commit  | Domain logic only   | The existing parser and both import services are to be replaced; nothing calls them (`statement-onboarding.md` §1). ONB-2–ONB-4, ONB-9, ONB-14.                                                                             |
+| Duplicate detection                                  | Domain logic only   | The current hash has no account and no occurrence count, so two identical same-day purchases collapse. Replaced in ONB-4; enforced on the ledger in ONB-1.                                                                  |
+| Categorization and remembered rules                  | Domain logic only   | `apply-rules.ts`.                                                                                                                                                                                                           |
+| Manual recategorization with audit trail             | Not started         |                                                                                                                                                                                                                             |
+| Internal transfer matching                           | Not started         | Transfers are already excluded from spending totals in domain code; matching is ONB-5.                                                                                                                                      |
+| Credit-card payment classification                   | Domain logic only   | Payment vs purchase types are distinct and tested; detection on import is unbuilt.                                                                                                                                          |
+| Savings contribution / withdrawal classification     | Not started         | Derived from account roles, no new transaction types (ONB-5).                                                                                                                                                               |
+| Delete an import (its transactions with it, audited) | Not started         | Moved into the beta from post-beta. Undo or restore stays post-beta (ONB-9, ONB-14).                                                                                                                                        |
 
 **Privacy requirements for Phase 2** ([privacy-architecture.md](privacy-architecture.md); gap numbers refer to its §0):
 
-| Item                                                                           | Status      | Notes                                                                       |
-| ------------------------------------------------------------------------------ | ----------- | --------------------------------------------------------------------------- |
-| Canonical schema: `source`, `external_id`, `institution_name`, `balance_as_of` | Not started | One model for manual, CSV, and future Plaid records (G10).                  |
-| Client-side CSV parsing; only normalized rows reach the server                 | Not started | The current import service takes the whole file server-side (G2).           |
-| Stage minimal fields; purge staged rows on commit and after 7 days             | Not started | `import_rows.raw_data` currently keeps every column forever (G1, G4).       |
-| Neutral import label instead of the file name                                  | Not started | (G3)                                                                        |
-| Import consent notice                                                          | Not started | Says what is kept: the transactions, not the file (G9).                     |
-| Log redaction by default                                                       | Not started | `safeLog` misses email, token, name, and account fields and is unused (G5). |
-| CSV size, row, and formula-injection limits                                    | Not started | Threat model §8.                                                            |
+| Item                                                                           | Status      | Notes                                                                                                                                                                       |
+| ------------------------------------------------------------------------------ | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Canonical schema: `source`, `external_id`, `institution_name`, `balance_as_of` | Not started | The account half (`source`, `institution_name`, `balance_as_of`) shipped with accounts. The transaction half, plus composite tenant keys on `transactions`, is ONB-1 (G10). |
+| Client-side CSV parsing; only normalized rows reach the server                 | Not started | The current import service takes the whole file server-side (G2), and the parser imports Node's `crypto`, so it cannot run in a browser. ONB-2–ONB-4.                       |
+| No server staging: the preview stays in the browser; `import_rows` purged      | Not started | Proposed in `statement-onboarding.md` (D3) in place of stage-then-purge. `import_rows.raw_data` currently keeps every column forever (G1, G4). ONB-1.                       |
+| Neutral import label instead of the file name                                  | Not started | (G3)                                                                                                                                                                        |
+| Import consent notice                                                          | Not started | Says what is kept: the transactions, not the file (G9).                                                                                                                     |
+| Log redaction by default                                                       | Not started | `safeLog` misses email, token, name, and account fields and is unused (G5). ONB-0, before any import code ships.                                                            |
+| CSV size, row, and formula-injection limits                                    | Not started | Threat model §8. ONB-2.                                                                                                                                                     |
+
+### Statement-first onboarding
+
+Recommended setup path; manual setup stays. Approved suggestions are saved as
+ordinary buckets through the existing setup path — no new planning model.
+**Design under review:** do not start these tickets until
+[statement-onboarding.md](statement-onboarding.md) and its decisions (§0) are
+approved.
+
+| Ticket | Item                                                                        | Status      |
+| ------ | --------------------------------------------------------------------------- | ----------- |
+| ONB-0  | Privacy prerequisites: redacting logger, no values in validation errors     | Not started |
+| ONB-1  | Canonical schema migration, ledger dedup, composite tenant keys             | Not started |
+| ONB-2  | CSV tokenizer and limits                                                    | Not started |
+| ONB-3  | CSV adapter: column mapping, signs, dates, money from strings               | Not started |
+| ONB-4  | Normalize and dedup (isomorphic hash, occurrence ordinals)                  | Not started |
+| ONB-5  | Movement classification: transfers, card payments, savings, refunds, review | Not started |
+| ONB-6  | Categorization: merchant normalization, default dictionary, user rules      | Not started |
+| ONB-7  | Coverage, observed spending, recurring detection                            | Not started |
+| ONB-8  | Suggestion engine: amounts, confidence, overrides, income validation        | Not started |
+| ONB-9  | Commit, delete, remember (atomic RPCs)                                      | Not started |
+| ONB-10 | Onboarding UI: path choice, consent, accounts, add statements               | Not started |
+| ONB-11 | Onboarding UI: check transactions, your spending                            | Not started |
+| ONB-12 | Onboarding UI: suggested plan, hand-off to Goals and Review, save           | Not started |
+| ONB-13 | End-to-end: statement path, network assertion, delete, manual regression    | Not started |
+| ONB-14 | Imports page: list and delete imports; later imports on the same pipeline   | Not started |
 
 ---
 
@@ -267,8 +300,10 @@ encryption, and statement handling is in
 
 ## Current focus
 
-**Active:** Phase 1, Sprint 1B.
+**Active:** Phase 2. Accounts are Persisted and wired. Phase 1's criteria
+are not yet all checked off; Phase 2 work began at the user's request.
 
-**Next task:** check off the Phase 1 criteria, then start Phase 2 (accounts and transactions).
+**Next task:** review [statement-onboarding.md](statement-onboarding.md) and
+its decisions (§0). On approval, start with ONB-0 and ONB-1.
 
-**Rule:** do not start Phase 2 until Phase 1 meets its criteria.
+**Rule:** Phase 2 is not Complete until Phase 1 meets its criteria.

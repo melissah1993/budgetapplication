@@ -62,6 +62,46 @@ Show:
 - Remaining
 - Overage
 
+## US-005 — Choose how to start
+
+**As a new user,** I want to choose between starting from my statements and setting up by hand, **so that** I can begin with whatever I have on hand.
+
+- Importing statements is recommended; manual setup is an equal choice and is unchanged.
+- Before any file is chosen, I am told what is kept (the transactions I approve, not the file) and that I can delete an import later.
+
+## US-006 — Start from my statements
+
+**As a new user,** I want to import recent statements for my accounts, **so that** my plan starts from what I actually spend.
+
+- CSV first, one file per account, read on my device.
+- I map columns, confirm whether amounts are charges or credits, and confirm the statement period.
+- Duplicates, transfers between my accounts, and card payments are recognized before anything is counted.
+- Anything ambiguous is put in front of me rather than guessed.
+
+## US-007 — See my spending before I plan
+
+**As a new user,** I want to see my monthly spending by category from my statements, **so that** I understand my history before I set a budget.
+
+- Only complete months are averaged; partial months are labeled.
+- Money moved between my accounts, card payments, and savings are shown separately, never as spending.
+- History is never presented as a budget.
+
+## US-008 — Review suggested buckets
+
+**As a new user,** I want suggested monthly buckets I can change, **so that** I do not have to build a plan from a blank page.
+
+- Each suggestion shows what I spent, the suggested amount, how confident it is, and why.
+- I can rename, retype, change the amount, merge, split, remove, and add buckets, and recategorize transactions.
+- Removed buckets stay visible with their spending.
+
+## US-009 — Approve a plan that fits my income
+
+**As a new user,** I want my plan checked against my income and obligations before I approve it, **so that** I do not save a plan that cannot work.
+
+- I enter my take-home pay; without it, an estimate from my statements is labeled as one.
+- A shortfall is shown in dollars and needs my acknowledgment; nothing is cut automatically.
+- Approving saves my buckets and goals the same way manual setup does, then takes me to goals and the dashboard.
+
 ---
 
 # Epic 2 — Goals
@@ -598,9 +638,10 @@ Mission Control should not use arbitrary XP, points, or meaningless badges.
 - US-021
 - US-022
 
-## Sprint 3 — Transactions and Transfers
+## Sprint 3 — Transactions, Transfers, and Statement-first Onboarding
 
 - US-030 through US-044
+- US-005 through US-009 (design: `statement-onboarding.md`)
 
 This sprint is critical because all downstream calculations depend on distinguishing actual spending from internal money movement.
 

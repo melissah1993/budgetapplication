@@ -39,6 +39,7 @@
 10. Merchant aliases may normalize to one merchant identity.
 11. Every transaction must retain its original imported description.
 12. Editing a transaction must create an audit trail.
+13. A user can delete an import. Its transactions are removed together, and the deletion is audited with ids and counts only.
 
 ## Reimbursements
 
@@ -124,6 +125,18 @@ Rules:
 7. Family gifts should be separable from personal entertainment.
 8. Groceries and restaurants must remain separate categories.
 9. Debt payments must never inflate spending totals.
+
+## Budget suggestions
+
+Statement-first onboarding (`statement-onboarding.md`).
+
+1. A suggestion is a projection from observed history. It shows the months it used, its rule, and its confidence, and is never described as safe, affordable, or recommended spending.
+2. Observed and suggested amounts are shown separately.
+3. Observed spending excludes transfers between the user's accounts, credit-card payments, and savings contributions and withdrawals. It nets refunds into their category and subtracts reimbursements only once received.
+4. Only complete months are averaged, and a month is complete only when every imported account covers all of it. With no complete month, no amount is suggested.
+5. Inflows that are not clearly pay, refunds, or transfers are put to the user for review; they are never treated as income by default.
+6. A plan whose allocations exceed known income shows the shortfall and needs the user's acknowledgment. Amounts are never changed automatically.
+7. Nothing from a suggestion is persisted without explicit approval, and approval saves through the same path as manual setup.
 
 ## Debt
 
