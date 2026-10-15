@@ -49,6 +49,11 @@ export interface GoalCardView {
   fundingBucketName: string | null;
   /** A labeled projection, or the plain reason there is none. */
   forecastLabel: string | null;
+  /**
+   * What reaching the target date would take each month, beside what the
+   * bucket gives now — or null when there is nothing to say.
+   */
+  requiredLabel: string | null;
   targetDateLabel: string;
   /** Shown on demand: what the projection assumes. */
   assumptions: string[];

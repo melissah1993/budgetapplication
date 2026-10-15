@@ -13,6 +13,8 @@ import type {
   GoalForecast,
   GoalSummary,
   GoalType,
+  MoneyCents,
+  RequiredMonthlyAllocation,
 } from "@/types/finance";
 import { goalTrajectoryStatusLabel } from "./trajectory-display";
 import type {
@@ -156,6 +158,38 @@ export function describeForecast(
   return `${projected}.`;
 }
 
+export const REQUIRED_MONTHLY_ASSUMPTION =
+  "The amount needed each month assumes equal contributions from today until the target date, with nothing else added.";
+
+/**
+ * The monthly amount needed to reach the target date, set beside what the
+ * funding bucket gives now. A moved target date changes this line, never the
+ * bucket.
+ */
+export function describeRequiredMonthly(
+  required: RequiredMonthlyAllocation | null,
+  currentMonthlyCents: MoneyCents | null,
+): string | null {
+  if (required === null) return null;
+  switch (required.status) {
+    case "funded":
+    case "no_target_date":
+      return null;
+    case "target_date_passed":
+      return `The target date has passed with ${formatCents(required.remainingCents)} still to fund.`;
+    case "due_within_a_month":
+      return `${formatCents(required.remainingCents)} is still needed, and the target date is less than a month away.`;
+    case "required": {
+      const months =
+        required.months === 1 ? "1 month" : `${required.months} months`;
+      const needed = `To reach the target date: ${formatCents(required.requiredMonthlyCents)} / mo for ${months}`;
+      return currentMonthlyCents === null
+        ? `${needed}. No bucket funds it yet.`
+        : `${needed}. Its bucket gives ${formatCents(currentMonthlyCents)} / mo now.`;
+    }
+  }
+}
+
 function badgesFor(goal: GoalSummary): GoalBadgeView[] {
   if (goal.status === "completed") {
     return [{ tone: "success", label: "Completed" }];
@@ -194,6 +228,11 @@ function toCard(goal: GoalSummary): GoalCardView {
     ? `Funded by ${funding.bucketName} · ${formatCents(funding.recurringCommittedCents)} / mo`
     : NO_FUNDING_SOURCE;
 
+  const requiredLabel = describeRequiredMonthly(
+    goal.requiredMonthly,
+    funding?.recurringCommittedCents ?? null,
+  );
+
   const { amounts } = goal;
   // A debt goal is a balance to eliminate, not an amount to accumulate: no
   // funded / target ratio and no progress bar.
@@ -228,13 +267,18 @@ function toCard(goal: GoalSummary): GoalCardView {
       goal.targetDate,
       funding !== null,
     ),
+    requiredLabel,
     targetDateLabel: goal.targetDate
       ? `Target date ${formatIsoDate(goal.targetDate)}`
       : "No target date",
-    assumptions:
-      goal.forecast.status === "available"
+    assumptions: [
+      ...(goal.forecast.status === "available"
         ? goal.forecast.trajectory.assumptions
-        : [],
+        : []),
+      ...(requiredLabel !== null && goal.requiredMonthly?.status === "required"
+        ? [REQUIRED_MONTHLY_ASSUMPTION]
+        : []),
+    ],
     form: {
       id: goal.id,
       name: goal.name,

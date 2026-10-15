@@ -43,4 +43,5 @@ export {
   isSavingsPurposeGoalType,
 } from "./goals/bucket-goal-compatibility";
 export { projectNonDebtGoalTrajectory } from "./goals/goal-trajectory";
+export { calculateRequiredMonthlyAllocation } from "./goals/required-monthly-allocation";
 export { resolveCommittedGoalContributions } from "./goals/resolve-goal-commitments";
