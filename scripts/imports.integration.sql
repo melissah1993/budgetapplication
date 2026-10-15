@@ -253,7 +253,7 @@ SELECT pg_temp.expect_error_as(:'user_b', format(
 ), '23503', 'B cannot attach a row to A''s import');
 
 SELECT id AS txn_a FROM public.transactions
-WHERE account_id = :'checking_a' AND dedup_hash = 'hash-transfer' gset
+WHERE account_id = :'checking_a' AND dedup_hash = 'hash-transfer' \gset
 
 SELECT pg_temp.expect_error_as(:'user_b', format(
   $q$INSERT INTO public.transactions
