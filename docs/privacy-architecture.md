@@ -30,23 +30,23 @@ Reviewed against the repository on 2026-10-15.
 
 ### Gaps
 
-| #   | Gap                                                                                                                                                                        | Severity | Fixed in           |
-| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ------------------ |
-| G1  | `import_rows.raw_data` keeps every parsed CSV row (all columns, including any account numbers or names in the file) forever, committed or not.                             | High     | Phase 2            |
-| G2  | The existing import service (`src/server/services/import-service.ts`) takes the whole file's text on the server and writes raw rows **before** the user confirms anything. | High     | Phase 2            |
-| G3  | `imported_files.filename` is stored verbatim; bank file names often contain names or account digits.                                                                       | Medium   | Phase 2            |
-| G4  | No cleanup of abandoned or failed imports.                                                                                                                                 | Medium   | Phase 2            |
-| G5  | `safeLog` redacts by key name only, only in production, and misses email, name, token, password, and account fields. Nothing calls it.                                     | Medium   | Phase 2            |
-| G6  | No data export and no account deletion in the product.                                                                                                                     | High     | Phase 6            |
-| G7  | Deleting a user cascades away their `audit_events` too, so the deletion itself leaves no record (`rules.md` Security #10).                                                 | Medium   | Phase 6            |
-| G8  | No error monitoring. When it is added, it must scrub financial data before anything is sent.                                                                               | Medium   | Phase 6            |
-| G9  | No consent step or plain-language notice for imports; no privacy policy.                                                                                                   | High     | Phase 2 / Phase 6  |
-| G10 | The canonical model has no `source` or external-id fields, so manual, CSV, and future Plaid records cannot be told apart or deduplicated against a provider's ids.         | Medium   | Phase 2            |
-| G11 | No security headers (CSP, frame-ancestors, referrer policy) in `next.config.ts`.                                                                                           | Medium   | Phase 6            |
-| G12 | The developer `.env.local` holds the hosted project's service-role key, database password, and access token. A leaked laptop is a production breach.                       | High     | Now (operational)  |
-| G13 | Backup retention and what deletion means for backups is undocumented.                                                                                                      | Low      | This document (§7) |
-| G14 | The generic CSV parser imports Node's `crypto`, so it cannot run in the browser as §3 assumes; it also parses money with `parseFloat`.                                     | High     | Phase 2 (ONB-3/4)  |
-| G15 | `transactions.account_id` and `bucket_id` are single-column foreign keys; a crafted insert can reference another tenant's id (foreign-key checks bypass RLS).              | Medium   | Phase 2 (ONB-1)    |
+| #   | Gap                                                                                                                                                                        | Severity | Fixed in                                           |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | -------------------------------------------------- |
+| G1  | `import_rows.raw_data` keeps every parsed CSV row (all columns, including any account numbers or names in the file) forever, committed or not.                             | High     | Fixed (ONB-1): rows purged; the table accepts none |
+| G2  | The existing import service (`src/server/services/import-service.ts`) takes the whole file's text on the server and writes raw rows **before** the user confirms anything. | High     | Fixed (ONB-1): the service is removed              |
+| G3  | `imported_files.filename` is stored verbatim; bank file names often contain names or account digits.                                                                       | Medium   | Fixed (ONB-1): `filename` must be null             |
+| G4  | No cleanup of abandoned or failed imports.                                                                                                                                 | Medium   | Fixed (ONB-1): nothing is staged                   |
+| G5  | `safeLog` redacts by key name only, only in production, and misses email, name, token, password, and account fields. Nothing calls it.                                     | Medium   | Fixed (ONB-0)                                      |
+| G6  | No data export and no account deletion in the product.                                                                                                                     | High     | Phase 6                                            |
+| G7  | Deleting a user cascades away their `audit_events` too, so the deletion itself leaves no record (`rules.md` Security #10).                                                 | Medium   | Phase 6                                            |
+| G8  | No error monitoring. When it is added, it must scrub financial data before anything is sent.                                                                               | Medium   | Phase 6                                            |
+| G9  | No consent step or plain-language notice for imports; no privacy policy.                                                                                                   | High     | Phase 2 / Phase 6                                  |
+| G10 | The canonical model has no `source` or external-id fields, so manual, CSV, and future Plaid records cannot be told apart or deduplicated against a provider's ids.         | Medium   | Fixed (accounts, ONB-1)                            |
+| G11 | No security headers (CSP, frame-ancestors, referrer policy) in `next.config.ts`.                                                                                           | Medium   | Phase 6                                            |
+| G12 | The developer `.env.local` holds the hosted project's service-role key, database password, and access token. A leaked laptop is a production breach.                       | High     | Now (operational)                                  |
+| G13 | Backup retention and what deletion means for backups is undocumented.                                                                                                      | Low      | This document (§7)                                 |
+| G14 | The generic CSV parser imports Node's `crypto`, so it cannot run in the browser as §3 assumes; it also parses money with `parseFloat`.                                     | High     | Phase 2 (ONB-3/4)                                  |
+| G15 | `transactions.account_id` and `bucket_id` are single-column foreign keys; a crafted insert can reference another tenant's id (foreign-key checks bypass RLS).              | Medium   | Fixed (ONB-1)                                      |
 
 G12 needs no code: point local development at local Supabase, keep production secrets only in Vercel and GitHub environments, and rotate the service-role key and database password once they are off the laptop.
 
