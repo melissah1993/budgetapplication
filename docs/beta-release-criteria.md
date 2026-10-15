@@ -75,24 +75,32 @@ recorded result. A criterion without evidence is not met.
 
 ## Phase 2 — Accounts + Transactions
 
-| #    | Criterion                                                                                                                 | Evidence                 |
-| ---- | ------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
-| 2.1  | A user can add, edit, and close an account. Closed accounts remain in history. Account identifiers are masked everywhere. | Playwright               |
-| 2.2  | Each account has a role, and a protected balance is never counted as spendable.                                           | Unit test                |
-| 2.3  | Available credit is never shown or counted as cash.                                                                       | Unit test                |
-| 2.4  | A CSV import shows a preview before anything is committed. Nothing reaches the ledger until the user confirms.            | Playwright               |
-| 2.5  | Importing the same file twice adds zero transactions the second time.                                                     | Integration test         |
-| 2.6  | A transfer between two of the user's own accounts appears as neither income nor spending in any total.                    | Unit test                |
-| 2.7  | A credit-card payment is not counted as spending; the underlying purchases are, exactly once.                             | Unit test                |
-| 2.8  | A savings contribution or withdrawal is classified as money movement, not spending, unless the user says otherwise.       | Unit test                |
-| 2.9  | An ambiguous transaction is flagged for review rather than silently classified.                                           | Integration test         |
-| 2.10 | Recategorizing a transaction keeps its original imported description and writes an audit record.                          | Integration test         |
-| 2.11 | For a synthetic month with known inputs, total spending by bucket equals the hand-calculated total to the cent.           | Unit test                |
-| 2.12 | No transaction description, balance, or account identifier appears in server logs.                                        | Log review               |
-| 2.13 | Importing a CSV sends only normalized rows to the server; the file and its unmapped columns never leave the browser.      | Playwright (network log) |
-| 2.14 | After commit, staged import rows hold only a dedup hash and a transaction link; uncommitted rows are gone after 7 days.   | Integration test         |
-| 2.15 | No column anywhere stores more than the last four digits of an account number.                                            | Schema review            |
-| 2.16 | Manual and imported transactions share one table and one calculation path; `source` records only how a row arrived.       | Unit test                |
+| #    | Criterion                                                                                                                                                                     | Evidence                           |
+| ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| 2.1  | A user can add, edit, and close an account. Closed accounts remain in history. Account identifiers are masked everywhere.                                                     | Playwright                         |
+| 2.2  | Each account has a role, and a protected balance is never counted as spendable.                                                                                               | Unit test                          |
+| 2.3  | Available credit is never shown or counted as cash.                                                                                                                           | Unit test                          |
+| 2.4  | A CSV import shows a preview before anything is committed. Nothing reaches the ledger until the user confirms.                                                                | Playwright                         |
+| 2.5  | Importing the same file twice adds zero transactions the second time.                                                                                                         | Integration test                   |
+| 2.6  | A transfer between two of the user's own accounts appears as neither income nor spending in any total.                                                                        | Unit test                          |
+| 2.7  | A credit-card payment is not counted as spending; the underlying purchases are, exactly once.                                                                                 | Unit test                          |
+| 2.8  | A savings contribution or withdrawal is classified as money movement, not spending, unless the user says otherwise.                                                           | Unit test                          |
+| 2.9  | An ambiguous transaction is flagged for review rather than silently classified.                                                                                               | Integration test                   |
+| 2.10 | Recategorizing a transaction keeps its original imported description and writes an audit record.                                                                              | Integration test                   |
+| 2.11 | For a synthetic month with known inputs, total spending by bucket equals the hand-calculated total to the cent.                                                               | Unit test                          |
+| 2.12 | No transaction description, balance, or account identifier appears in server logs.                                                                                            | Log review                         |
+| 2.13 | Importing a CSV sends only normalized rows to the server; the file and its unmapped columns never leave the browser.                                                          | Playwright (network log)           |
+| 2.14 | No import data is staged on the server: `import_rows` receives no rows, and the file name is not stored.                                                                      | Integration test                   |
+| 2.15 | No column anywhere stores more than the last four digits of an account number.                                                                                                | Schema review                      |
+| 2.16 | Manual and imported transactions share one table and one calculation path; `source` records only how a row arrived.                                                           | Unit test                          |
+| 2.17 | Setup offers an import path and a manual path. The manual path is unchanged and passes its existing end-to-end test.                                                          | Playwright                         |
+| 2.18 | Nothing from an onboarding import is written before the user approves; a failed save writes nothing, and the user is not onboarded.                                           | DB integration test                |
+| 2.19 | Observed spending excludes transfers, card payments, and savings movement, nets refunds and received reimbursements, and matches a hand-calculated synthetic set to the cent. | Unit test                          |
+| 2.20 | Only complete months are averaged, across all imported accounts; with no complete month, no amount is suggested.                                                              | Unit test                          |
+| 2.21 | Every suggested amount shows the months it used, its rule, and its confidence. Observed and suggested amounts are shown separately, and no suggestion is described as safe.   | Unit test (rendered markup)        |
+| 2.22 | A plan whose allocations exceed the stated income shows the shortfall in dollars and cannot be saved without an explicit acknowledgment. No amount is changed automatically.  | Unit test and Playwright           |
+| 2.23 | Approved suggestions are saved as ordinary buckets through the setup path, and goals link to them as they do in manual setup.                                                 | DB integration test                |
+| 2.24 | A user can delete an import; its transactions are removed, the plan is unchanged, and an audit record without amounts or descriptions is written.                             | DB integration test and Playwright |
 
 ---
 
@@ -216,6 +224,27 @@ placeholders.
 total to the cent.
 
 **Phases:** 2. **Today:** not possible — no accounts or import UI.
+
+### Journey 6 — Start from statements
+
+1. A new user chooses the import path and adds a checking account, a savings
+   account, and a credit card.
+2. The user selects one synthetic CSV for each. They include pay, a
+   checking-to-savings transfer, a card payment and the purchases it covers,
+   a refund, and one incomplete month.
+3. The preview matches the transfer and the payment, nets the refund, marks
+   the incomplete month, and lists anything ambiguous for review.
+4. The user edits, merges, and removes suggestions, enters take-home pay,
+   adds a goal funded by the Savings bucket, and saves.
+5. Budgets, Goals, and the dashboard show the approved plan; the ledger holds
+   the approved transactions once.
+
+**Pass when:** observed spending equals the hand-calculated purchases net of
+the refund to the cent, the network log shows no file content or file name,
+and every saved bucket is an ordinary bucket.
+
+**Phases:** 2. **Today:** not possible — designed in
+[statement-onboarding.md](statement-onboarding.md), not built.
 
 ### Journey 4 — Get a trustworthy, explainable Safe to Spend
 

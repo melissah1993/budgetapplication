@@ -341,25 +341,20 @@ Do not hard-code one strategy into the debt feature.
 
 ## Import pipeline
 
-The CSV import workflow should be staged:
+One ingestion pipeline serves CSV now and Plaid later. Source adapters turn a file (in the browser) or a provider sync (on the server) into canonical `IngestedTransaction` records; everything after that is source-agnostic and pure:
 
-1. Upload
-2. Store metadata
-3. Parse raw rows
-4. Normalize fields
-5. Detect duplicates
-6. Suggest account
-7. Suggest transaction type
-8. Suggest category
-9. Suggest transfers
-10. Preview
-11. User confirms
-12. Commit
-13. Reconcile
+1. Normalize
+2. Deduplicate
+3. Classify movement (transfers, card payments, savings, refunds, items for review)
+4. Categorize (user rules, then a default merchant dictionary)
+5. Detect recurring series
+6. Measure coverage and complete months
+7. Preview, then the user approves
+8. Commit in one atomic RPC
 
-Raw rows and normalized rows should be stored separately.
+The file and its unmapped columns are never sent to the server or stored. Recommendation logic (plan suggestions) is a separate consumer of the pipeline's output, apart from ingestion, persistence, and UI. Design, schema, and tickets: [statement-onboarding.md](statement-onboarding.md); lifecycle and retention: [privacy-architecture.md](privacy-architecture.md) §3.
 
-Start with a generic CSV parser and add bank-specific adapters later.
+Start with a generic CSV adapter with column mapping; add bank-specific presets later.
 
 ## Authentication and authorization
 

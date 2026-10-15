@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { getUser } from "@/lib/supabase/get-user";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -102,6 +101,9 @@ export async function saveSetupPlan(
     };
   }
 
-  revalidatePath("/dashboard");
+  // No revalidatePath here. Revalidating makes Next re-render the current
+  // route, /setup, which redirects an onboarded user to the dashboard; that
+  // raced the completion step and sometimes skipped it. The dashboard is
+  // dynamic, so it is rendered fresh when the user goes there anyway.
   return { ok: true };
 }

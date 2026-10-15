@@ -45,6 +45,8 @@ Reviewed against the repository on 2026-10-15.
 | G11 | No security headers (CSP, frame-ancestors, referrer policy) in `next.config.ts`.                                                                                           | Medium   | Phase 6            |
 | G12 | The developer `.env.local` holds the hosted project's service-role key, database password, and access token. A leaked laptop is a production breach.                       | High     | Now (operational)  |
 | G13 | Backup retention and what deletion means for backups is undocumented.                                                                                                      | Low      | This document (§7) |
+| G14 | The generic CSV parser imports Node's `crypto`, so it cannot run in the browser as §3 assumes; it also parses money with `parseFloat`.                                     | High     | Phase 2 (ONB-3/4)  |
+| G15 | `transactions.account_id` and `bucket_id` are single-column foreign keys; a crafted insert can reference another tenant's id (foreign-key checks bypass RLS).              | Medium   | Phase 2 (ONB-1)    |
 
 G12 needs no code: point local development at local Supabase, keep production secrets only in Vercel and GitHub environments, and rotate the service-role key and database password once they are off the laptop.
 
@@ -68,7 +70,7 @@ G12 needs no code: point local development at local Supabase, keep production se
 | Transactions: amount, date, description, raw description | Restricted     | `transactions`                                    | Every calculation; audit of imports |
 | Account balances and snapshots                           | Restricted     | `financial_accounts`, `account_balance_snapshots` | Safe to Spend                       |
 | Budgets, goals, debts, paychecks, bills                  | Restricted     | Plan and obligation tables                        | Planning and projections            |
-| Staged import rows                                       | Restricted     | `import_rows`, short-lived (§3)                   | Preview and confirmation only       |
+| Staged import rows                                       | Restricted     | Not written; legacy rows purged (§3)              | —                                   |
 | Statement files (CSV now, PDF later)                     | Restricted     | **Not retained** (§3)                             | Parsing only                        |
 | Email address                                            | Confidential   | `auth.users`                                      | Sign-in, required notices           |
 | Account display name, institution, last four digits      | Confidential   | `financial_accounts`                              | Recognising accounts                |
@@ -97,19 +99,21 @@ G12 needs no code: point local development at local Supabase, keep production se
 ### Beta: CSV
 
 ```text
-Select file → parse in the browser → send normalized rows → validate → stage
-→ preview → user confirms → commit → purge staged rows
+Select file → parse in the browser → preview in the browser → user confirms
+→ send normalized rows → validate → commit
 ```
 
 1. **Select.** The user chooses a CSV in the browser. A short notice says what is kept: the transactions, not the file.
-2. **Parse client-side.** The file is read and parsed in the browser. The generic parser (`src/features/imports/parsers/generic-csv.ts`) has no server dependencies and can run there. The file never leaves the device.
+2. **Parse client-side.** The file is read and parsed in the browser. The file never leaves the device. (The existing generic parser cannot do this yet; it imports Node's `crypto` — G14.)
 3. **Send normalized rows only.** The browser sends date, amount, description, and the columns the user mapped — not the file, not unmapped columns, and not the file name (a neutral label such as "Import of 14 Oct 2026" is stored instead; closes G3).
 4. **Validate.** The server validates every row with Zod: real dates, integer cents within bounds, length-limited text. Invalid rows are reported, never coerced.
-5. **Stage.** Rows are written to `import_rows` with only the normalized fields and a dedup hash. `raw_data` holds the original description and the original date and amount strings, nothing else (closes G1 for new imports).
+5. **No server staging.** The preview is computed in the browser, and the server receives rows once, at approval (`statement-onboarding.md` D3). Duplicate checks against the ledger before approval send dedup hashes only. `import_rows` is not written (closes G1 for new imports).
 6. **Preview.** Duplicates, likely internal transfers, likely card payments, and category suggestions are shown for review. Nothing is in the ledger yet (`rules.md` Transactions #7).
 7. **Confirm and commit.** The user approves. Transactions are created with `raw_description`, an import id, and `source = 'csv'`. An audit event records the import (ids and counts only).
-8. **Purge.** On commit, staged rows are reduced to their dedup hash and a link to the transaction; `raw_data` and `normalized_data` are cleared. Abandoned previews are deleted after 7 days by a scheduled job (closes G4).
-9. **Correct.** Committed transactions stay editable; each correction writes an audit event (`rules.md` Transactions #12). Undoing a whole import is a later enhancement.
+8. **Nothing to purge.** No staged rows exist, and an abandoned preview never reached the server. Rows already in `import_rows` from before this change are purged by migration (closes G4).
+9. **Correct.** Committed transactions stay editable; each correction writes an audit event (`rules.md` Transactions #12). A whole import can be deleted, with an audit record (`rules.md` Transactions #13); undo or restore is a later enhancement.
+
+Statement-first onboarding uses this lifecycle and adds the plan to the same atomic commit: [statement-onboarding.md](statement-onboarding.md).
 
 If client-side parsing proves impractical for a format, server-side parsing follows the PDF rules below.
 
@@ -206,8 +210,7 @@ Manual, CSV, and Plaid records share one model. The source of a record changes h
 | Data                                | Retention                                                                 |
 | ----------------------------------- | ------------------------------------------------------------------------- |
 | Statement files                     | Not retained. Parsed in the browser or in memory only.                    |
-| Staged import rows, uncommitted     | Deleted 7 days after the preview was created.                             |
-| Staged import rows, committed       | Reduced to dedup hash and transaction link at commit.                     |
+| Staged import rows                  | None: the preview stays in the browser, and legacy rows are purged.       |
 | Transactions, accounts, plan, goals | Until the user deletes them or their account.                             |
 | Plaid tokens                        | Until disconnect, re-link, or account deletion; deleted immediately then. |
 | Revoked `bank_connections` metadata | 90 days, then deleted.                                                    |
@@ -266,6 +269,7 @@ Manual, CSV, and Plaid records share one model. The source of a record changes h
 | Plaid Sandbox proof of concept                               | Optional, off the critical path, after the foundation is stable |                                       |
 | Live Plaid connectivity                                      |                                                                 | Yes                                   |
 | PDF statement import                                         |                                                                 | Yes                                   |
-| Undo an entire import                                        |                                                                 | Yes                                   |
+| Delete an entire import                                      | Yes                                                             |                                       |
+| Undo or restore a deleted import                             |                                                                 | Yes                                   |
 | MFA                                                          |                                                                 | Yes                                   |
 | Any AI processing of financial data                          |                                                                 | Only after its own review and consent |
