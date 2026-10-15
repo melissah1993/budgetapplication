@@ -92,8 +92,8 @@ Ticket numbers refer to [sprint-1b-implementation-plan.md](sprint-1b-implementat
 | 8      | Budgets tab, create / edit / archive                            | Persisted and wired | Create, rename, retarget, retype, change limit, archive (with a warning naming the goal), restore. No delete. Atomic writes with an audit event; covered by `scripts/setup-plan.integration.sql`. Becomes Tested end-to-end at the database level once that passes in CI.                                               |
 | 9      | Goals tab, read                                                 | Persisted and wired | `/goals` lists every goal with type, priority, status, progress, its funding bucket and that bucket's monthly amount, a labeled projection, and its assumptions. Debt goals, unfunded goals, and paused goals each say why they have no projection.                                                                     |
 | 10     | Goals tab, create / edit / relink / pause / archive             | Persisted and wired | Create, edit, relink atomically, pause, resume, complete, archive, reactivate. No delete. Funding compatibility and one-bucket-one-goal enforced server-side. Covered by `scripts/setup-plan.integration.sql`; becomes Tested end-to-end at the database level once that passes in CI.                                  |
-| 11     | Required-allocation solver                                      | Not started         | `required-monthly-allocation.ts` is listed in `architecture.md` but not written.                                                                                                                                                                                                                                        |
-| 13     | End-to-end test: Setup → Budgets → Goals → Dashboard            | Not started         | The only Playwright test is the unauthenticated redirect.                                                                                                                                                                                                                                                               |
+| 11     | Required-allocation solver                                      | Persisted and wired | `src/domain/goals/required-monthly-allocation.ts`, the inverse of the trajectory, unit tested against it. Each savings goal with a target date shows the amount needed per month beside what its bucket gives now.                                                                                                      |
+| 13     | End-to-end test: Setup → Budgets → Goals → Dashboard            | Tested end-to-end   | `e2e/financial-plan.spec.ts` passes in CI's `e2e` job against local Supabase: setup, edit a bucket and watch the goal move, edit a goal and see the bucket stay, archive the bucket, and a second user who sees none of it.                                                                                             |
 
 Already in place from earlier work:
 
@@ -103,7 +103,7 @@ Already in place from earlier work:
 | Savings-goal trajectory (linear projection, labeled)           | Persisted and wired                                                    |
 | Debt-goal forecast                                             | Not started — deferred to Phase 5 per `rules.md` Savings and goals #14 |
 
-**Remaining Sprint 1B work, in priority order:** 11 → 13.
+**Remaining Sprint 1B work:** none. Every ticket is built and the end-to-end flow passes in CI. Phase 1 becomes Complete once its criteria in `beta-release-criteria.md` are checked off one by one.
 
 Not built, and not in any remaining ticket: creating a funding bucket from inside the goal form. A user adds the bucket on the Budgets tab first.
 
@@ -247,6 +247,6 @@ matching in particular — stays in the beta under Phase 2.
 
 **Active:** Phase 1, Sprint 1B.
 
-**Next task:** the required-allocation solver (ticket 11), then the end-to-end test (ticket 13).
+**Next task:** check off the Phase 1 criteria, then start Phase 2 (accounts and transactions).
 
 **Rule:** do not start Phase 2 until Phase 1 meets its criteria.

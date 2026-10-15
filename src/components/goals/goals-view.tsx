@@ -116,6 +116,7 @@ export function GoalsView({
                     <li>{goal.fundingLabel}</li>
                     <li>{goal.targetDateLabel}</li>
                     {goal.forecastLabel ? <li>{goal.forecastLabel}</li> : null}
+                    {goal.requiredLabel ? <li>{goal.requiredLabel}</li> : null}
                   </ul>
 
                   {goal.assumptions.length > 0 ? (
