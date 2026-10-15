@@ -175,15 +175,15 @@ export function buildAccountsViewModel(
 }
 
 /** The group an account would land in, for the form's explanation. */
-export function groupLabelFor(
-  accountType: AccountType,
-  role: AccountRole,
-): string {
+export function groupLabelFor(type: AccountType, role: AccountRole): string {
+  // Explicit keys, not shorthand: Next's production minifier inlines this
+  // function into the form and once left a shorthand key pointing at a
+  // parameter name it had renamed.
   const group = accountGroup({
     id: "",
     name: "",
-    accountType,
-    role,
+    accountType: type,
+    role: role,
     institutionName: null,
     maskedIdentifier: null,
     balanceCents: 0n,
