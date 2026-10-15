@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { signUp } from "./helpers";
 
 /**
  * Sprint 1B, ticket 13: the test that proves "one object, two surfaces".
@@ -9,22 +10,6 @@ import { test, expect, type Page } from "@playwright/test";
  *
  * Needs local Supabase and a built app; CI's `e2e` job provides both.
  */
-
-const PASSWORD = "synthetic-password-1";
-
-function uniqueEmail(): string {
-  return `e2e.${Date.now()}.${Math.floor(Math.random() * 1e6)}@example.test`;
-}
-
-async function signUp(page: Page) {
-  await page.goto("/login?mode=signup");
-  await page.getByLabel(/Email/).fill(uniqueEmail());
-  await page.getByLabel(/Password/).fill(PASSWORD);
-  await page
-    .getByRole("button", { name: "Create account", exact: true })
-    .click();
-  await expect(page).toHaveURL(/\/setup/);
-}
 
 /** The goal card for `name` on the Goals tab. */
 function goalCard(page: Page, name: string) {

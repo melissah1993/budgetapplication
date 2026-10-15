@@ -39,6 +39,38 @@ export interface AccountBalance {
   accountType: AccountType;
 }
 
+/** What an account is used for. Which roles fit which type: domain/accounts. */
+export type AccountRole =
+  | "spending"
+  | "bills"
+  | "reserve"
+  | "emergency"
+  | "external_bill_pay"
+  | "debt"
+  | "investment";
+
+/** How a record arrived. It never changes how a record is calculated. */
+export type RecordSource = "manual" | "csv" | "plaid";
+
+export interface FinancialAccountRecord {
+  id: string;
+  name: string;
+  accountType: AccountType;
+  role: AccountRole;
+  institutionName: string | null;
+  /** Last four digits at most; never more is stored. */
+  maskedIdentifier: string | null;
+  /**
+   * For assets, the balance held. For debts (credit card, loan, mortgage),
+   * the amount owed. A cache: history is in account_balance_snapshots.
+   */
+  balanceCents: MoneyCents;
+  /** When the balance was last confirmed; null if it never was. */
+  balanceAsOf: string | null;
+  closedAt: string | null;
+  source: RecordSource;
+}
+
 export interface SafeToSpendObligation {
   id: string;
   label: string;

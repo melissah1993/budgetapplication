@@ -20,6 +20,10 @@
 5. Account numbers must be masked.
 6. Available credit is not an asset.
 7. Credit limits are used for utilization, not net-worth calculations.
+8. An account's role must fit its type: credit cards, loans, and mortgages are debts; investment and retirement accounts are investments.
+9. Emergency savings is an account role. Protected status follows the role and cannot be set separately.
+10. Every confirmed balance is dated and kept in history; editing an account without a new balance leaves its last confirmed balance and date unchanged.
+11. Balances that are owed are never added to balances that are held.
 
 ## Transactions
 

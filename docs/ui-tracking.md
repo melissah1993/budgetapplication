@@ -225,12 +225,12 @@ The authenticated shell (`src/components/shell/app-shell.tsx`) is a left sidebar
 ```text
 Dashboard
 Plan    — Paychecks, Budgets
-Track   — Transactions, Imports
+Track   — Accounts, Transactions, Imports
 Grow    — Goals, Debts
 Settings (pinned to the bottom, above the account / sign-out area)
 ```
 
-Add Bills, Reconciliation, Accounts, and Simulator to their groups when those routes exist.
+Add Bills, Reconciliation, and Simulator to their groups when those routes exist.
 
 ---
 
@@ -425,6 +425,16 @@ The questions and states below are the full specification this surface grows int
 Goal completion is an appropriate place for stronger Mission Control language.
 
 ## Accounts
+
+Status: Persisted and wired (`src/app/(protected)/accounts/`, `src/features/accounts/view-model.ts`, `src/components/accounts/`). Not yet checked against a signed-in session in a browser; `e2e/accounts.spec.ts` covers the flow in CI.
+
+What is built:
+
+- Open accounts in five groups, each with its own total: Spendable cash, Protected savings, Other cash and savings, Debts, Investments and retirement. There is no grand total — adding what is owed to what is held would be net worth.
+- Each account shows its role, type, institution, `•••• 1234` (last four digits only), balance, and "Balance as of …" or "Balance not confirmed yet". Debts read "$X owed".
+- Add and edit use one dialog. "Used for" lists only roles that fit the type, and says which group the account will appear in. The balance field is labelled "Amount owed" for debts; on an edit, changing it records a new dated balance.
+- Close asks first; closed accounts are listed separately and can be reopened. **There is no delete.**
+- States: populated, empty, loading, error.
 
 Answer: Where is my money? Which cash is spendable? Which is protected? Which balances are liabilities? When was this balance last confirmed?
 

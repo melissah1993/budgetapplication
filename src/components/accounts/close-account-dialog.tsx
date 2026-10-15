@@ -1,0 +1,62 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { Dialog, Flash } from "@primer/react";
+import type { AccountRowView } from "@/features/accounts";
+import { setAccountClosedAction } from "@/server/actions/accounts";
+import styles from "./accounts.module.css";
+
+interface CloseAccountDialogProps {
+  account: AccountRowView;
+  onClose: () => void;
+}
+
+/** Confirms closing an account. There is no delete; it can be reopened. */
+export function CloseAccountDialog({
+  account,
+  onClose,
+}: CloseAccountDialogProps) {
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  function confirm() {
+    if (pending) return;
+    setError(null);
+    startTransition(async () => {
+      const result = await setAccountClosedAction(account.id, true);
+      if (result.ok) {
+        onClose();
+        return;
+      }
+      setError(result.error);
+    });
+  }
+
+  return (
+    <Dialog
+      role="alertdialog"
+      title={`Close “${account.name}”?`}
+      onClose={onClose}
+      width="large"
+      footerButtons={[
+        { content: "Cancel", onClick: onClose, disabled: pending },
+        {
+          content: "Close account",
+          buttonType: "danger",
+          onClick: confirm,
+          loading: pending,
+        },
+      ]}
+    >
+      {error ? (
+        <Flash variant="danger" className={styles.pageError}>
+          {error}
+        </Flash>
+      ) : null}
+      <p className={styles.dialogText}>
+        A closed account stays in your history but stops counting toward Safe to
+        Spend and your totals. Nothing is deleted, and you can reopen it later.
+      </p>
+    </Dialog>
+  );
+}
