@@ -31,3 +31,57 @@ export function centsToDollarInput(cents: MoneyCents): string {
     ? dollars.toString()
     : `${dollars}.${remainder.toString().padStart(2, "0")}`;
 }
+
+// Digits with optional correct thousands grouping, then up to two decimals.
+// At least one digit somewhere: "5", "5.", ".5", "1,234.56".
+const STATEMENT_NUMBER =
+  /^(?:(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{0,2}))?|\.(\d{1,2}))$/;
+
+/**
+ * Parses an amount as bank statements write it into signed integer cents,
+ * exactly — the text never passes through a floating-point number.
+ *
+ * Negative forms: "-45.00", "(45.00)", "45.00-", "-$45", "$-45", "($45)".
+ * "+45" and "$45" are positive. Returns null for anything else, including
+ * more than two decimals ("12.345"), bad grouping ("1,23"), or two signs.
+ * Interpreting the sign (charge or credit) is the caller's job.
+ */
+export function parseStatementAmount(input: string): MoneyCents | null {
+  let text = input.trim().replace(/\s+/g, "");
+  if (text === "") return null;
+
+  let negative = false;
+  let signs = 0;
+
+  const parenthesized = /^\((.*)\)$/.exec(text);
+  if (parenthesized) {
+    text = parenthesized[1]!;
+    negative = true;
+    signs += 1;
+  }
+
+  const take = (pattern: RegExp) => {
+    const match = pattern.exec(text);
+    if (!match) return;
+    text =
+      text.slice(0, match.index) + text.slice(match.index + match[0].length);
+    signs += 1;
+    if (match[0].includes("-")) negative = true;
+  };
+
+  take(/^[+-]/); // -$45
+  text = text.replace(/^\$/, "");
+  take(/^[+-]/); // $-45
+  take(/-$/); // 45.00-
+
+  if (signs > 1) return null;
+
+  const match = STATEMENT_NUMBER.exec(text);
+  if (!match) return null;
+
+  const whole = match[1] ?? "0";
+  const fraction = match[2] ?? match[3] ?? "";
+  const cents =
+    BigInt(whole.replace(/,/g, "")) * 100n + BigInt(fraction.padEnd(2, "0"));
+  return negative ? -cents : cents;
+}

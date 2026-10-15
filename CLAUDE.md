@@ -43,9 +43,9 @@ Users are paid biweekly (typically twice per month, occasionally three times).
 
 - Next.js App Router under `src/app/`
 - Feature modules (UI-facing types and orchestration) under `src/features/`
-- Pure, framework-independent domain/financial logic under `src/domain/`, organized by subdomain (`accounts/`, `cash-flow/`, `paychecks/`, `debt/`, `reimbursements/`, `budgets/`, `goals/`, `categorization/`, `reconciliation/`, `scenarios/`). Domain functions must not import from `src/app`, `src/features`, `src/server`, or `src/lib/supabase`, and must not read the wall clock — take dates/times as explicit inputs.
+- Pure, framework-independent domain/financial logic under `src/domain/`, organized by subdomain (`accounts/`, `cash-flow/`, `ingestion/`, `paychecks/`, `debt/`, `reimbursements/`, `budgets/`, `goals/`, `categorization/`, `reconciliation/`, `scenarios/`). Domain functions must not import from `src/app`, `src/features`, `src/server`, or `src/lib/supabase`, and must not read the wall clock — take dates/times as explicit inputs.
 - Authoritative entity catalog: `docs/data-model.md` (Sprint 1 buckets/periods/merchants/goals). Keep docs in sync with migrations.
-- Generic, non-financial infrastructure helpers under `src/lib/`: `src/lib/dates/` (UTC/date primitives), `src/lib/supabase/` (DB clients), `src/lib/validation/` (Zod schemas), `src/lib/money/format.ts` (display formatting and account masking — presentation only, not calculations)
+- Generic, non-financial infrastructure helpers under `src/lib/`: `src/lib/csv/` (CSV tokenizer and limits), `src/lib/dates/` (UTC/date primitives, statement date parsing), `src/lib/supabase/` (DB clients), `src/lib/validation/` (Zod schemas), `src/lib/money/format.ts` (display formatting and account masking — presentation only, not calculations)
 - Components must not query Supabase directly; route through `src/server/repositories/` (persistence + DB-type-to-domain-type mapping) and `src/server/services/` (composes repositories with `src/domain/` pure functions)
 - SQL migrations in `supabase/migrations/` (source of truth)
 - Generated DB types in `src/types/database.ts`
