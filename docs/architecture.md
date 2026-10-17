@@ -67,8 +67,10 @@ src/
   domain/
     money/
     accounts/
-    account-roles.ts
-  cash-flow/
+      account-roles.ts
+    cash-flow/
+    ingestion/
+      types.ts
     paychecks/
     debt/
     budgets/
@@ -76,9 +78,11 @@ src/
     goals/
     scenarios/
   lib/
+    csv/
     dates/
+    money/
     validation/
-    logging/
+    logger.ts
     supabase/
   server/
     repositories/
