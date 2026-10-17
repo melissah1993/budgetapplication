@@ -31,6 +31,7 @@ const SCRIPTS = [
   ["F9, F10, F12, and F19", "scripts/schema-hardening.integration.sql"],
   ["F4, F5, and F16", "scripts/setup-plan.integration.sql"],
   ["accounts", "scripts/accounts.integration.sql"],
+  ["imports (ONB-1)", "scripts/imports.integration.sql"],
 ] as const;
 
 describe.skipIf(!container)("schema hardening", () => {

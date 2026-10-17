@@ -39,8 +39,8 @@ SQL migrations under `supabase/migrations/` are the source of truth for Postgres
 | `goals`                     | Savings / payoff / sinking targets (evolved from `savings_goals`)   |
 | `goal_contributions`        | Explicit funding toward goals                                       |
 | `reimbursements`            | Expected vs received (partial supported)                            |
-| `imported_files`            | CSV upload metadata                                                 |
-| `import_rows`               | Staged raw/normalized rows before commit                            |
+| `imported_files`            | One row per import: neutral label, purpose, per-account coverage    |
+| `import_rows`               | Retired: accepts no rows (the preview stays in the browser)         |
 | `audit_events`              | Import commits, corrections, deletes (opaque IDs)                   |
 
 ### Legacy (migrated, not used by app paths)
@@ -124,13 +124,15 @@ erDiagram
 - Writes: `save_financial_account(...)` creates or edits an account and, when a balance is given, records it with a snapshot, in one transaction; on an edit, no balance leaves the balance and its date unchanged. `set_financial_account_closed(id, closed)` closes or reopens. Both are `SECURITY INVOKER` and audited with ids only.
 - Whether roles should change what counts as spendable (for example, excluding a bills account) is a Safe to Spend decision for Phase 4. Today spendable cash is still non-emergency checking and cash.
 
-### Imports (planned)
+### Imports
 
-Proposed for statement-first onboarding and Phase 2 imports; not yet in a migration. Design: [statement-onboarding.md](statement-onboarding.md) §3.
+Migration `20261015180000_canonical_transactions.sql` (ONB-1). Design: [statement-onboarding.md](statement-onboarding.md) §3.
 
-- `transactions` gains `source`, `import_id` (composite FK to `imported_files`, `ON DELETE CASCADE`), and `external_id`. Dedup moves to a unique `(user_id, account_id, dedup_hash)` on `transactions`. `account_id` and `bucket_id` become composite tenant keys.
-- `imported_files` stores a neutral `label`, a `purpose`, and per-account `coverage` (dates and counts only); `filename` is no longer written.
-- `import_rows` is no longer written and is purged.
+- `transactions.source` (`record_source`: manual, csv, plaid) records how a row arrived and never changes a calculation. A CSV row always has an `import_id` and nothing else does (CHECK). Only a `plaid` row may carry `external_id`, the provider's id, unique per account.
+- Deleting an `imported_files` row deletes its transactions (`rules.md` Transactions #13). A transfer partner outside the import keeps its row and loses its pair link.
+- Dedup lives on the ledger: unique `(user_id, account_id, dedup_hash)` among rows that are not void. The hash includes an occurrence ordinal, so identical real purchases on one day stay distinct.
+- `imported_files` stores a neutral `label` (1–120 characters), a `purpose` (`onboarding` or `import`), and `coverage`: a list of per-account statement start and end dates and row counts. `filename` must be null; file names are not stored.
+- `import_rows` is retired: its rows were purged and a CHECK rejects new ones. `transactions.import_row_id` is a legacy column, always null for new rows.
 - Suggestions, observed spending, and recurring series are derived on read and never stored (principle 9).
 
 ### Bucket plan vs period instance
@@ -231,7 +233,8 @@ Application code never reads the raw pair. `src/domain/goals/goal-amounts.ts` ma
 - `apr_basis_points >= 0`
 - One monthly `budget_periods` row per user per calendar month: unique `(user_id, year, month)` where `period_type = 'monthly'`
 - Tenant composite keys: `UNIQUE (user_id, id)` on `goals`, `budget_buckets`, and `budget_periods`. Cross-table links are composite FKs so a row cannot point at another tenant's parent: `budget_buckets (user_id, funded_goal_id) → goals (user_id, id)` (`ON DELETE SET NULL`); `budget_bucket_targets (user_id, bucket_id) → budget_buckets (user_id, id)` and `(user_id, period_id) → budget_periods (user_id, id)` (`ON DELETE CASCADE`)
-- Import dedup: unique `(user_id, dedup_hash)` on `import_rows` where not rejected
+- Transactions use the same pattern: `UNIQUE (user_id, id)` on `financial_accounts`, `merchants`, `transactions`, and `imported_files`, and `transactions` links through `(user_id, account_id)` (`CASCADE`), `(user_id, bucket_id)`, `(user_id, merchant_id)`, `(user_id, transfer_pair_id)` (each `ON DELETE SET NULL` of that column only), and `(user_id, import_id)` (`CASCADE`).
+- Import dedup: unique `(user_id, account_id, dedup_hash)` on `transactions` where `dedup_hash` is set and the row is not void; unique `(account_id, external_id)` for provider records
 - Promotion expiration indexed by `(debt_id, expires_on)`
 - `paycheck_allocations`: at most one of `recurring_bill_id`, `bucket_id`, `goal_id`, `debt_id`. When a goal is funded by a bucket, its recurring commitment is carried by the `bucket_id`-targeted allocation; a `goal_id`-targeted allocation represents a one-off contribution, not the recurring cadence.
 - Transactions indexed by `(user_id, occurred_at)`, `(account_id, occurred_at)`, `(user_id, status)`

@@ -88,6 +88,14 @@ jobs:
             psql -U postgres -d postgres -v ON_ERROR_STOP=1 \
             < scripts/accounts.integration.sql
 
+      # ONB-1: canonical transaction columns, ledger dedup, tenant-safe links,
+      # deleting an import, and no server-side staging of imports.
+      - name: Imports integration tests
+        run: |
+          docker exec -i supabase_db_mission-control \
+            psql -U postgres -d postgres -v ON_ERROR_STOP=1 \
+            < scripts/imports.integration.sql
+
       # Regenerates types from the freshly-migrated local schema and compares
       # them to the committed file. Drift here means src/types/database.ts was
       # generated from a database whose schema no migration reproduces.

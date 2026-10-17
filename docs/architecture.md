@@ -386,7 +386,9 @@ Do not log:
 - uploaded CSV contents,
 - or scenario details containing private financial data.
 
-Use structured event names and opaque IDs.
+Use structured event names and opaque IDs. All logging goes through `src/lib/logger.ts` (`logEvent`, `logWarning`, `logError`), which redacts by default in every environment: it writes ids, counts, flags, and short codes, and replaces anything else, and any value under a sensitive key, with `[REDACTED]`. `logError` records an error's name and code, never its message or stack. ESLint forbids `console` elsewhere in `src/`.
+
+Validation messages never repeat input values: every schema imports `z` from `src/lib/validation/zod.ts`, which installs a value-free error map (ESLint forbids importing `zod` directly). Raw Zod issues still carry the received value, so they are never logged or returned; only messages are.
 
 ### Privacy and data handling
 

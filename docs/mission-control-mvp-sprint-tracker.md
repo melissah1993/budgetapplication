@@ -131,7 +131,7 @@ recategorization on the same pipeline. Design and tickets:
 | Account roles and protected balances                 | Persisted and wired | Roles (spending, bills, reserve, emergency, external bill pay, debt, investment) constrained by type in the database. The emergency role is what makes savings protected; Safe to Spend's spendable-cash rule is unchanged. |
 | Transaction ledger with search and filtering         | Not started         | `/transactions` is a placeholder.                                                                                                                                                                                           |
 | CSV import: upload, preview, column mapping, commit  | Domain logic only   | The existing parser and both import services are to be replaced; nothing calls them (`statement-onboarding.md` §1). ONB-2–ONB-4, ONB-9, ONB-14.                                                                             |
-| Duplicate detection                                  | Domain logic only   | The current hash has no account and no occurrence count, so two identical same-day purchases collapse. Replaced in ONB-4; enforced on the ledger in ONB-1.                                                                  |
+| Duplicate detection                                  | Domain logic only   | ONB-1 enforces dedup on the ledger: unique `(user_id, account_id, dedup_hash)` among rows that are not void. The hash with occurrence ordinals is ONB-4.                                                                    |
 | Categorization and remembered rules                  | Domain logic only   | `apply-rules.ts`.                                                                                                                                                                                                           |
 | Manual recategorization with audit trail             | Not started         |                                                                                                                                                                                                                             |
 | Internal transfer matching                           | Not started         | Transfers are already excluded from spending totals in domain code; matching is ONB-5.                                                                                                                                      |
@@ -141,15 +141,15 @@ recategorization on the same pipeline. Design and tickets:
 
 **Privacy requirements for Phase 2** ([privacy-architecture.md](privacy-architecture.md); gap numbers refer to its §0):
 
-| Item                                                                           | Status      | Notes                                                                                                                                                                       |
-| ------------------------------------------------------------------------------ | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Canonical schema: `source`, `external_id`, `institution_name`, `balance_as_of` | Not started | The account half (`source`, `institution_name`, `balance_as_of`) shipped with accounts. The transaction half, plus composite tenant keys on `transactions`, is ONB-1 (G10). |
-| Client-side CSV parsing; only normalized rows reach the server                 | Not started | The current import service takes the whole file server-side (G2), and the parser imports Node's `crypto`, so it cannot run in a browser. ONB-2–ONB-4.                       |
-| No server staging: the preview stays in the browser; `import_rows` purged      | Not started | Approved (`statement-onboarding.md` D3) in place of stage-then-purge. `import_rows.raw_data` currently keeps every column forever (G1, G4). ONB-1.                          |
-| Neutral import label instead of the file name                                  | Not started | (G3)                                                                                                                                                                        |
-| Import consent notice                                                          | Not started | Says what is kept: the transactions, not the file (G9).                                                                                                                     |
-| Log redaction by default                                                       | Not started | `safeLog` misses email, token, name, and account fields and is unused (G5). ONB-0, before any import code ships.                                                            |
-| CSV size, row, and formula-injection limits                                    | Not started | Threat model §8. ONB-2.                                                                                                                                                     |
+| Item                                                                           | Status              | Notes                                                                                                                                                                                              |
+| ------------------------------------------------------------------------------ | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Canonical schema: `source`, `external_id`, `institution_name`, `balance_as_of` | Persisted and wired | Account half with accounts; transaction half (`source`, `import_id`, `external_id`) and composite tenant keys on `transactions` in ONB-1. `scripts/imports.integration.sql` runs in CI (G10, G15). |
+| Client-side CSV parsing; only normalized rows reach the server                 | Not started         | The current import service takes the whole file server-side (G2), and the parser imports Node's `crypto`, so it cannot run in a browser. ONB-2–ONB-4.                                              |
+| No server staging: the preview stays in the browser; `import_rows` purged      | Persisted and wired | ONB-1: `import_rows` purged and closed to new rows; file names cannot be stored; the old server import service is removed (G1–G4). Browser-side preview comes with ONB-3 onward.                   |
+| Neutral import label instead of the file name                                  | Not started         | (G3)                                                                                                                                                                                               |
+| Import consent notice                                                          | Not started         | Says what is kept: the transactions, not the file (G9).                                                                                                                                            |
+| Log redaction by default                                                       | Persisted and wired | ONB-0: `src/lib/logger.ts` redacts by default in every environment; `console` is a lint error elsewhere in `src/`; validation messages never repeat input values. Unit tested (G5).                |
+| CSV size, row, and formula-injection limits                                    | Not started         | Threat model §8. ONB-2.                                                                                                                                                                            |
 
 ### Statement-first onboarding
 
@@ -158,23 +158,23 @@ ordinary buckets through the existing setup path — no new planning model.
 **Design approved 2026-10-15** ([statement-onboarding.md](statement-onboarding.md);
 decisions D1–D7 accepted as recommended).
 
-| Ticket | Item                                                                        | Status      |
-| ------ | --------------------------------------------------------------------------- | ----------- |
-| ONB-0  | Privacy prerequisites: redacting logger, no values in validation errors     | Not started |
-| ONB-1  | Canonical schema migration, ledger dedup, composite tenant keys             | Not started |
-| ONB-2  | CSV tokenizer and limits                                                    | Not started |
-| ONB-3  | CSV adapter: column mapping, signs, dates, money from strings               | Not started |
-| ONB-4  | Normalize and dedup (isomorphic hash, occurrence ordinals)                  | Not started |
-| ONB-5  | Movement classification: transfers, card payments, savings, refunds, review | Not started |
-| ONB-6  | Categorization: merchant normalization, default dictionary, user rules      | Not started |
-| ONB-7  | Coverage, observed spending, recurring detection                            | Not started |
-| ONB-8  | Suggestion engine: amounts, confidence, overrides, income validation        | Not started |
-| ONB-9  | Commit, delete, remember (atomic RPCs)                                      | Not started |
-| ONB-10 | Onboarding UI: path choice, consent, accounts, add statements               | Not started |
-| ONB-11 | Onboarding UI: check transactions, your spending                            | Not started |
-| ONB-12 | Onboarding UI: suggested plan, hand-off to Goals and Review, save           | Not started |
-| ONB-13 | End-to-end: statement path, network assertion, delete, manual regression    | Not started |
-| ONB-14 | Imports page: list and delete imports; later imports on the same pipeline   | Not started |
+| Ticket | Item                                                                        | Status              |
+| ------ | --------------------------------------------------------------------------- | ------------------- |
+| ONB-0  | Privacy prerequisites: redacting logger, no values in validation errors     | Persisted and wired |
+| ONB-1  | Canonical schema migration, ledger dedup, composite tenant keys             | Persisted and wired |
+| ONB-2  | CSV tokenizer and limits                                                    | Not started         |
+| ONB-3  | CSV adapter: column mapping, signs, dates, money from strings               | Not started         |
+| ONB-4  | Normalize and dedup (isomorphic hash, occurrence ordinals)                  | Not started         |
+| ONB-5  | Movement classification: transfers, card payments, savings, refunds, review | Not started         |
+| ONB-6  | Categorization: merchant normalization, default dictionary, user rules      | Not started         |
+| ONB-7  | Coverage, observed spending, recurring detection                            | Not started         |
+| ONB-8  | Suggestion engine: amounts, confidence, overrides, income validation        | Not started         |
+| ONB-9  | Commit, delete, remember (atomic RPCs)                                      | Not started         |
+| ONB-10 | Onboarding UI: path choice, consent, accounts, add statements               | Not started         |
+| ONB-11 | Onboarding UI: check transactions, your spending                            | Not started         |
+| ONB-12 | Onboarding UI: suggested plan, hand-off to Goals and Review, save           | Not started         |
+| ONB-13 | End-to-end: statement path, network assertion, delete, manual regression    | Not started         |
+| ONB-14 | Imports page: list and delete imports; later imports on the same pipeline   | Not started         |
 
 ---
 

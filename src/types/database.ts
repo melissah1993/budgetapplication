@@ -750,7 +750,7 @@ export type Database = {
           file_id: string
           id: string
           normalized_data: Json | null
-          raw_data: Json
+          raw_data: Json | null
           row_number: number
           status: Database["public"]["Enums"]["import_row_status"]
           transaction_id: string | null
@@ -763,7 +763,7 @@ export type Database = {
           file_id: string
           id?: string
           normalized_data?: Json | null
-          raw_data: Json
+          raw_data?: Json | null
           row_number: number
           status?: Database["public"]["Enums"]["import_row_status"]
           transaction_id?: string | null
@@ -776,7 +776,7 @@ export type Database = {
           file_id?: string
           id?: string
           normalized_data?: Json | null
-          raw_data?: Json
+          raw_data?: Json | null
           row_number?: number
           status?: Database["public"]["Enums"]["import_row_status"]
           transaction_id?: string | null
@@ -803,10 +803,13 @@ export type Database = {
       imported_files: {
         Row: {
           content_type: string | null
+          coverage: Json
           created_at: string
           error_message: string | null
-          filename: string
+          filename: string | null
           id: string
+          label: string
+          purpose: string
           row_count: number
           status: Database["public"]["Enums"]["import_file_status"]
           updated_at: string
@@ -814,10 +817,13 @@ export type Database = {
         }
         Insert: {
           content_type?: string | null
+          coverage?: Json
           created_at?: string
           error_message?: string | null
-          filename: string
+          filename?: string | null
           id?: string
+          label: string
+          purpose?: string
           row_count?: number
           status?: Database["public"]["Enums"]["import_file_status"]
           updated_at?: string
@@ -825,10 +831,13 @@ export type Database = {
         }
         Update: {
           content_type?: string | null
+          coverage?: Json
           created_at?: string
           error_message?: string | null
-          filename?: string
+          filename?: string | null
           id?: string
+          label?: string
+          purpose?: string
           row_count?: number
           status?: Database["public"]["Enums"]["import_file_status"]
           updated_at?: string
@@ -1301,12 +1310,15 @@ export type Database = {
           created_at: string
           dedup_hash: string | null
           description: string | null
+          external_id: string | null
           id: string
+          import_id: string | null
           import_row_id: string | null
           is_excluded_from_spending: boolean
           merchant_id: string | null
           occurred_at: string
           raw_description: string | null
+          source: Database["public"]["Enums"]["record_source"]
           status: Database["public"]["Enums"]["transaction_status"]
           transaction_type: Database["public"]["Enums"]["transaction_type"]
           transfer_pair_id: string | null
@@ -1321,12 +1333,15 @@ export type Database = {
           created_at?: string
           dedup_hash?: string | null
           description?: string | null
+          external_id?: string | null
           id?: string
+          import_id?: string | null
           import_row_id?: string | null
           is_excluded_from_spending?: boolean
           merchant_id?: string | null
           occurred_at: string
           raw_description?: string | null
+          source?: Database["public"]["Enums"]["record_source"]
           status?: Database["public"]["Enums"]["transaction_status"]
           transaction_type: Database["public"]["Enums"]["transaction_type"]
           transfer_pair_id?: string | null
@@ -1341,12 +1356,15 @@ export type Database = {
           created_at?: string
           dedup_hash?: string | null
           description?: string | null
+          external_id?: string | null
           id?: string
+          import_id?: string | null
           import_row_id?: string | null
           is_excluded_from_spending?: boolean
           merchant_id?: string | null
           occurred_at?: string
           raw_description?: string | null
+          source?: Database["public"]["Enums"]["record_source"]
           status?: Database["public"]["Enums"]["transaction_status"]
           transaction_type?: Database["public"]["Enums"]["transaction_type"]
           transfer_pair_id?: string | null
@@ -1355,18 +1373,25 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "transactions_account_id_fkey"
-            columns: ["account_id"]
+            foreignKeyName: "transactions_account_fkey"
+            columns: ["user_id", "account_id"]
             isOneToOne: false
             referencedRelation: "financial_accounts"
-            referencedColumns: ["id"]
+            referencedColumns: ["user_id", "id"]
           },
           {
-            foreignKeyName: "transactions_bucket_id_fkey"
-            columns: ["bucket_id"]
+            foreignKeyName: "transactions_bucket_fkey"
+            columns: ["user_id", "bucket_id"]
             isOneToOne: false
             referencedRelation: "budget_buckets"
-            referencedColumns: ["id"]
+            referencedColumns: ["user_id", "id"]
+          },
+          {
+            foreignKeyName: "transactions_import_fkey"
+            columns: ["user_id", "import_id"]
+            isOneToOne: false
+            referencedRelation: "imported_files"
+            referencedColumns: ["user_id", "id"]
           },
           {
             foreignKeyName: "transactions_import_row_id_fkey"
@@ -1376,18 +1401,18 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "transactions_merchant_id_fkey"
-            columns: ["merchant_id"]
+            foreignKeyName: "transactions_merchant_fkey"
+            columns: ["user_id", "merchant_id"]
             isOneToOne: false
             referencedRelation: "merchants"
-            referencedColumns: ["id"]
+            referencedColumns: ["user_id", "id"]
           },
           {
-            foreignKeyName: "transactions_transfer_pair_id_fkey"
-            columns: ["transfer_pair_id"]
+            foreignKeyName: "transactions_transfer_pair_fkey"
+            columns: ["user_id", "transfer_pair_id"]
             isOneToOne: false
             referencedRelation: "transactions"
-            referencedColumns: ["id"]
+            referencedColumns: ["user_id", "id"]
           },
         ]
       }
