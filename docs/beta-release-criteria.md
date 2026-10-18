@@ -194,7 +194,9 @@ no step required the user to re-enter anything.
 
 **Phases:** 1. **Today:** steps 1–5 are implemented. Steps 1–2 are covered by
 `e2e/financial-plan.spec.ts`; steps 3–5 at the database level
-(`scripts/setup-plan.integration.sql`), not yet by a browser test.
+(`scripts/setup-plan.integration.sql`), not yet by a browser test. The
+browser tests added on 2026-10-18 do not change this journey: none of them
+advances the date.
 
 ### Journey 2 — Edit buckets and goals and see consistent data everywhere
 
@@ -209,9 +211,11 @@ no step required the user to re-enter anything.
 database holds one row per bucket and goal throughout.
 
 **Phases:** 1. **Today:** steps 1, 2, and 5 are covered by
-`e2e/financial-plan.spec.ts`, and step 4 in part: the test checks that the
-bucket is unchanged but not the required monthly amount. Step 3, the dashboard
-showing the same new amount, is built but not asserted.
+`e2e/financial-plan.spec.ts`. Steps 3 and 4 have browser assertions as of
+2026-10-18 — the dashboard's bucket amount and projection after a Budgets
+edit, and the required monthly amount rising after a target edit — but they
+have not yet run in CI. The database-row half of the pass condition is
+covered by `scripts/setup-plan.integration.sql`, not by the browser test.
 
 ### Journey 3 — Import transactions without double-counting
 

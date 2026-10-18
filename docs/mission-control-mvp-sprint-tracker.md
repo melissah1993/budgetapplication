@@ -111,14 +111,16 @@ Not built, and not in any remaining ticket: creating a funding bucket from insid
 
 **Browser-test gaps before Phase 1 can be Complete.** `e2e/financial-plan.spec.ts`
 covers setup, editing a bucket's amount, editing a goal, archiving a bucket,
-and cross-user isolation. These Phase 1 criteria still lack their named
-Playwright evidence:
+and cross-user isolation. Tests for the remaining Phase 1 criteria were added
+on 2026-10-18 but have not yet run: this repository's e2e job runs only in CI,
+so each row stays a gap until CI reports it passing.
 
-| Criterion | Not yet covered in the browser                                                    |
-| --------- | --------------------------------------------------------------------------------- |
-| 1.7       | Create, rename, retype, and restore a bucket                                      |
-| 1.8       | Create, pause, and archive a goal; relink its funding bucket                      |
-| 1.16      | The dashboard reflecting a bucket edit made on the Budgets tab (Journey 2 step 3) |
+| Criterion | Browser evidence                                                                              | Status               |
+| --------- | --------------------------------------------------------------------------------------------- | -------------------- |
+| 1.7       | "a bucket can be created, renamed, retyped, and restored", which also archives it             | Written; awaiting CI |
+| 1.8       | "a goal can be created, paused, archived, and relinked", which also resumes it                | Written; awaiting CI |
+| 1.16      | Main plan test: the dashboard shows the bucket's new amount and projection (Journey 2 step 3) | Written; awaiting CI |
+| J2 step 4 | Main plan test: the required monthly amount rises after the goal's target is raised           | Written; awaiting CI |
 
 **Exit criteria:** see Phase 1 in `beta-release-criteria.md`. In short: a user
 can complete setup, edit those same buckets and goals afterward, and the
