@@ -96,6 +96,14 @@ jobs:
             psql -U postgres -d postgres -v ON_ERROR_STOP=1 \
             < scripts/imports.integration.sql
 
+      # ONB-9: onboarding saves the plan and the import together or not at all,
+      # re-imports add nothing, and deleting an import is scoped and audited.
+      - name: Onboarding integration tests
+        run: |
+          docker exec -i supabase_db_mission-control \
+            psql -U postgres -d postgres -v ON_ERROR_STOP=1 \
+            < scripts/onboarding.integration.sql
+
       # Regenerates types from the freshly-migrated local schema and compares
       # them to the committed file. Drift here means src/types/database.ts was
       # generated from a database whose schema no migration reproduces.

@@ -34,4 +34,12 @@ export class ImportService {
     );
     return [...found].filter((hash) => wanted.has(hash)).sort();
   }
+
+  /**
+   * Deletes an import and its transactions (rules.md Transactions #13).
+   * The database writes the audit record in the same transaction.
+   */
+  async deleteImport(importId: string): Promise<number> {
+    return this.imports.deleteImport(importId);
+  }
 }

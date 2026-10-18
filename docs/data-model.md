@@ -136,6 +136,12 @@ Migration `20261015180000_canonical_transactions.sql` (ONB-1). Design: [statemen
 - `import_rows` is retired: its rows were purged and a CHECK rejects new ones. `transactions.import_row_id` is a legacy column, always null for new rows.
 - Suggestions, observed spending, and recurring series are derived on read and never stored (principle 9).
 
+Writes (migration `20261018160000_import_commit_and_delete.sql`, ONB-9), all `SECURITY INVOKER` and audited with ids and counts only:
+
+- `commit_import_batch(p_batch jsonb) → jsonb` inserts the import row and its transactions, skipping (and counting) any row whose `(account_id, dedup_hash)` the ledger already holds, links transfer, card, and loan pairs whose two sides were both inserted, saves remembered corrections as `categorization_rules`, and returns `{ import_id, inserted, skipped }`. The server builds the payload after re-checking every row (`src/server/services/import-batch.ts`): account ownership, the recomputed dedup hash, type against direction, and pair symmetry.
+- `complete_statement_onboarding(p_plan, p_batch, p_year, p_month) → jsonb` runs `save_setup_plan` and then `commit_import_batch` in one transaction: the plan and the rows are saved together or not at all, and the user is onboarded only if both succeed. A repeat submission returns `already_onboarded` and writes nothing. `p_batch` null saves the plan alone (D1).
+- `delete_import_batch(p_import_id) → integer` deletes the import and, by cascade, its transactions; a partner outside the import keeps its row and loses its pair link. Returns the number of transactions removed; another user's or an unknown import raises `P0002`.
+
 ### Bucket plan vs period instance
 
 - The recurring plan lives on the bucket: `default_monthly_target_cents` and `default_cap_type`.

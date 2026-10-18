@@ -1461,6 +1461,18 @@ export type Database = {
         }
         Returns: string
       }
+      commit_import_batch: {
+        Args: { p_batch: Json }
+        Returns: Json
+      }
+      complete_statement_onboarding: {
+        Args: { p_batch: Json; p_month: number; p_plan: Json; p_year: number }
+        Returns: Json
+      }
+      delete_import_batch: {
+        Args: { p_import_id: string }
+        Returns: number
+      }
       save_setup_plan: {
         Args: { p_month: number; p_plan: Json; p_year: number }
         Returns: string

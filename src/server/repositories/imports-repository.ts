@@ -20,10 +20,31 @@ export interface ImportsRepository {
     accountId: string,
     hashes: readonly string[],
   ): Promise<Set<string>>;
+  /** Deletes an import and its transactions; returns how many were removed. */
+  deleteImport(importId: string): Promise<number>;
+}
+
+/** The import does not exist or is not the caller's. */
+export class ImportNotFoundError extends Error {
+  constructor() {
+    super("Import not found.");
+    this.name = "ImportNotFoundError";
+  }
 }
 
 export class SupabaseImportsRepository implements ImportsRepository {
   constructor(private readonly client: AppSupabaseClient) {}
+
+  async deleteImport(importId: string): Promise<number> {
+    const { data, error } = await this.client.rpc("delete_import_batch", {
+      p_import_id: importId,
+    });
+    if (error?.code === "P0002") throw new ImportNotFoundError();
+    if (error || typeof data !== "number") {
+      throw new Error("Failed to delete import.");
+    }
+    return data;
+  }
 
   async findExistingDedupHashes(
     userId: string,

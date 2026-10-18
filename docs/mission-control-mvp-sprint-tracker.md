@@ -186,7 +186,7 @@ decisions D1–D7 accepted as recommended).
 | ONB-6  | Categorization: merchant normalization, default dictionary, user rules      | Domain logic only   |
 | ONB-7  | Coverage, observed spending, recurring detection                            | Domain logic only   |
 | ONB-8  | Suggestion engine: amounts, confidence, overrides, income validation        | Domain logic only   |
-| ONB-9  | Commit, delete, remember (atomic RPCs)                                      | Not started         |
+| ONB-9  | Commit, delete, remember (atomic RPCs)                                      | Persisted and wired |
 | ONB-10 | Onboarding UI: path choice, consent, accounts, add statements               | Not started         |
 | ONB-11 | Onboarding UI: check transactions, your spending                            | Not started         |
 | ONB-12 | Onboarding UI: suggested plan, hand-off to Goals and Review, save           | Not started         |
