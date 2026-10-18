@@ -48,6 +48,7 @@
 }
 
 .consentList {
+  list-style: disc;
   margin: 0;
   padding-left: var(--base-size-20);
   display: grid;
@@ -194,6 +195,7 @@
 
 .rowErrors,
 .problems {
+  list-style: disc;
   margin: 0;
   padding-left: var(--base-size-20);
   font-size: var(--text-body-size-small);

@@ -47,7 +47,7 @@ const DATE_ORDER_LABELS: Record<DateOrder, string> = {
 
 const LAYOUT_LABELS: Record<AmountLayout, string> = {
   signed: "One amount column",
-  split: "Separate money out and money in columns",
+  split: "Money out and money in columns",
   direction: "An amount and a debit/credit column",
 };
 
@@ -103,6 +103,8 @@ export function StatementCard({
   const preview = previewStatement(draft);
   const problems = readinessProblems(draft);
   const samples = preview.result?.transactions.slice(0, 2) ?? [];
+  const unreadable =
+    (preview.result?.errors.length ?? 0) + draft.skippedLines.length;
   const orders: DateOrder[] =
     draft.dateOrders.length > 0 ? draft.dateOrders : ["ymd", "mdy", "dmy"];
 
@@ -121,7 +123,9 @@ export function StatementCard({
       </div>
 
       {draft.fileError ? (
-        <Flash variant="danger">{fileErrorMessage(draft.fileError)}</Flash>
+        <Flash variant="danger">
+          {fileErrorMessage(draft.fileError)} Remove this file to continue.
+        </Flash>
       ) : (
         <>
           <FormControl required>
@@ -381,7 +385,7 @@ export function StatementCard({
                   ? ` · ${preview.result.skippedZero} with a zero amount left out`
                   : ""}
                 {preview.result.errors.length + draft.skippedLines.length > 0
-                  ? ` · ${preview.result.errors.length + draft.skippedLines.length} rows can't be read`
+                  ? ` · ${unreadable} ${unreadable === 1 ? "row" : "rows"} can't be read`
                   : ""}
               </p>
               {preview.result.errors.length + draft.skippedLines.length > 0 ? (
