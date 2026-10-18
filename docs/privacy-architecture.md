@@ -126,7 +126,7 @@ If client-side parsing proves impractical for a format, server-side parsing foll
 
 ### Duplicates, transfers, corrections
 
-Unchanged from the import pipeline in `architecture.md`. Dedup uses a hash of account, date, amount, and normalized description, unique per user among rows that were not rejected. Plaid records dedup on the provider's transaction id instead (§5).
+Unchanged from the import pipeline in `architecture.md`. Dedup uses a hash of account, date, direction, amount, normalized description, and an occurrence ordinal within the statement, unique per user and account among rows that are not void (`data-model.md`, Imports). Plaid records dedup on the provider's transaction id instead (§5).
 
 ---
 
