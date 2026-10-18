@@ -213,8 +213,8 @@ database holds one row per bucket and goal throughout.
 **Phases:** 1. **Today:** steps 1, 2, and 5 are covered by
 `e2e/financial-plan.spec.ts`. Steps 3 and 4 have browser assertions as of
 2026-10-18 — the dashboard's bucket amount and projection after a Budgets
-edit, and the required monthly amount rising after a target edit — but they
-have not yet run in CI. The database-row half of the pass condition is
+edit, and the required monthly amount rising after a target edit — and they
+pass in CI. The database-row half of the pass condition is
 covered by `scripts/setup-plan.integration.sql`, not by the browser test.
 
 ### Journey 3 — Import transactions without double-counting
