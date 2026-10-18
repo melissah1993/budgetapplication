@@ -6,8 +6,9 @@
 > gets corrected.
 
 **Last verified against the repository:** 2026-10-18, `main` at `902909c`
-(after ONB-2 and ONB-3). Source-level review only: no tests were run locally
-for this pass; CI results were not re-checked.
+(after ONB-2 and ONB-3), plus the Phase 1 browser tests. The e2e suite was run
+locally against local Supabase; other rows are from source review, and CI
+results were not re-checked.
 
 Acceptance criteria for each phase live in [beta-release-criteria.md](beta-release-criteria.md).
 
@@ -81,21 +82,21 @@ setup.
 
 Ticket numbers refer to [sprint-1b-implementation-plan.md](sprint-1b-implementation-plan.md).
 
-| Ticket | Item                                                            | Status              | Notes                                                                                                                                                                                                                                                                                                                   |
-| ------ | --------------------------------------------------------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1      | Scope and documentation reconciled                              | Complete            | Docs only.                                                                                                                                                                                                                                                                                                              |
-| 2      | Schema hardening (tenant composite keys, unique monthly period) | Tested end-to-end   | `scripts/schema-hardening.integration.sql` runs in CI.                                                                                                                                                                                                                                                                  |
-| 3      | Setup no longer pairs targets by row order                      | Persisted and wired | Superseded by ticket 5: the amount now lives on the bucket row.                                                                                                                                                                                                                                                         |
-| 4      | Recurring monthly targets carry into new months                 | Tested end-to-end   | `scripts/setup-plan.integration.sql` passes in CI: carry-forward, overrides (including an explicit $0), and unchanged history. Database level only — no browser test yet.                                                                                                                                               |
-| 5      | Atomic setup persistence and input validation                   | Tested end-to-end   | One `save_setup_plan` transaction; Zod at the boundary. The same script passes in CI for rollback, repeat submission, and tenant isolation. Database level only — no browser test yet.                                                                                                                                  |
-| 12     | Dashboard truthfulness                                          | Persisted and wired | Planned allocation instead of "remaining"; Safe to Spend unavailable until its inputs exist. Layout, dialogs, both themes, and a 375px width were checked in a browser with synthetic data; not yet checked against a signed-in session.                                                                                |
-| 6      | Goal amount semantics (savings accumulation vs debt balance)    | Persisted and wired | Amounts are a tagged type (`savings` or `debt`) above the repository; the stored convention, the funded-amount authority, and the debt expiry are documented in `data-model.md`. `is_emergency` is derived from `goal_type` by a trigger.                                                                               |
-| 7      | Budgets tab, read                                               | Persisted and wired | `/budgets` lists active buckets by purpose with planned amount, limit, and funded goal; empty, archived, loading, error, and setup-incomplete states. Planned amounts only. Layout, dialogs, both themes, and a 375px width were checked in a browser with synthetic data; not yet checked against a signed-in session. |
-| 8      | Budgets tab, create / edit / archive                            | Persisted and wired | Create, rename, retarget, retype, change limit, archive (with a warning naming the goal), restore. No delete. Atomic writes with an audit event; covered by `scripts/setup-plan.integration.sql`. Becomes Tested end-to-end at the database level once that passes in CI.                                               |
-| 9      | Goals tab, read                                                 | Persisted and wired | `/goals` lists every goal with type, priority, status, progress, its funding bucket and that bucket's monthly amount, a labeled projection, and its assumptions. Debt goals, unfunded goals, and paused goals each say why they have no projection.                                                                     |
-| 10     | Goals tab, create / edit / relink / pause / archive             | Persisted and wired | Create, edit, relink atomically, pause, resume, complete, archive, reactivate. No delete. Funding compatibility and one-bucket-one-goal enforced server-side. Covered by `scripts/setup-plan.integration.sql`; becomes Tested end-to-end at the database level once that passes in CI.                                  |
-| 11     | Required-allocation solver                                      | Persisted and wired | `src/domain/goals/required-monthly-allocation.ts`, the inverse of the trajectory, unit tested against it. Each savings goal with a target date shows the amount needed per month beside what its bucket gives now.                                                                                                      |
-| 13     | End-to-end test: Setup → Budgets → Goals → Dashboard            | Tested end-to-end   | `e2e/financial-plan.spec.ts` passes in CI's `e2e` job against local Supabase: setup, edit a bucket and watch the goal move, edit a goal and see the bucket stay, archive the bucket, and a second user who sees none of it.                                                                                             |
+| Ticket | Item                                                            | Status              | Notes                                                                                                                                                                                                                                                                                                                                                                  |
+| ------ | --------------------------------------------------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1      | Scope and documentation reconciled                              | Complete            | Docs only.                                                                                                                                                                                                                                                                                                                                                             |
+| 2      | Schema hardening (tenant composite keys, unique monthly period) | Tested end-to-end   | `scripts/schema-hardening.integration.sql` runs in CI.                                                                                                                                                                                                                                                                                                                 |
+| 3      | Setup no longer pairs targets by row order                      | Persisted and wired | Superseded by ticket 5: the amount now lives on the bucket row.                                                                                                                                                                                                                                                                                                        |
+| 4      | Recurring monthly targets carry into new months                 | Tested end-to-end   | `scripts/setup-plan.integration.sql` passes in CI: carry-forward, overrides (including an explicit $0), and unchanged history. Database level only — no browser test yet.                                                                                                                                                                                              |
+| 5      | Atomic setup persistence and input validation                   | Tested end-to-end   | One `save_setup_plan` transaction; Zod at the boundary. The same script passes in CI for rollback, repeat submission, and tenant isolation. Database level only — no browser test yet.                                                                                                                                                                                 |
+| 12     | Dashboard truthfulness                                          | Persisted and wired | Planned allocation instead of "remaining"; Safe to Spend unavailable until its inputs exist. Layout, dialogs, both themes, and a 375px width were checked in a browser with synthetic data; not yet checked against a signed-in session.                                                                                                                               |
+| 6      | Goal amount semantics (savings accumulation vs debt balance)    | Persisted and wired | Amounts are a tagged type (`savings` or `debt`) above the repository; the stored convention, the funded-amount authority, and the debt expiry are documented in `data-model.md`. `is_emergency` is derived from `goal_type` by a trigger.                                                                                                                              |
+| 7      | Budgets tab, read                                               | Persisted and wired | `/budgets` lists active buckets by purpose with planned amount, limit, and funded goal; empty, archived, loading, error, and setup-incomplete states. Planned amounts only. Layout, dialogs, both themes, and a 375px width were checked in a browser with synthetic data; not yet checked against a signed-in session.                                                |
+| 8      | Budgets tab, create / edit / archive                            | Persisted and wired | Create, rename, retarget, retype, change limit, archive (with a warning naming the goal), restore. No delete. Atomic writes with an audit event; covered by `scripts/setup-plan.integration.sql`. In the browser, `e2e/financial-plan.spec.ts` creates, renames, retargets, retypes, archives, and restores a bucket (criterion 1.7; passes locally, CI pending).      |
+| 9      | Goals tab, read                                                 | Persisted and wired | `/goals` lists every goal with type, priority, status, progress, its funding bucket and that bucket's monthly amount, a labeled projection, and its assumptions. Debt goals, unfunded goals, and paused goals each say why they have no projection.                                                                                                                    |
+| 10     | Goals tab, create / edit / relink / pause / archive             | Persisted and wired | Create, edit, relink atomically, pause, resume, complete, archive, reactivate. No delete. Funding compatibility and one-bucket-one-goal enforced server-side. Covered by `scripts/setup-plan.integration.sql`. In the browser, `e2e/financial-plan.spec.ts` creates, edits, pauses, resumes, archives, and relinks a goal (criterion 1.8; passes locally, CI pending). |
+| 11     | Required-allocation solver                                      | Persisted and wired | `src/domain/goals/required-monthly-allocation.ts`, the inverse of the trajectory, unit tested against it. Each savings goal with a target date shows the amount needed per month beside what its bucket gives now.                                                                                                                                                     |
+| 13     | End-to-end test: Setup → Budgets → Goals → Dashboard            | Tested end-to-end   | `e2e/financial-plan.spec.ts` passes in CI's `e2e` job against local Supabase: setup, edit a bucket and watch the goal move and the dashboard follow, edit a goal and see the bucket stay, archive the bucket, and a second user who sees none of it. Bucket and goal lifecycle tests were added on 2026-10-18 and pass locally.                                        |
 
 Already in place from earlier work:
 
@@ -109,18 +110,18 @@ Already in place from earlier work:
 
 Not built, and not in any remaining ticket: creating a funding bucket from inside the goal form. A user adds the bucket on the Budgets tab first.
 
-**Browser-test gaps before Phase 1 can be Complete.** `e2e/financial-plan.spec.ts`
-covers setup, editing a bucket's amount, editing a goal, archiving a bucket,
-and cross-user isolation. Tests for the remaining Phase 1 criteria were added
-on 2026-10-18 but have not yet run: this repository's e2e job runs only in CI,
-so each row stays a gap until CI reports it passing.
+**Phase 1 browser evidence.** `e2e/financial-plan.spec.ts` now covers every
+Phase 1 criterion whose evidence is Playwright. On 2026-10-18 the whole e2e
+suite passed locally against local Supabase, on the dev server and on a
+production build with one worker and no retries, three runs each (18/18). CI's
+`e2e` job has not yet run these tests; it confirms them on the pull request.
 
-| Criterion | Browser evidence                                                                              | Status               |
-| --------- | --------------------------------------------------------------------------------------------- | -------------------- |
-| 1.7       | "a bucket can be created, renamed, retyped, and restored", which also archives it             | Written; awaiting CI |
-| 1.8       | "a goal can be created, paused, archived, and relinked", which also resumes it                | Written; awaiting CI |
-| 1.16      | Main plan test: the dashboard shows the bucket's new amount and projection (Journey 2 step 3) | Written; awaiting CI |
-| J2 step 4 | Main plan test: the required monthly amount rises after the goal's target is raised           | Written; awaiting CI |
+| Criterion | Browser evidence in `e2e/financial-plan.spec.ts`                                                                                                                 | Status         |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| 1.7       | "a bucket can be created, renamed, retyped, and restored": also archives it and finds no delete control; retarget is the main plan test's amount edit            | Passes locally |
+| 1.8       | "a goal can be created, paused, archived, and relinked": also resumes it, finds no delete control, and relinks in one save; editing a goal is the main plan test | Passes locally |
+| 1.16      | Main plan test: after a Budgets edit, the dashboard shows the bucket's new amount and the same projected date as Goals (Journey 2 step 3)                        | Passes locally |
+| J2 step 4 | Main plan test: raising the goal's target raises the required monthly amount over the same months; the bucket is unchanged                                       | Passes locally |
 
 **Exit criteria:** see Phase 1 in `beta-release-criteria.md`. In short: a user
 can complete setup, edit those same buckets and goals afterward, and the
@@ -156,15 +157,15 @@ recategorization on the same pipeline. Design and tickets:
 
 **Privacy requirements for Phase 2** ([privacy-architecture.md](privacy-architecture.md); gap numbers refer to its §0):
 
-| Item                                                                           | Status              | Notes                                                                                                                                                                                              |
-| ------------------------------------------------------------------------------ | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Canonical schema: `source`, `external_id`, `institution_name`, `balance_as_of` | Persisted and wired | Account half with accounts; transaction half (`source`, `import_id`, `external_id`) and composite tenant keys on `transactions` in ONB-1. `scripts/imports.integration.sql` runs in CI (G10, G15). |
+| Item                                                                           | Status              | Notes                                                                                                                                                                                                  |
+| ------------------------------------------------------------------------------ | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Canonical schema: `source`, `external_id`, `institution_name`, `balance_as_of` | Persisted and wired | Account half with accounts; transaction half (`source`, `import_id`, `external_id`) and composite tenant keys on `transactions` in ONB-1. `scripts/imports.integration.sql` runs in CI (G10, G15).     |
 | Client-side CSV parsing; only normalized rows reach the server                 | Domain logic only   | The tokenizer (ONB-2) and adapter (ONB-3) are browser-safe and the old server-side import services are removed (G2). Hashing (ONB-4) and an upload screen that runs them in the browser are not built. |
-| No server staging: the preview stays in the browser; `import_rows` purged      | Persisted and wired | ONB-1: `import_rows` purged and closed to new rows; file names cannot be stored; the old server import service is removed (G1–G4). Browser-side preview comes with ONB-3 onward.                   |
-| Neutral import label instead of the file name                                  | Not started         | (G3)                                                                                                                                                                                               |
-| Import consent notice                                                          | Not started         | Says what is kept: the transactions, not the file (G9).                                                                                                                                            |
-| Log redaction by default                                                       | Persisted and wired | ONB-0: `src/lib/logger.ts` redacts by default in every environment; `console` is a lint error elsewhere in `src/`; validation messages never repeat input values. Unit tested (G5).                |
-| CSV size, row, and formula-injection limits                                    | Domain logic only   | Threat model §8. Size, row, column, and cell limits in `src/lib/csv/parse-csv.ts` (ONB-2). Cell text is never evaluated; formula escaping applies to exports (Phase 6).                            |
+| No server staging: the preview stays in the browser; `import_rows` purged      | Persisted and wired | ONB-1: `import_rows` purged and closed to new rows; file names cannot be stored; the old server import service is removed (G1–G4). Browser-side preview comes with ONB-3 onward.                       |
+| Neutral import label instead of the file name                                  | Not started         | (G3)                                                                                                                                                                                                   |
+| Import consent notice                                                          | Not started         | Says what is kept: the transactions, not the file (G9).                                                                                                                                                |
+| Log redaction by default                                                       | Persisted and wired | ONB-0: `src/lib/logger.ts` redacts by default in every environment; `console` is a lint error elsewhere in `src/`; validation messages never repeat input values. Unit tested (G5).                    |
+| CSV size, row, and formula-injection limits                                    | Domain logic only   | Threat model §8. Size, row, column, and cell limits in `src/lib/csv/parse-csv.ts` (ONB-2). Cell text is never evaluated; formula escaping applies to exports (Phase 6).                                |
 
 ### Statement-first onboarding
 
@@ -315,11 +316,12 @@ encryption, and statement handling is in
 ## Current focus
 
 **Active:** Phase 2. Accounts are Persisted and wired; ONB-0 through ONB-3
-are merged. Phase 1's criteria are not yet all checked off (see the
-browser-test gaps under Sprint 1B); Phase 2 work began at the user's request.
+are merged. Phase 1's Playwright criteria now have browser tests that pass
+locally (see Phase 1 browser evidence under Sprint 1B); Phase 1 is not yet
+marked Complete — that needs CI to pass them and each criterion checked off.
+Phase 2 work began at the user's request.
 
 **Next task:** ONB-4, normalize and dedup
-([statement-onboarding.md](statement-onboarding.md) §10). Closing the Phase 1
-browser-test gaps can run alongside it; neither touches the other's files.
+([statement-onboarding.md](statement-onboarding.md) §10).
 
 **Rule:** Phase 2 is not Complete until Phase 1 meets its criteria.

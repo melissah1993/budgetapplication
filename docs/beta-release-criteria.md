@@ -71,6 +71,11 @@ recorded result. A criterion without evidence is not met.
 | 1.16 | Setup, Budgets, Goals, and Dashboard read and write the same rows. Editing in one place is reflected in the others; nothing is duplicated.           | Playwright                  |
 | 1.17 | One user can never read or link to another user's buckets, goals, periods, or targets.                                                               | DB integration test         |
 
+Playwright evidence for 1.7, 1.8, 1.10, 1.11, and 1.16 is in
+`e2e/financial-plan.spec.ts`. The tests for 1.7, 1.8, and the dashboard half
+of 1.16 were added on 2026-10-18 and pass locally against local Supabase; they
+count as met once CI's `e2e` job passes them.
+
 ---
 
 ## Phase 2 — Accounts + Transactions
@@ -210,12 +215,11 @@ advances the date.
 **Pass when:** every surface shows the same value after each step, and the
 database holds one row per bucket and goal throughout.
 
-**Phases:** 1. **Today:** steps 1, 2, and 5 are covered by
-`e2e/financial-plan.spec.ts`. Steps 3 and 4 have browser assertions as of
-2026-10-18 — the dashboard's bucket amount and projection after a Budgets
-edit, and the required monthly amount rising after a target edit — but they
-have not yet run in CI. The database-row half of the pass condition is
-covered by `scripts/setup-plan.integration.sql`, not by the browser test.
+**Phases:** 1. **Today:** steps 1–5 are covered by
+`e2e/financial-plan.spec.ts`, which passed locally against local Supabase on
+2026-10-18; steps 3 and 4 have not yet run in CI. The database-row half of the
+pass condition is covered by `scripts/setup-plan.integration.sql`, not by the
+browser test.
 
 ### Journey 3 — Import transactions without double-counting
 

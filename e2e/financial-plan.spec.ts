@@ -215,6 +215,8 @@ test("a bucket can be created, renamed, retyped, and restored", async ({
   const created = bucketRow(page, "Synthetic Pet Care");
   await expect(created).toContainText("$75.00");
   await expect(created).toContainText("Essential");
+  // Buckets are archived, never deleted.
+  await expect(page.getByRole("button", { name: /delete/i })).toHaveCount(0);
 
   // --- Rename -------------------------------------------------------------
   await created
@@ -317,6 +319,8 @@ test("a goal can be created, paused, archived, and relinked", async ({
   await expect(laptop).toContainText("$0.00 / $1200.00");
   await expect(laptop).toContainText("Funded by Savings · $400.00 / mo");
   await expect(laptop).toContainText("Projected completion");
+  // Goals are archived, never deleted.
+  await expect(page.getByRole("button", { name: /delete/i })).toHaveCount(0);
 
   await page.goto("/budgets");
   await expect(bucketRow(page, "Savings")).toContainText(
