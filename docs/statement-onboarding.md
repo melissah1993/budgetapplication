@@ -312,15 +312,16 @@ Merchant normalization strips processor prefixes (`SQ *`, `TST*`, `DD *`, `IC*`,
 Run before categorization. Each rule records its reason.
 
 1. **Matched transfer.** An outflow on account A and an inflow on account B ≠ A, both the user's, with the same amount and B's date 0–3 days after A's (−1 allowed for posting order).
+   - At least one side must carry a cue: transfer or payment wording, or the other account's last four digits. An ordinary purchase is never hidden as a transfer because an unrelated inflow of the same amount happened to land nearby. A side that names a _different_ account's last four digits is never paired against it.
    - Pick the closest date first; ties break on description cues, then a stable order.
    - If B is a credit card, both sides are `credit_card_payment`.
    - If B is a loan or mortgage, the payment is `debt_payment`: Housing for a mortgage, Debt Payments otherwise (D6).
    - Otherwise it is `transfer_out` / `transfer_in`. The purpose comes from roles: into `reserve`/`emergency` is a savings contribution; out of them is a savings withdrawal.
 2. **Card payment without its pair.** An outflow with a payment cue (`EPAYMENT`, `AUTOPAY`, `CARD PMT`, an issuer name) is `credit_card_payment`. It is excluded from spending and adds the coverage warning "card spending not visible". An inflow with a payment cue on a card account is also `credit_card_payment`.
 3. **Refund.** An inflow on the account of an earlier purchase from the same normalized merchant, within 90 days, for no more than that purchase. It is `refund`, takes the purchase's category, and is linked to it.
-4. **Pay.** An inflow with a payroll cue (`PAYROLL`, `DIR DEP`, `SALARY`) or a cadence-consistent repeating inflow of similar amount (§6.4) is `income`.
+4. **Pay.** An inflow with a payroll cue (`PAYROLL`, `DIR DEP`, `SALARY`) or a cadence-consistent repeating inflow of similar amount (§6.4) is `income`. ONB-5 implements the cue; the repeating-inflow rule arrives with recurring detection (ONB-7). Interest earned is income; interest charged is spending (Interest & fees).
 5. **Everything else that flows in** is `needs_review`, **never income by default**. The user chooses: pay, other income, reimbursement (linked to an expense, which reduces its net cost), refund, or a transfer from an account not imported.
-6. **Cash withdrawals** are `cash_withdrawal`. They count as Cash spending only after the user confirms (`rules.md` Transactions #6). Until then they are listed as unassigned and excluded from suggestions.
+6. **Cash withdrawals** are `cash_withdrawal`, with movement `needs_review` until confirmed. They count as Cash spending only after the user confirms (`rules.md` Transactions #6). Until then they are listed as unassigned and excluded from suggestions.
 7. **Remaining outflows** are `purchase`, plus `fee` / `interest` by cue.
 
 ### 6.3 Coverage and complete months (stage 6)

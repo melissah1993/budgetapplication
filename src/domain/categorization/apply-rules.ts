@@ -4,6 +4,9 @@ import type {
   TransactionType,
 } from "@/types/finance";
 
+/** Longest regex pattern a saved rule may use. */
+export const MAX_REGEX_PATTERN_LENGTH = 200;
+
 function matches(rule: CategorizationRule, description: string): boolean {
   const haystack = description.toLowerCase();
   const pattern = rule.matchPattern;
@@ -12,6 +15,10 @@ function matches(rule: CategorizationRule, description: string): boolean {
     case "exact":
       return haystack === pattern.toLowerCase();
     case "regex":
+      // A long user-written pattern is the usual shape of catastrophic
+      // backtracking; skip it rather than risk hanging the page
+      // (statement-onboarding.md §8).
+      if (pattern.length > MAX_REGEX_PATTERN_LENGTH) return false;
       try {
         return new RegExp(pattern, "i").test(description);
       } catch {
