@@ -71,6 +71,11 @@ recorded result. A criterion without evidence is not met.
 | 1.16 | Setup, Budgets, Goals, and Dashboard read and write the same rows. Editing in one place is reflected in the others; nothing is duplicated.           | Playwright                  |
 | 1.17 | One user can never read or link to another user's buckets, goals, periods, or targets.                                                               | DB integration test         |
 
+Playwright evidence for 1.7, 1.8, 1.10, 1.11, and 1.16 is in
+`e2e/financial-plan.spec.ts`. The tests for 1.7, 1.8, and the dashboard half
+of 1.16 were added on 2026-10-18 and pass locally against local Supabase; they
+count as met once CI's `e2e` job passes them.
+
 ---
 
 ## Phase 2 — Accounts + Transactions
@@ -192,8 +197,11 @@ session with synthetic data.
 **Pass when:** steps 2, 4, and 5 show identical amounts for every bucket, and
 no step required the user to re-enter anything.
 
-**Phases:** 1. **Today:** steps 1–5 are implemented; steps 3–5 are covered at
-the database level, not yet by a browser test.
+**Phases:** 1. **Today:** steps 1–5 are implemented. Steps 1–2 are covered by
+`e2e/financial-plan.spec.ts`; steps 3–5 at the database level
+(`scripts/setup-plan.integration.sql`), not yet by a browser test. The
+browser tests added on 2026-10-18 do not change this journey: none of them
+advances the date.
 
 ### Journey 2 — Edit buckets and goals and see consistent data everywhere
 
@@ -207,8 +215,11 @@ the database level, not yet by a browser test.
 **Pass when:** every surface shows the same value after each step, and the
 database holds one row per bucket and goal throughout.
 
-**Phases:** 1. **Today:** not possible — the Budgets and Goals tabs are
-placeholders.
+**Phases:** 1. **Today:** steps 1–5 are covered by
+`e2e/financial-plan.spec.ts`, which passed locally against local Supabase on
+2026-10-18 and passes in CI's `e2e` job. The database-row half of the pass
+condition is covered by `scripts/setup-plan.integration.sql`, not by the
+browser test.
 
 ### Journey 3 — Import transactions without double-counting
 
@@ -223,7 +234,7 @@ placeholders.
 **Pass when:** spending for the period equals the hand-calculated purchase
 total to the cent.
 
-**Phases:** 2. **Today:** not possible — no accounts or import UI.
+**Phases:** 2. **Today:** not possible — accounts exist, but there is no import UI.
 
 ### Journey 6 — Start from statements
 

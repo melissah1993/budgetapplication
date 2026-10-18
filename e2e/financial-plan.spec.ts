@@ -23,12 +23,42 @@ function bucketRow(page: Page, name: string) {
     .filter({ has: page.getByText(name, { exact: true }) });
 }
 
-test("a plan made in setup is the same plan on every screen", async ({
-  page,
-}) => {
-  await signUp(page);
+/** A bucket's row in the dashboard's planned-allocation card. */
+function dashboardBucketRow(page: Page, name: string) {
+  return page
+    .getByRole("region", { name: "Monthly planned allocation" })
+    .getByRole("listitem")
+    .filter({ hasText: new RegExp(`^${name} \\(`) });
+}
 
-  // --- Setup: the starter plan, with Wedding Travel funded by Travel ------
+/** A goal's entry in the dashboard's active-goals card. */
+function dashboardGoal(page: Page, name: string) {
+  return page
+    .getByRole("region", { name: "Active goals" })
+    .getByRole("listitem")
+    .filter({ hasText: name });
+}
+
+/** The date in a Goals-tab "Projected completion <date>." line. */
+function projectedDate(line: string): string {
+  const match = /Projected completion (.+?)(?:\.| —)/.exec(line);
+  if (!match) throw new Error(`No projected date in "${line}"`);
+  return match[1];
+}
+
+/** The amount and month count in a "To reach the target date" line. */
+function requiredMonthly(line: string): { dollars: number; months: string } {
+  const pattern = /target date: \$(\d+\.\d{2}) \/ mo for (\d+ months?)/;
+  const match = pattern.exec(line);
+  if (!match) throw new Error(`No required monthly amount in "${line}"`);
+  return { dollars: Number(match[1]), months: match[2] };
+}
+
+/**
+ * Completes setup with the wizard's starter plan, Wedding Travel funded by
+ * Travel ($200.00 / mo) with a far-off target date, and opens the dashboard.
+ */
+async function completeStarterSetup(page: Page) {
   await page.getByRole("button", { name: "Begin setup", exact: true }).click();
   await page
     .getByRole("button", { name: "Continue to goals", exact: true })
@@ -48,6 +78,15 @@ test("a plan made in setup is the same plan on every screen", async ({
   // settles long enough to click; the destination is what matters here.
   await page.goto("/dashboard");
   await expect(page).toHaveURL(/\/dashboard/);
+}
+
+test("a plan made in setup is the same plan on every screen", async ({
+  page,
+}) => {
+  await signUp(page);
+
+  // --- Setup: the starter plan, with Wedding Travel funded by Travel ------
+  await completeStarterSetup(page);
 
   // --- Dashboard: planned amounts only, and no Safe to Spend amount -------
   await expect(page.getByText("Monthly planned allocation")).toBeVisible();
@@ -92,6 +131,24 @@ test("a plan made in setup is the same plan on every screen", async ({
     .innerText();
   expect(projectionAt400).not.toBe(projectionAt200);
 
+  // --- Dashboard: the same new amount and the same projection -------------
+  await page.goto("/dashboard");
+  await expect(dashboardBucketRow(page, "Travel")).toContainText(
+    "$400.00 planned",
+  );
+  const dashboardWedding = dashboardGoal(page, "Wedding Travel");
+  await expect(dashboardWedding).toContainText("Funded by Travel");
+  await expect(dashboardWedding).toContainText(
+    `Projected ${projectedDate(projectionAt400)}`,
+  );
+
+  await page.goto("/goals");
+  const requiredAt2000 = requiredMonthly(
+    await goalCard(page, "Wedding Travel")
+      .getByText(/To reach the target date/)
+      .innerText(),
+  );
+
   // --- Edit the goal: the bucket does not change --------------------------
   await goalCard(page, "Wedding Travel")
     .getByRole("button", { name: "Edit Wedding Travel", exact: true })
@@ -105,6 +162,18 @@ test("a plan made in setup is the same plan on every screen", async ({
   await expect(goalCard(page, "Wedding Travel")).toContainText(
     "$0.00 / $5000.00",
   );
+  // A larger target over the same months needs more each month; the bucket
+  // still gives what it gave.
+  const requiredLineAt5000 = goalCard(page, "Wedding Travel").getByText(
+    /To reach the target date/,
+  );
+  await expect(requiredLineAt5000).toContainText(
+    "Its bucket gives $400.00 / mo now.",
+  );
+  const requiredAt5000 = requiredMonthly(await requiredLineAt5000.innerText());
+  expect(requiredAt5000.months).toBe(requiredAt2000.months);
+  expect(requiredAt5000.dollars).toBeGreaterThan(requiredAt2000.dollars);
+
   await page.goto("/budgets");
   await expect(bucketRow(page, "Travel")).toContainText("$400.00");
 
@@ -125,6 +194,201 @@ test("a plan made in setup is the same plan on every screen", async ({
   await expect(unfunded).toContainText("No funding source");
   await expect(unfunded).toContainText("Link a bucket to see a projection.");
   await expect(unfunded).not.toContainText("Projected completion");
+});
+
+test("a bucket can be created, renamed, retyped, and restored", async ({
+  page,
+}) => {
+  await signUp(page);
+  await completeStarterSetup(page);
+  await page.goto("/budgets");
+
+  // --- Create -------------------------------------------------------------
+  await page.getByRole("button", { name: "Add bucket", exact: true }).click();
+  const createDialog = page.getByRole("dialog");
+  await createDialog.getByLabel(/Name/).fill("Synthetic Pet Care");
+  await createDialog.getByLabel(/Monthly amount/).fill("75");
+  await createDialog
+    .getByRole("button", { name: "Add bucket", exact: true })
+    .click();
+  await expect(createDialog).toBeHidden();
+  const created = bucketRow(page, "Synthetic Pet Care");
+  await expect(created).toContainText("$75.00");
+  await expect(created).toContainText("Essential");
+  // Buckets are archived, never deleted.
+  await expect(page.getByRole("button", { name: /delete/i })).toHaveCount(0);
+
+  // --- Rename -------------------------------------------------------------
+  await created
+    .getByRole("button", { name: "Edit Synthetic Pet Care", exact: true })
+    .click();
+  const renameDialog = page.getByRole("dialog");
+  await renameDialog.getByLabel(/Name/).fill("Synthetic Pet Supplies");
+  await renameDialog
+    .getByRole("button", { name: "Save changes", exact: true })
+    .click();
+  await expect(renameDialog).toBeHidden();
+  await expect(bucketRow(page, "Synthetic Pet Supplies")).toContainText(
+    "$75.00",
+  );
+  await expect(
+    page.getByText("Synthetic Pet Care", { exact: true }),
+  ).toHaveCount(0);
+
+  // --- Retype -------------------------------------------------------------
+  await bucketRow(page, "Synthetic Pet Supplies")
+    .getByRole("button", { name: "Edit Synthetic Pet Supplies", exact: true })
+    .click();
+  const retypeDialog = page.getByRole("dialog");
+  await retypeDialog
+    .getByLabel("Type", { exact: true })
+    .selectOption({ label: "Discretionary spending" });
+  await retypeDialog
+    .getByRole("button", { name: "Save changes", exact: true })
+    .click();
+  await expect(retypeDialog).toBeHidden();
+  const retyped = bucketRow(page, "Synthetic Pet Supplies");
+  await expect(retyped).toContainText("Discretionary");
+  await expect(retyped).not.toContainText("Essential");
+  await expect(retyped).toContainText("$75.00");
+
+  // --- Archive: no goal to name, and it leaves the active plan ------------
+  await retyped
+    .getByRole("button", {
+      name: "Archive Synthetic Pet Supplies",
+      exact: true,
+    })
+    .click();
+  const confirm = page.getByRole("alertdialog");
+  await confirm
+    .getByRole("button", { name: "Archive bucket", exact: true })
+    .click();
+  await expect(confirm).toBeHidden();
+  await expect(page.getByText("Archived buckets (1)")).toBeVisible();
+  await expect(
+    page.getByRole("button", {
+      name: "Edit Synthetic Pet Supplies",
+      exact: true,
+    }),
+  ).toHaveCount(0);
+
+  // --- Restore: back in the plan with its name, type, and amount ----------
+  await page.getByText("Archived buckets (1)").click();
+  await page
+    .getByRole("button", {
+      name: "Restore Synthetic Pet Supplies",
+      exact: true,
+    })
+    .click();
+  await expect(page.getByText(/Archived buckets/)).toHaveCount(0);
+  const restored = bucketRow(page, "Synthetic Pet Supplies");
+  await expect(restored).toContainText("$75.00");
+  await expect(restored).toContainText("Discretionary");
+
+  // --- Dashboard: the same bucket at the same amount ----------------------
+  await page.goto("/dashboard");
+  const onDashboard = dashboardBucketRow(page, "Synthetic Pet Supplies");
+  await expect(onDashboard).toContainText("(Discretionary)");
+  await expect(onDashboard).toContainText("$75.00 planned");
+});
+
+test("a goal can be created, paused, archived, and relinked", async ({
+  page,
+}) => {
+  await signUp(page);
+  await completeStarterSetup(page);
+  await page.goto("/goals");
+
+  // --- Create, funded by the free Savings bucket --------------------------
+  await page.getByRole("button", { name: "Add goal", exact: true }).click();
+  const createDialog = page.getByRole("dialog");
+  await createDialog.getByLabel(/Name/).fill("Synthetic Laptop Fund");
+  await createDialog
+    .getByLabel("Type", { exact: true })
+    .selectOption({ label: "Future purchase" });
+  await createDialog.getByLabel(/Target amount/).fill("1200");
+  await createDialog.getByLabel("Target date (optional)").fill("2030-06-01");
+  await createDialog
+    .getByLabel("Funded by")
+    .selectOption({ label: "Savings — $400.00 / mo" });
+  await createDialog
+    .getByRole("button", { name: "Add goal", exact: true })
+    .click();
+  await expect(createDialog).toBeHidden();
+  const laptop = goalCard(page, "Synthetic Laptop Fund");
+  await expect(laptop).toContainText("$0.00 / $1200.00");
+  await expect(laptop).toContainText("Funded by Savings · $400.00 / mo");
+  await expect(laptop).toContainText("Projected completion");
+  // Goals are archived, never deleted.
+  await expect(page.getByRole("button", { name: /delete/i })).toHaveCount(0);
+
+  await page.goto("/budgets");
+  await expect(bucketRow(page, "Savings")).toContainText(
+    "Funds Synthetic Laptop Fund",
+  );
+
+  // --- Pause: no projection, and the bucket keeps funding it --------------
+  await page.goto("/goals");
+  await goalCard(page, "Synthetic Laptop Fund")
+    .getByRole("button", { name: "Pause Synthetic Laptop Fund", exact: true })
+    .click();
+  const paused = goalCard(page, "Synthetic Laptop Fund");
+  await expect(paused).toContainText("Paused");
+  await expect(paused).toContainText(
+    "No projection while paused. Its bucket keeps its monthly amount.",
+  );
+  await expect(paused).toContainText("Funded by Savings · $400.00 / mo");
+  await expect(paused).not.toContainText("Projected completion");
+
+  await paused
+    .getByRole("button", { name: "Resume Synthetic Laptop Fund", exact: true })
+    .click();
+  await expect(goalCard(page, "Synthetic Laptop Fund")).toContainText(
+    "Projected completion",
+  );
+
+  // --- Archive Wedding Travel: it names and releases its bucket -----------
+  await goalCard(page, "Wedding Travel")
+    .getByRole("button", { name: "Archive Wedding Travel", exact: true })
+    .click();
+  const confirm = page.getByRole("alertdialog");
+  await expect(confirm).toContainText("“Travel” will stop funding this goal.");
+  await confirm
+    .getByRole("button", { name: "Archive goal", exact: true })
+    .click();
+  await expect(confirm).toBeHidden();
+  await expect(page.getByText("Archived goals (1)")).toBeVisible();
+  await expect(goalCard(page, "Wedding Travel")).toHaveCount(0);
+
+  await page.goto("/budgets");
+  const freedTravel = bucketRow(page, "Travel");
+  await expect(freedTravel).toContainText("$200.00");
+  await expect(freedTravel).not.toContainText("Funds");
+
+  // --- Relink: Savings to Travel in one save, never unfunded --------------
+  await page.goto("/goals");
+  await goalCard(page, "Synthetic Laptop Fund")
+    .getByRole("button", { name: "Edit Synthetic Laptop Fund", exact: true })
+    .click();
+  const relinkDialog = page.getByRole("dialog");
+  await relinkDialog
+    .getByLabel("Funded by")
+    .selectOption({ label: "Travel — $200.00 / mo" });
+  await relinkDialog
+    .getByRole("button", { name: "Save changes", exact: true })
+    .click();
+  await expect(relinkDialog).toBeHidden();
+  const relinked = goalCard(page, "Synthetic Laptop Fund");
+  await expect(relinked).toContainText("Funded by Travel · $200.00 / mo");
+  await expect(relinked).not.toContainText("No funding source");
+  await expect(relinked).toContainText("Projected completion");
+
+  await page.goto("/budgets");
+  await expect(bucketRow(page, "Travel")).toContainText(
+    "Funds Synthetic Laptop Fund",
+  );
+  await expect(bucketRow(page, "Savings")).not.toContainText("Funds");
+  await expect(bucketRow(page, "Savings")).toContainText("$400.00");
 });
 
 test("one user never sees another user's plan", async ({ browser }) => {
