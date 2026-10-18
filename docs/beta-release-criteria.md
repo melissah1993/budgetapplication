@@ -192,8 +192,9 @@ session with synthetic data.
 **Pass when:** steps 2, 4, and 5 show identical amounts for every bucket, and
 no step required the user to re-enter anything.
 
-**Phases:** 1. **Today:** steps 1–5 are implemented; steps 3–5 are covered at
-the database level, not yet by a browser test.
+**Phases:** 1. **Today:** steps 1–5 are implemented. Steps 1–2 are covered by
+`e2e/financial-plan.spec.ts`; steps 3–5 at the database level
+(`scripts/setup-plan.integration.sql`), not yet by a browser test.
 
 ### Journey 2 — Edit buckets and goals and see consistent data everywhere
 
@@ -207,8 +208,10 @@ the database level, not yet by a browser test.
 **Pass when:** every surface shows the same value after each step, and the
 database holds one row per bucket and goal throughout.
 
-**Phases:** 1. **Today:** not possible — the Budgets and Goals tabs are
-placeholders.
+**Phases:** 1. **Today:** steps 1, 2, and 5 are covered by
+`e2e/financial-plan.spec.ts`, and step 4 in part: the test checks that the
+bucket is unchanged but not the required monthly amount. Step 3, the dashboard
+showing the same new amount, is built but not asserted.
 
 ### Journey 3 — Import transactions without double-counting
 
@@ -223,7 +226,7 @@ placeholders.
 **Pass when:** spending for the period equals the hand-calculated purchase
 total to the cent.
 
-**Phases:** 2. **Today:** not possible — no accounts or import UI.
+**Phases:** 2. **Today:** not possible — accounts exist, but there is no import UI.
 
 ### Journey 6 — Start from statements
 
