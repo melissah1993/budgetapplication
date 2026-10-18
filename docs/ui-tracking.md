@@ -236,20 +236,20 @@ Add Bills, Reconciliation, and Simulator to their groups when those routes exist
 
 # Sprint UI Tracker
 
-Verified against the repository on 2026-10-13. Status uses the states defined in `docs/mission-control-mvp-sprint-tracker.md`; that file holds the per-ticket detail.
+Verified against the repository on 2026-10-18 (`main` at `902909c`, source review only). Status uses the states defined in `docs/mission-control-mvp-sprint-tracker.md`; that file holds the per-ticket detail.
 
 | Phase | Surface                         | Route           | Status              | Notes                                                                     |
 | ----- | ------------------------------- | --------------- | ------------------- | ------------------------------------------------------------------------- |
 | 0     | Landing page                    | `/`             | Persisted and wired | Feature badges must track this table.                                     |
 | 0     | Login / sign-up                 | `/login`        | Persisted and wired |                                                                           |
 | 0     | App shell, sidebar, theme       | (protected)     | Persisted and wired |                                                                           |
-| 1     | Financial Setup wizard          | `/setup`        | Persisted and wired | Saves in one transaction. No authenticated end-to-end test yet.           |
+| 1     | Financial Setup wizard          | `/setup`        | Persisted and wired | Saves in one transaction. `e2e/financial-plan.spec.ts` covers it in CI.   |
 | 1     | Dashboard                       | `/dashboard`    | Persisted and wired | Plan and goals are real; Safe to Spend shows its unavailable state.       |
 | 1     | Bucket Manager                  | `/budgets`      | Persisted and wired | Read, create, edit, archive, restore. Planned amounts only until Phase 2. |
 | 1     | Goals Overview                  | `/goals`        | Persisted and wired | Read, create, edit, relink, pause, complete, archive, reactivate.         |
 | 2     | Accounts                        | `/accounts`     | Persisted and wired | Add, edit, close, reopen. `e2e/accounts.spec.ts` runs in CI.              |
 | 2     | Statement-first onboarding      | `/setup`        | Not started         | Import path of setup. Designed in `statement-onboarding.md` §5.           |
-| 2     | Import Flow                     | `/imports`      | Not started         | Placeholder. Parser and import service exist without a UI.                |
+| 2     | Import Flow                     | `/imports`      | Not started         | Placeholder. Browser-safe CSV parser and adapter exist (ONB-2, ONB-3).    |
 | 2     | Transaction Review              | `/transactions` | Not started         | Placeholder.                                                              |
 | 3     | Paycheck Planner                | `/paychecks`    | Not started         | Placeholder.                                                              |
 | 3     | Bills Manager                   | —               | Not started         | No route.                                                                 |
