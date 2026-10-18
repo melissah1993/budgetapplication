@@ -113,15 +113,17 @@ Not built, and not in any remaining ticket: creating a funding bucket from insid
 **Phase 1 browser evidence.** `e2e/financial-plan.spec.ts` now covers every
 Phase 1 criterion whose evidence is Playwright. On 2026-10-18 the whole e2e
 suite passed locally against local Supabase, on the dev server and on a
-production build with one worker and no retries, three runs each (18/18). CI's
-`e2e` job has not yet run these tests; it confirms them on the pull request.
+production build with one worker and no retries, three runs each (18/18), and
+CI's `e2e` job passed it on PR #34 on the first attempt. The checks that
+Budgets and Goals offer no delete control were added after that CI run; CI
+confirms them on the pull request that adds them.
 
-| Criterion | Browser evidence in `e2e/financial-plan.spec.ts`                                                                                                                 | Status         |
-| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
-| 1.7       | "a bucket can be created, renamed, retyped, and restored": also archives it and finds no delete control; retarget is the main plan test's amount edit            | Passes locally |
-| 1.8       | "a goal can be created, paused, archived, and relinked": also resumes it, finds no delete control, and relinks in one save; editing a goal is the main plan test | Passes locally |
-| 1.16      | Main plan test: after a Budgets edit, the dashboard shows the bucket's new amount and the same projected date as Goals (Journey 2 step 3)                        | Passes locally |
-| J2 step 4 | Main plan test: raising the goal's target raises the required monthly amount over the same months; the bucket is unchanged                                       | Passes locally |
+| Criterion | Browser evidence in `e2e/financial-plan.spec.ts`                                                                                                                 | Status                                               |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| 1.7       | "a bucket can be created, renamed, retyped, and restored": also archives it and finds no delete control; retarget is the main plan test's amount edit            | Passes locally and in CI; no-delete check CI pending |
+| 1.8       | "a goal can be created, paused, archived, and relinked": also resumes it, finds no delete control, and relinks in one save; editing a goal is the main plan test | Passes locally and in CI; no-delete check CI pending |
+| 1.16      | Main plan test: after a Budgets edit, the dashboard shows the bucket's new amount and the same projected date as Goals (Journey 2 step 3)                        | Passes locally and in CI                             |
+| J2 step 4 | Main plan test: raising the goal's target raises the required monthly amount over the same months; the bucket is unchanged                                       | Passes locally and in CI                             |
 
 **Exit criteria:** see Phase 1 in `beta-release-criteria.md`. In short: a user
 can complete setup, edit those same buckets and goals afterward, and the
@@ -162,7 +164,7 @@ recategorization on the same pipeline. Design and tickets:
 | Canonical schema: `source`, `external_id`, `institution_name`, `balance_as_of` | Persisted and wired | Account half with accounts; transaction half (`source`, `import_id`, `external_id`) and composite tenant keys on `transactions` in ONB-1. `scripts/imports.integration.sql` runs in CI (G10, G15).     |
 | Client-side CSV parsing; only normalized rows reach the server                 | Domain logic only   | The tokenizer (ONB-2) and adapter (ONB-3) are browser-safe and the old server-side import services are removed (G2). Hashing (ONB-4) and an upload screen that runs them in the browser are not built. |
 | No server staging: the preview stays in the browser; `import_rows` purged      | Persisted and wired | ONB-1: `import_rows` purged and closed to new rows; file names cannot be stored; the old server import service is removed (G1–G4). Browser-side preview comes with ONB-3 onward.                       |
-| Neutral import label instead of the file name                                  | Not started         | (G3)                                                                                                                                                                                                   |
+| Neutral import label instead of the file name                                  | Persisted and wired | ONB-1: `imported_files.label` is required and a CHECK keeps `filename` null; covered by `scripts/imports.integration.sql` (G3).                                                                        |
 | Import consent notice                                                          | Not started         | Says what is kept: the transactions, not the file (G9).                                                                                                                                                |
 | Log redaction by default                                                       | Persisted and wired | ONB-0: `src/lib/logger.ts` redacts by default in every environment; `console` is a lint error elsewhere in `src/`; validation messages never repeat input values. Unit tested (G5).                    |
 | CSV size, row, and formula-injection limits                                    | Domain logic only   | Threat model §8. Size, row, column, and cell limits in `src/lib/csv/parse-csv.ts` (ONB-2). Cell text is never evaluated; formula escaping applies to exports (Phase 6).                                |

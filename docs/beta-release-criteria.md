@@ -217,8 +217,8 @@ database holds one row per bucket and goal throughout.
 
 **Phases:** 1. **Today:** steps 1–5 are covered by
 `e2e/financial-plan.spec.ts`, which passed locally against local Supabase on
-2026-10-18; steps 3 and 4 have not yet run in CI. The database-row half of the
-pass condition is covered by `scripts/setup-plan.integration.sql`, not by the
+2026-10-18 and passes in CI's `e2e` job. The database-row half of the pass
+condition is covered by `scripts/setup-plan.integration.sql`, not by the
 browser test.
 
 ### Journey 3 — Import transactions without double-counting
