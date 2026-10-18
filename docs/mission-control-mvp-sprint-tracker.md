@@ -167,8 +167,8 @@ decisions D1–D7 accepted as recommended).
 | ONB-4  | Normalize and dedup (isomorphic hash, occurrence ordinals)                  | Domain logic only   |
 | ONB-5  | Movement classification: transfers, card payments, savings, refunds, review | Domain logic only   |
 | ONB-6  | Categorization: merchant normalization, default dictionary, user rules      | Domain logic only   |
-| ONB-7  | Coverage, observed spending, recurring detection                            | Not started         |
-| ONB-8  | Suggestion engine: amounts, confidence, overrides, income validation        | Not started         |
+| ONB-7  | Coverage, observed spending, recurring detection                            | Domain logic only   |
+| ONB-8  | Suggestion engine: amounts, confidence, overrides, income validation        | Domain logic only   |
 | ONB-9  | Commit, delete, remember (atomic RPCs)                                      | Not started         |
 | ONB-10 | Onboarding UI: path choice, consent, accounts, add statements               | Not started         |
 | ONB-11 | Onboarding UI: check transactions, your spending                            | Not started         |

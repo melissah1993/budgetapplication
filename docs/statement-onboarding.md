@@ -357,6 +357,12 @@ observed(c, m) = max(net(c, m), 0)   // a month whose credits exceed spending is
 
 **One-time items.** A single transaction worth over 50% of its category's total for the whole window, and over twice the category's median month, is flagged as one-time. It is excluded from that category's months by default and listed. The user can include it, or turn it into a sinking-fund bucket at amount ÷ 12.
 
+- Only **discretionary** categories set items aside. A lumpy essential, such as a quarterly premium seen once, stays in, so the essential suggestion errs high rather than dropping to $0 (`rules.md` Bills #5).
+- A charge that belongs to a recurring series is never one-time.
+- A refund or reimbursement of a set-aside item is set aside with it.
+- Rows a saved rule assigns to an existing bucket are counted toward spending but kept out of category suggestions, and spending filed under Savings counts toward the savings figure.
+- The ledger's monthly summary (`summarize-month.ts`) uses the same definition of spending: purchases and fees, plus cash once categorized, minus refunds and received reimbursements, never below zero.
+
 ### 6.6 Suggested amounts
 
 With n complete months (n ≥ 1, D5), the median of the monthly values, the mean (integer division, floored), and the spread in basis points (`(max − min) × 10000 / median`, where 0 means no spread):
