@@ -115,15 +115,14 @@ Phase 1 criterion whose evidence is Playwright. On 2026-10-18 the whole e2e
 suite passed locally against local Supabase, on the dev server and on a
 production build with one worker and no retries, three runs each (18/18), and
 CI's `e2e` job passed it on PR #34 on the first attempt. The checks that
-Budgets and Goals offer no delete control were added after that CI run; CI
-confirms them on the pull request that adds them.
+Budgets and Goals offer no delete control passed CI on PR #36.
 
-| Criterion | Browser evidence in `e2e/financial-plan.spec.ts`                                                                                                                 | Status                                               |
-| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| 1.7       | "a bucket can be created, renamed, retyped, and restored": also archives it and finds no delete control; retarget is the main plan test's amount edit            | Passes locally and in CI; no-delete check CI pending |
-| 1.8       | "a goal can be created, paused, archived, and relinked": also resumes it, finds no delete control, and relinks in one save; editing a goal is the main plan test | Passes locally and in CI; no-delete check CI pending |
-| 1.16      | Main plan test: after a Budgets edit, the dashboard shows the bucket's new amount and the same projected date as Goals (Journey 2 step 3)                        | Passes locally and in CI                             |
-| J2 step 4 | Main plan test: raising the goal's target raises the required monthly amount over the same months; the bucket is unchanged                                       | Passes locally and in CI                             |
+| Criterion | Browser evidence in `e2e/financial-plan.spec.ts`                                                                                                                 | Status                   |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
+| 1.7       | "a bucket can be created, renamed, retyped, and restored": also archives it and finds no delete control; retarget is the main plan test's amount edit            | Passes locally and in CI |
+| 1.8       | "a goal can be created, paused, archived, and relinked": also resumes it, finds no delete control, and relinks in one save; editing a goal is the main plan test | Passes locally and in CI |
+| 1.16      | Main plan test: after a Budgets edit, the dashboard shows the bucket's new amount and the same projected date as Goals (Journey 2 step 3)                        | Passes locally and in CI |
+| J2 step 4 | Main plan test: raising the goal's target raises the required monthly amount over the same months; the bucket is unchanged                                       | Passes locally and in CI |
 
 **Exit criteria:** see Phase 1 in `beta-release-criteria.md`. In short: a user
 can complete setup, edit those same buckets and goals afterward, and the
@@ -317,13 +316,15 @@ encryption, and statement handling is in
 
 ## Current focus
 
-**Active:** Phase 2. Accounts are Persisted and wired; ONB-0 through ONB-3
-are merged. Phase 1's Playwright criteria now have browser tests that pass
-locally (see Phase 1 browser evidence under Sprint 1B); Phase 1 is not yet
-marked Complete — that needs CI to pass them and each criterion checked off.
-Phase 2 work began at the user's request.
+**Active:** Phase 2. Accounts are Persisted and wired; ONB-0 through ONB-4
+are merged, and ONB-5 through ONB-8 are in review. Phase 1's Playwright
+criteria have browser tests that pass locally and in CI (see Phase 1 browser
+evidence under Sprint 1B); Phase 1 is not yet marked Complete — each
+criterion still has to be checked off. Phase 2 work began at the user's
+request.
 
-**Next task:** ONB-4, normalize and dedup
+**Next task:** ONB-9 (commit, delete, remember) and ONB-10 (onboarding UI:
+path choice, consent, accounts, add statements)
 ([statement-onboarding.md](statement-onboarding.md) §10).
 
 **Rule:** Phase 2 is not Complete until Phase 1 meets its criteria.
