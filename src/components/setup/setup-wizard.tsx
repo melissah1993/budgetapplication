@@ -11,6 +11,9 @@ import { BucketsStep } from "./buckets-step";
 import { GoalsStep } from "./goals-step";
 import { ReviewStep } from "./review-step";
 import { CompletionStep } from "./completion-step";
+import { ImportFlow } from "./import/import-flow";
+import { PathChoiceStep } from "./import/path-choice-step";
+import type { OnboardingAccount } from "@/features/onboarding";
 import {
   type Bucket,
   type Goal,
@@ -29,15 +32,29 @@ interface PersistedShape {
 interface SetupWizardProps {
   /** Server-derived YYYY-MM-DD, threaded to the review step's projections. */
   asOfDate: string;
+  /**
+   * Statement-first onboarding (ONB-10 onward). Off unless the build enables
+   * it; when off, setup is exactly the manual wizard.
+   */
+  statementOnboarding?: boolean;
+  /** The user's open accounts, for the import path. */
+  accounts?: OnboardingAccount[];
 }
 
-export function SetupWizard({ asOfDate }: SetupWizardProps) {
+export function SetupWizard({
+  asOfDate,
+  statementOnboarding = false,
+  accounts = [],
+}: SetupWizardProps) {
   const router = useRouter();
   const [state, setState] = useState<SetupState>(() => buildInitialState());
   const [step, setStep] = useState(0);
   const [launching, setLaunching] = useState(false);
   const [launchError, setLaunchError] = useState<string | null>(null);
   const [hydrated, setHydrated] = useState(false);
+  // Which way the user is starting; never persisted (statement data lives in
+  // the import flow's memory only).
+  const [path, setPath] = useState<"choosing" | "import" | null>(null);
 
   // Restore persisted progress on mount (survives refresh in the prototype).
   useEffect(() => {
@@ -178,14 +195,14 @@ export function SetupWizard({ asOfDate }: SetupWizardProps) {
   return (
     <main className={styles.scene}>
       {/* Brand moments only: the working steps render on a plain canvas. */}
-      {step === 0 || step === 4 ? <SpaceBackdrop /> : null}
+      {(step === 0 && path === null) || step === 4 ? <SpaceBackdrop /> : null}
 
       <header className={styles.topbar}>
         <BrandLockup />
         <span className={styles.topbarNote}>Financial setup</span>
       </header>
 
-      {step < 4 ? (
+      {step < 4 && path === null ? (
         <div className={styles.stepperWrap}>
           <SetupStepper
             current={step}
@@ -196,8 +213,28 @@ export function SetupWizard({ asOfDate }: SetupWizardProps) {
       ) : null}
 
       <div className={styles.stage}>
-        {step === 0 ? (
-          <WelcomeStep onBegin={() => goTo(1)} onSkip={skipForNow} />
+        {step === 0 && path === null ? (
+          <WelcomeStep
+            onBegin={() =>
+              statementOnboarding ? setPath("choosing") : goTo(1)
+            }
+            onSkip={skipForNow}
+          />
+        ) : null}
+
+        {step === 0 && path === "choosing" ? (
+          <PathChoiceStep
+            onImport={() => setPath("import")}
+            onManual={() => {
+              setPath(null);
+              goTo(1);
+            }}
+            onBack={() => setPath(null)}
+          />
+        ) : null}
+
+        {step === 0 && path === "import" ? (
+          <ImportFlow accounts={accounts} onExit={() => setPath("choosing")} />
         ) : null}
 
         {step === 1 ? (
