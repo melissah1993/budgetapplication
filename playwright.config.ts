@@ -2,10 +2,8 @@ import { defineConfig, devices } from "@playwright/test";
 
 export default defineConfig({
   testDir: "./e2e",
-  // TEMPORARY (PR #42): long waits to measure whether a stale page catches
-  // up after React's 60 s stylesheet wait.
-  timeout: 400_000,
-  expect: { timeout: 70_000 },
+  // TEMPORARY (PR #42): room for the stale-save diagnostics' extra waits.
+  timeout: 120_000,
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,

@@ -7,8 +7,15 @@ function uniqueEmail(): string {
   return `e2e.${Date.now()}.${Math.floor(Math.random() * 1e6)}@example.test`;
 }
 
+/** TEMPORARY flake diagnosis: browser console and errors, per page. */
+export const browserLogs = new WeakMap<Page, string[]>();
+
 /** Signs up a brand-new user and waits for first-run setup to open. */
 export async function signUp(page: Page) {
+  const logs: string[] = [];
+  browserLogs.set(page, logs);
+  page.on("console", (m) => logs.push(`console.${m.type()}: ${m.text()}`));
+  page.on("pageerror", (e) => logs.push(`pageerror: ${e.message}`));
   await page.goto("/login?mode=signup");
   await page.getByLabel(/Email/).fill(uniqueEmail());
   await page.getByLabel(/Password/).fill(PASSWORD);
@@ -84,11 +91,26 @@ export async function diagnoseStaleSave(
     let caughtUpAfter = -1;
     try {
       await expect(page.getByText(marker.text).first()).toBeVisible({
-        timeout: 70_000,
+        timeout: 15_000,
       });
       caughtUpAfter = Date.now() - waited;
     } catch {
       // still stale after 70 s
+    }
+    // Does the router still work? A soft navigation to the same page.
+    const label = path === "/budgets" ? "Budgets" : "Accounts";
+    let softNav = "not-tried";
+    try {
+      await page
+        .getByRole("navigation", { name: "Primary" })
+        .getByRole("link", { name: label, exact: true })
+        .click();
+      await expect(page.getByText(marker.text).first()).toBeVisible({
+        timeout: 10_000,
+      });
+      softNav = "updated";
+    } catch {
+      softNav = "still-stale";
     }
     const sheets = await page.evaluate(() =>
       Array.from(document.querySelectorAll('link[rel="stylesheet"]')).map(
@@ -107,7 +129,7 @@ export async function diagnoseStaleSave(
     await page.reload();
     const afterReload = await page.getByText(marker.text).count();
     console.log(
-      `STALE-SAVE ${path} marker=${JSON.stringify(marker)} responses=[${rows.join(", ")}] caughtUpAfterMs=${caughtUpAfter} afterReload=${afterReload} sheets=${sheets.join(" ")}`,
+      `STALE-SAVE ${path} marker=${JSON.stringify(marker)} responses=[${rows.join(", ")}] caughtUpAfterMs=${caughtUpAfter} softNav=${softNav} afterReload=${afterReload} sheets=${sheets.join(" ")}`,
     );
     throw error;
   } finally {

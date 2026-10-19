@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { diagnoseStaleSave, signUp } from "./helpers";
+import { diagnoseStaleSave, signUp, browserLogs } from "./helpers";
 
 /**
  * Phase 2, accounts: add, edit, and close accounts in a real signed-in
@@ -38,6 +38,15 @@ async function addAccount(
     .click();
   await expect(dialog).toBeHidden();
 }
+
+// TEMPORARY flake diagnosis: the browser's console when a test fails.
+test.afterEach(async ({ page }, testInfo) => {
+  if (testInfo.status === testInfo.expectedStatus) return;
+  const logs = browserLogs.get(page) ?? [];
+  console.log(
+    `BROWSER-LOG ${testInfo.title}:\n  ${logs.slice(-40).join("\n  ")}`,
+  );
+});
 
 test("accounts feed Safe to Spend's checklist and keep only four digits", async ({
   page,
