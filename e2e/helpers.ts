@@ -78,10 +78,36 @@ export async function diagnoseStaleSave(
     const rows = await Promise.all(
       seen.map(async (s) => `${s.kind}@${s.at}ms has=${await s.has}`),
     );
+    // Does the page catch up on its own, and when? React holds a commit
+    // for stylesheets for up to 60 s.
+    const waited = Date.now();
+    let caughtUpAfter = -1;
+    try {
+      await expect(page.getByText(marker.text).first()).toBeVisible({
+        timeout: 70_000,
+      });
+      caughtUpAfter = Date.now() - waited;
+    } catch {
+      // still stale after 70 s
+    }
+    const sheets = await page.evaluate(() =>
+      Array.from(document.querySelectorAll('link[rel="stylesheet"]')).map(
+        (l) => {
+          const link = l as HTMLLinkElement;
+          let rules = -1;
+          try {
+            rules = link.sheet ? link.sheet.cssRules.length : -2;
+          } catch {
+            rules = -3;
+          }
+          return `${link.getAttribute("href")?.split("/").pop()}:${link.getAttribute("data-precedence") ?? "-"}:${rules}`;
+        },
+      ),
+    );
     await page.reload();
     const afterReload = await page.getByText(marker.text).count();
     console.log(
-      `STALE-SAVE ${path} marker=${JSON.stringify(marker)} responses=[${rows.join(", ")}] afterReload=${afterReload}`,
+      `STALE-SAVE ${path} marker=${JSON.stringify(marker)} responses=[${rows.join(", ")}] caughtUpAfterMs=${caughtUpAfter} afterReload=${afterReload} sheets=${sheets.join(" ")}`,
     );
     throw error;
   } finally {
