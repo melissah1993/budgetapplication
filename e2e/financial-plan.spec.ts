@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { signUp } from "./helpers";
+import { beginManualSetup, signUp } from "./helpers";
 
 /**
  * Sprint 1B, ticket 13: the test that proves "one object, two surfaces".
@@ -59,7 +59,7 @@ function requiredMonthly(line: string): { dollars: number; months: string } {
  * Travel ($200.00 / mo) with a far-off target date, and opens the dashboard.
  */
 async function completeStarterSetup(page: Page) {
-  await page.getByRole("button", { name: "Begin setup", exact: true }).click();
+  await beginManualSetup(page);
   await page
     .getByRole("button", { name: "Continue to goals", exact: true })
     .click();
@@ -396,7 +396,7 @@ test("one user never sees another user's plan", async ({ browser }) => {
   const contextA = await browser.newContext();
   const pageA = await contextA.newPage();
   await signUp(pageA);
-  await pageA.getByRole("button", { name: "Begin setup", exact: true }).click();
+  await beginManualSetup(pageA);
   await pageA
     .getByRole("button", { name: "Continue to goals", exact: true })
     .click();

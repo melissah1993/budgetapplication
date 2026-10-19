@@ -43,6 +43,11 @@ interface CheckStepProps {
   ) => void;
   onBack: () => void;
   onContinue: () => void;
+  /** Onboarding goes on to Your spending; the Imports page saves here. */
+  continueLabel?: string;
+  /** The continue action is running (saving an import). */
+  continuing?: boolean;
+  error?: string | null;
 }
 
 function Head({ lede }: { lede: string }) {
@@ -68,6 +73,9 @@ export function CheckStep({
   onDecide,
   onBack,
   onContinue,
+  continueLabel = "See your spending",
+  continuing = false,
+  error = null,
 }: CheckStepProps) {
   const [shown, setShown] = useState(PAGE);
   const names = new Map(
@@ -274,6 +282,11 @@ export function CheckStep({
           and the suggestions, and saved as needing review.
         </p>
       ) : null}
+      {error ? (
+        <Flash variant="danger" className={styles.flash}>
+          {error}
+        </Flash>
+      ) : null}
 
       <div className={setupStyles.navButtons}>
         {back}
@@ -281,8 +294,9 @@ export function CheckStep({
           variant="primary"
           trailingVisual={ArrowRightIcon}
           onClick={onContinue}
+          loading={continuing}
         >
-          See your spending
+          {continueLabel}
         </Button>
       </div>
     </div>

@@ -109,9 +109,13 @@ export function StatementCard({
     draft.dateOrders.length > 0 ? draft.dateOrders : ["ymd", "mdy", "dmy"];
 
   return (
-    <Card className={styles.statementCard}>
+    <Card
+      as="section"
+      aria-labelledby={`${id}-title`}
+      className={styles.statementCard}
+    >
       <div className={styles.statementHead}>
-        <Heading as="h2" className={styles.statementTitle}>
+        <Heading as="h2" id={`${id}-title`} className={styles.statementTitle}>
           {draft.fileLabel}
         </Heading>
         <IconButton

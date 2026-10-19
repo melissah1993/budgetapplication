@@ -6,8 +6,8 @@ import { isoDateInTimeZone } from "@/lib/dates/time-zone";
 import { SupabaseProfilesRepository } from "@/server/repositories/profiles-repository";
 import type { AppSupabaseClient } from "@/server/supabase-client";
 import { SetupWizard } from "@/components/setup/setup-wizard";
-import { accountTypeOptions } from "@/features/accounts";
 import {
+  importAccounts,
   isStatementOnboardingEnabled,
   type OnboardingAccount,
 } from "@/features/onboarding";
@@ -39,25 +39,9 @@ export default async function SetupPage() {
   const statementOnboarding = isStatementOnboardingEnabled();
   let accounts: OnboardingAccount[] = [];
   if (statementOnboarding) {
-    const typeLabels = new Map(
-      accountTypeOptions().map((option) => [option.value, option.label]),
+    accounts = importAccounts(
+      await new SupabaseAccountsRepository(supabase).listAccounts(user.id),
     );
-    accounts = (
-      await new SupabaseAccountsRepository(supabase).listAccounts(user.id)
-    )
-      .filter((account) => account.closedAt === null)
-      .map((account) => ({
-        id: account.id,
-        name: account.name,
-        accountType: account.accountType,
-        role: account.role,
-        typeLabel: typeLabels.get(account.accountType) ?? account.accountType,
-        // Last four digits only, as on the Accounts screen.
-        masked: account.maskedIdentifier
-          ? `•••• ${account.maskedIdentifier}`
-          : null,
-        lastFour: account.maskedIdentifier,
-      }));
   }
 
   return (

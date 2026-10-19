@@ -63,6 +63,11 @@ export const importRowSchema = z.object({
   movement: z.enum(MOVEMENTS),
   pairKey: z.string().min(1).max(200).nullable(),
   categoryKey: z.enum(CATEGORY_KEYS).nullable(),
+  /**
+   * An existing bucket a saved rule assigned the row to (imports after
+   * onboarding). The server accepts only the user's active buckets.
+   */
+  bucketId: z.string().uuid().nullable().optional(),
   ordinal: z.number().int().min(0).max(IMPORT_MAX_ROWS),
   dedupHash: z.string().regex(DEDUP_HASH_PATTERN, "must be a dedup hash"),
 });

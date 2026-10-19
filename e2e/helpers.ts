@@ -17,3 +17,23 @@ export async function signUp(page: Page) {
     .click();
   await expect(page).toHaveURL(/\/setup/);
 }
+
+/**
+ * From the setup welcome screen to the manual Buckets step. With statement
+ * onboarding switched on (CI builds with it), "Begin setup" first offers a
+ * choice of path; the manual path must stay exactly as it was.
+ */
+export async function beginManualSetup(page: Page) {
+  await page.getByRole("button", { name: "Begin setup", exact: true }).click();
+  const manual = page.getByRole("button", {
+    name: "Set it up myself",
+    exact: true,
+  });
+  const buckets = page.getByRole("button", {
+    name: "Continue to goals",
+    exact: true,
+  });
+  await expect(manual.or(buckets)).toBeVisible();
+  if (await manual.isVisible()) await manual.click();
+  await expect(buckets).toBeVisible();
+}
