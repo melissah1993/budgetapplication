@@ -28,6 +28,7 @@ const ACCOUNTS: OnboardingAccount[] = [
     role: "spending",
     typeLabel: "Checking",
     masked: "•••• 1234",
+    lastFour: "1234",
   },
 ];
 

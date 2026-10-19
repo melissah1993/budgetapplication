@@ -15,13 +15,20 @@ interface SetupStepperProps {
   current: number;
   furthest: number;
   onJump: (index: number) => void;
+  /** The steps of the chosen path; the manual path's by default. */
+  steps?: readonly string[];
 }
 
-export function SetupStepper({ current, furthest, onJump }: SetupStepperProps) {
+export function SetupStepper({
+  current,
+  furthest,
+  onJump,
+  steps = SETUP_STEPS,
+}: SetupStepperProps) {
   return (
     <nav aria-label="Setup progress">
       <ol className={styles.stepper}>
-        {SETUP_STEPS.map((label, i) => {
+        {steps.map((label, i) => {
           const isActive = i === current;
           const isDone = i < current;
           const reachable = i <= furthest;

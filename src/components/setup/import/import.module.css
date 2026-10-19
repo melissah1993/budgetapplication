@@ -208,3 +208,345 @@
 .problems {
   color: var(--fgColor-attention);
 }
+
+.flash {
+  margin-block: var(--base-size-12);
+}
+
+.flashList {
+  margin: 0;
+  padding-left: var(--base-size-20);
+  display: grid;
+  gap: var(--base-size-4);
+}
+
+/* Check transactions ------------------------------------------------------ */
+
+.metricGrid {
+  list-style: none;
+  margin: var(--base-size-24) 0 var(--base-size-12);
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--base-size-12);
+}
+
+.metric {
+  display: grid;
+  gap: var(--base-size-4);
+  align-content: start;
+}
+
+.metricLabel {
+  color: var(--fgColor-muted);
+  font-size: var(--text-body-size-small);
+}
+
+.section {
+  display: grid;
+  gap: var(--base-size-12);
+  margin-block: var(--base-size-24);
+  min-width: 0;
+}
+
+.sectionHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--base-size-4) var(--base-size-12);
+}
+
+.sectionTitle {
+  font-size: var(--text-title-size-small);
+  margin: 0;
+}
+
+.reviewList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--base-size-12);
+}
+
+.reviewItem {
+  display: grid;
+  gap: var(--base-size-12);
+  min-width: 0;
+}
+
+.reviewItemHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: var(--base-size-8) var(--base-size-16);
+}
+
+.reviewItemWhat {
+  display: grid;
+  gap: var(--base-size-2);
+  min-width: 0;
+  flex: 1 1 200px;
+}
+
+.reviewMerchant {
+  font-weight: var(--base-text-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.reviewForm {
+  display: grid;
+  gap: var(--base-size-12);
+}
+
+.reviewQuestion {
+  margin: 0;
+}
+
+.reviewOptions {
+  display: grid;
+  gap: var(--base-size-8);
+}
+
+.reviewDone {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--base-size-8);
+}
+
+.disclosure > summary {
+  cursor: pointer;
+  color: var(--fgColor-accent);
+  font-size: var(--text-body-size-small);
+  padding-block: var(--base-size-4);
+}
+
+.disclosure[open] > summary {
+  margin-bottom: var(--base-size-8);
+}
+
+/* Your spending ------------------------------------------------------------ */
+
+.spendRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: var(--base-size-8) var(--base-size-16);
+  padding: var(--base-size-12) var(--base-size-16);
+  border-bottom: var(--borderWidth-thin) solid var(--borderColor-muted);
+}
+
+.spendRow:last-child {
+  border-bottom: none;
+}
+
+.spendMain {
+  display: grid;
+  gap: var(--base-size-4);
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.spendAmount {
+  display: grid;
+  justify-items: end;
+  gap: var(--base-size-2);
+}
+
+.merchants {
+  display: grid;
+  gap: var(--base-size-8);
+}
+
+.merchantList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--base-size-8);
+}
+
+.merchantRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--base-size-8) var(--base-size-12);
+}
+
+.merchantWhat {
+  display: grid;
+  gap: var(--base-size-2);
+  flex: 1 1 180px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.merchantSelect {
+  flex: 0 1 220px;
+  min-width: 0;
+}
+
+.reconcile {
+  display: grid;
+  gap: var(--base-size-8);
+  margin-block: var(--base-size-16);
+}
+
+/* Suggested plan ------------------------------------------------------------ */
+
+.planLayout {
+  display: grid;
+  gap: var(--base-size-24);
+  margin-block: var(--base-size-24);
+  align-items: start;
+}
+
+@media (min-width: 1012px) {
+  .planLayout {
+    grid-template-columns: minmax(0, 1fr) 320px;
+  }
+
+  .planSide {
+    position: sticky;
+    top: var(--base-size-16);
+  }
+}
+
+.planMain,
+.planSide {
+  display: grid;
+  gap: var(--base-size-16);
+  min-width: 0;
+}
+
+.suggestionList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--base-size-16);
+}
+
+.suggestion {
+  display: grid;
+  gap: var(--base-size-16);
+  min-width: 0;
+}
+
+.suggestionHead {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--base-size-8) var(--base-size-12);
+}
+
+.suggestionName {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.suggestionFigures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--base-size-12);
+  align-items: start;
+}
+
+.figure {
+  display: grid;
+  gap: var(--base-size-4);
+}
+
+.figureInput {
+  display: grid;
+  gap: var(--base-size-4);
+  justify-items: start;
+}
+
+.suggestionActions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.why {
+  display: grid;
+  gap: var(--base-size-16);
+}
+
+.whyCategory {
+  display: grid;
+  gap: var(--base-size-8);
+  padding-top: var(--base-size-12);
+  border-top: var(--borderWidth-thin) solid var(--borderColor-muted);
+}
+
+.oneTimeList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--base-size-4);
+}
+
+.oneTimeRow {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--base-size-4) var(--base-size-12);
+}
+
+.addBucket {
+  display: grid;
+  gap: var(--base-size-12);
+}
+
+.incomePanel {
+  display: grid;
+  gap: var(--base-size-16);
+}
+
+.incomeLines {
+  margin: 0;
+  display: grid;
+  gap: var(--base-size-8);
+}
+
+.incomeLine {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--base-size-12);
+}
+
+.incomeLine dt {
+  color: var(--fgColor-muted);
+}
+
+.incomeLine dd {
+  margin: 0;
+}
+
+.planTotal {
+  display: grid;
+  gap: var(--base-size-4);
+}
+
+/* Review ------------------------------------------------------------------- */
+
+.imported {
+  display: grid;
+  gap: var(--base-size-12);
+  margin-top: var(--base-size-16);
+}
+
+.inlineHead {
+  display: flex;
+  align-items: center;
+  gap: var(--base-size-8);
+}

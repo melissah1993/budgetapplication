@@ -1,11 +1,14 @@
 import type { AccountRole, AccountType } from "@/types/finance";
 
 export * from "./statement-draft";
+export * from "./statement-review";
+export * from "./plan-view";
+export * from "./import-session";
 
 /**
- * Statement-first onboarding is built ticket by ticket (ONB-10 to ONB-12).
- * Until the whole path exists, it stays off unless this build sets
- * NEXT_PUBLIC_STATEMENT_ONBOARDING=true; setup is then exactly as before.
+ * Statement-first onboarding is built ticket by ticket (ONB-10 to ONB-13).
+ * Until the whole path is tested end to end, it stays off unless this build
+ * sets NEXT_PUBLIC_STATEMENT_ONBOARDING=true; setup is then exactly as before.
  */
 export function isStatementOnboardingEnabled(): boolean {
   return process.env.NEXT_PUBLIC_STATEMENT_ONBOARDING === "true";
@@ -29,4 +32,6 @@ export interface OnboardingAccount {
   typeLabel: string;
   /** "•••• 1234", or null. */
   masked: string | null;
+  /** The last four digits, a cue for matching transfers; never more. */
+  lastFour: string | null;
 }

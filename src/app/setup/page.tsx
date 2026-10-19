@@ -56,6 +56,7 @@ export default async function SetupPage() {
         masked: account.maskedIdentifier
           ? `•••• ${account.maskedIdentifier}`
           : null,
+        lastFour: account.maskedIdentifier,
       }));
   }
 
