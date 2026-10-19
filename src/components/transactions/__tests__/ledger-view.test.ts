@@ -53,7 +53,7 @@ const SOURCE: LedgerSource = {
       amountCents: 15000n,
       occurredOn: "2026-09-12",
       description: "Acme Widgets",
-      rawDescription: "ACME WIDGETS",
+      rawDescription: "ACME WIDGETS 00042",
       isExcludedFromSpending: false,
       transferPairId: null,
     },
@@ -70,7 +70,7 @@ describe("LedgerView", () => {
     expect(markup).toContain('scope="col"');
     expect(html).toContain("Transactions in September 2026, newest first");
     expect(html).toContain("Acme Widgets");
-    expect(html).toContain("ACME WIDGETS");
+    expect(html).toContain("ACME WIDGETS 00042");
     expect(html).toContain("Needs review");
     expect(html).toContain("Money out $150.00");
     expect(html).toContain("Spending");

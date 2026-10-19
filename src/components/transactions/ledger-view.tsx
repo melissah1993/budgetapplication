@@ -235,20 +235,18 @@ export function LedgerView(model: LedgerViewModel) {
                   <td role="cell" data-label="Date" className={styles.date}>
                     {row.date}
                   </td>
-                  <td
-                    role="cell"
-                    data-label="Description"
-                    className={styles.description}
-                  >
-                    <span className={styles.merchant}>{row.merchant}</span>
-                    {row.flag ? (
-                      <StatusBadge status={row.flag.status}>
-                        {row.flag.label}
-                      </StatusBadge>
-                    ) : null}
-                    {row.raw ? (
-                      <span className={styles.raw}>{row.raw}</span>
-                    ) : null}
+                  <td role="cell" data-label="Description">
+                    <div className={styles.description}>
+                      <span className={styles.merchant}>{row.merchant}</span>
+                      {row.flag ? (
+                        <StatusBadge status={row.flag.status}>
+                          {row.flag.label}
+                        </StatusBadge>
+                      ) : null}
+                      {row.raw ? (
+                        <span className={styles.raw}>{row.raw}</span>
+                      ) : null}
+                    </div>
                   </td>
                   <td role="cell" data-label="Account">
                     {row.account}

@@ -169,8 +169,10 @@ export function buildLedgerViewModel(source: LedgerSource): LedgerViewModel {
     );
     const merchant =
       record.description?.trim() || record.rawDescription?.trim() || "—";
+    // The bank's own text, when it says more than the merchant name.
     const raw =
-      record.rawDescription && record.rawDescription.trim() !== merchant
+      record.rawDescription &&
+      record.rawDescription.trim().toLowerCase() !== merchant.toLowerCase()
         ? record.rawDescription.trim()
         : null;
     const flag = ledgerFlag(record.status, record.isExcludedFromSpending);
