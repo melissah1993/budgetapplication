@@ -54,6 +54,22 @@ export function defaultRoleForType(accountType: AccountType): AccountRole {
 }
 
 /**
+ * The role after the type changes. Until the user picks a role themselves,
+ * it follows the type (a new Savings account is Reserve, not the Spending a
+ * new Checking account starts with). A role they chose is kept while it
+ * still fits the new type.
+ */
+export function roleAfterTypeChange(
+  role: AccountRole,
+  roleChosen: boolean,
+  nextType: AccountType,
+): AccountRole {
+  return roleChosen && rolesForType(nextType).includes(role)
+    ? role
+    : defaultRoleForType(nextType);
+}
+
+/**
  * How the Accounts screen sorts money, answering "where is my money and what
  * can I use?" (ui-tracking.md, Accounts).
  *

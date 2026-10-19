@@ -124,6 +124,11 @@ jobs:
   e2e:
     name: End-to-end (local Supabase)
     runs-on: ubuntu-latest
+    # The build and the tests both read it: statement-first onboarding and the
+    # Imports page are switched on here, and the manual path's tests choose
+    # "Set it up myself" (statement-onboarding.md, ONB-13).
+    env:
+      NEXT_PUBLIC_STATEMENT_ONBOARDING: "true"
     steps:
       - uses: actions/checkout@v4
 

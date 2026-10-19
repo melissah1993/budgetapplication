@@ -90,7 +90,11 @@ export function SuggestionCard({
   const custom = bucket.categoryKeys.length === 0;
 
   return (
-    <Card as="li" className={styles.suggestion}>
+    <Card
+      as="li"
+      aria-label={bucket.name || "Untitled bucket"}
+      className={styles.suggestion}
+    >
       <div className={styles.suggestionHead}>
         <FormControl className={styles.suggestionName}>
           <FormControl.Label visuallyHidden>Bucket name</FormControl.Label>

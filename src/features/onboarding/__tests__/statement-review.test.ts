@@ -322,6 +322,7 @@ describe("commitBatch", () => {
       [
         "accountId",
         "amountCents",
+        "bucketId",
         "categoryKey",
         "dedupHash",
         "direction",
@@ -348,5 +349,41 @@ describe("commitBatch", () => {
       purpose: "onboarding",
     });
     expect(built.ok).toBe(true);
+  });
+});
+
+describe("saved rules (imports after onboarding)", () => {
+  it("file a merchant's rows into the rule's bucket and send that bucket", async () => {
+    const bucket = "55555555-5555-4555-8555-555555555555";
+    const prepared = await prepareStatements(DRAFTS, noneSaved);
+    const rules = [
+      {
+        id: "r1",
+        matchType: "contains" as const,
+        matchPattern: "city grocery",
+        priority: 100,
+        bucketId: bucket,
+        isActive: true,
+      },
+    ];
+    const analysis = analyzeStatements(prepared, CLASSIFIER, NO_CHOICES, rules);
+    const grocery = analysis.rows.filter((row) =>
+      row.rawDescription.includes("CITY GROCERY"),
+    );
+    expect(grocery).toHaveLength(3);
+    for (const row of grocery) {
+      expect(row.assignment).toEqual({ kind: "bucket", bucketId: bucket });
+    }
+
+    const batch = commitBatch(prepared, analysis, NO_CHOICES);
+    expect(importBatchSchema.safeParse(batch).success).toBe(true);
+    const sent = batch.transactions.filter((row) =>
+      row.rawDescription.includes("CITY GROCERY"),
+    );
+    expect(sent.map((row) => [row.bucketId, row.categoryKey])).toEqual([
+      [bucket, null],
+      [bucket, null],
+      [bucket, null],
+    ]);
   });
 });

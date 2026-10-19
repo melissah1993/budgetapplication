@@ -6,11 +6,15 @@ import { ImportNotFoundError } from "@/server/repositories/imports-repository";
 
 import { getUser } from "@/lib/supabase/get-user";
 import { createClient } from "@/lib/supabase/server";
+import { logError, logEvent } from "@/lib/logger";
 import {
   existingHashesSchema,
+  importBatchSchema,
   type ExistingHashesInput,
+  type ImportBatchInput,
 } from "@/lib/validation/import";
 import { ImportService } from "@/server/services/import-service";
+import { ImportBatchRejectedError } from "@/server/services/onboarding-service";
 import type { AppSupabaseClient } from "@/server/supabase-client";
 
 const importIdSchema = z.string().uuid();
@@ -88,6 +92,64 @@ export async function deleteImportAction(
     return {
       ok: false,
       error: "Could not delete the import. Please try again.",
+    };
+  }
+}
+
+export type CommitImportResult =
+  | { ok: true; inserted: number; skipped: number }
+  | { ok: false; error: string };
+
+/**
+ * Saves statements imported after onboarding (ONB-14). The browser sends
+ * normalized rows only; the service re-checks every one before the single
+ * `commit_import_batch` call. Logs carry counts, never row content.
+ */
+export async function commitImportAction(
+  input: ImportBatchInput,
+): Promise<CommitImportResult> {
+  const user = await getUser();
+  if (!user) {
+    return { ok: false, error: "You must be signed in to import statements." };
+  }
+  const parsed = importBatchSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error:
+        "Your transactions could not be read. Re-read the statements and try again.",
+    };
+  }
+
+  const supabase = (await createClient()) as unknown as AppSupabaseClient;
+  try {
+    const outcome = await ImportService.withSupabaseClient(
+      supabase,
+    ).commitBatch(user.id, parsed.data, new Date());
+    logEvent("imports.committed", {
+      insertedCount: outcome.inserted,
+      skippedCount: outcome.skipped,
+    });
+    revalidatePath("/imports");
+    revalidatePath("/transactions");
+    revalidatePath("/dashboard");
+    return { ok: true, inserted: outcome.inserted, skipped: outcome.skipped };
+  } catch (error) {
+    if (error instanceof ImportBatchRejectedError) {
+      logError("imports.batch_rejected", error, {
+        reason: error.detail.reason,
+      });
+      return {
+        ok: false,
+        error:
+          "Some transactions could not be verified, so nothing was saved. Re-read the statements and try again.",
+      };
+    }
+    logError("imports.commit_failed", error);
+    return {
+      ok: false,
+      error:
+        "Could not save the import. Nothing was changed — please try again.",
     };
   }
 }

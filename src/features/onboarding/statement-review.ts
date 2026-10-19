@@ -46,6 +46,7 @@ import {
   parseUtcDate,
 } from "@/lib/dates/utc";
 import type { ImportBatchInput } from "@/lib/validation/import";
+import type { CategorizationRule } from "@/types/finance";
 import type { OnboardingAccount } from "./index";
 import { previewStatement, type StatementDraft } from "./statement-draft";
 
@@ -344,11 +345,15 @@ export interface StatementAnalysis {
  * user's choices, to find what needs review, and once with them, for the
  * totals. A decided row stays in the queue, marked resolved, so it can be
  * changed.
+ *
+ * `rules` are the user's saved categorization rules (imports after
+ * onboarding); a rule that names a bucket files the row there.
  */
 export function analyzeStatements(
   prepared: PreparedStatements,
   accounts: readonly ClassifierAccount[],
   choices: ReviewChoices,
+  rules: readonly CategorizationRule[] = [],
 ): StatementAnalysis {
   const keyed: KeyedTransaction[] = prepared.rows.map((row) => ({
     ...row.transaction,
@@ -357,6 +362,7 @@ export function analyzeStatements(
 
   const base = categorizeTransactions({
     transactions: classifyMovements({ transactions: keyed, accounts }),
+    rules,
   });
   const baseByKey = new Map(base.map((row) => [row.key, row]));
 
@@ -382,6 +388,7 @@ export function analyzeStatements(
       accounts,
       overrides,
     }),
+    rules,
     sessionEdits: edits,
   });
   const finalByKey = new Map(rows.map((row) => [row.key, row]));
@@ -680,6 +687,8 @@ export function commitBatch(
           row.assignment?.kind === "category"
             ? row.assignment.categoryKey
             : null,
+        bucketId:
+          row.assignment?.kind === "bucket" ? row.assignment.bucketId : null,
         ordinal: source.ordinal,
         dedupHash: source.dedupHash,
       };

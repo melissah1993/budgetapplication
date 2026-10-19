@@ -14,20 +14,16 @@ import {
   prepareStatements,
   recategorizeMerchant,
   spendingSummary,
-  type ExistingHashesLookup,
   type ImportedBucket,
   type ImportSession,
   type ImportSummary,
   type OnboardingAccount,
 } from "@/features/onboarding";
-import {
-  IMPORT_MAX_ROWS,
-  type ImportBatchInput,
-} from "@/lib/validation/import";
-import { existingImportHashesAction } from "@/server/actions/imports";
+import type { ImportBatchInput } from "@/lib/validation/import";
 import { CheckStep } from "./check-step";
 import { ConsentStep } from "./consent-step";
 import { ImportAccountsStep } from "./import-accounts-step";
+import { lookUpExisting } from "./look-up-existing";
 import { PlanStep } from "./plan-step";
 import { SpendingStep } from "./spending-step";
 import { StatementsStep } from "./statements-step";
@@ -48,28 +44,6 @@ interface ImportFlowProps {
   onExit: () => void;
   onApprove: (approval: ImportApproval) => void;
 }
-
-/**
- * Asks the server which hashes it already has, in chunks it accepts. Only
- * hashes and an account id leave the device (§2). A failure is reported,
- * not fatal: the save skips rows the ledger already has anyway.
- */
-const lookUpExisting: ExistingHashesLookup = async (accountId, hashes) => {
-  const found: string[] = [];
-  try {
-    for (let i = 0; i < hashes.length; i += IMPORT_MAX_ROWS) {
-      const result = await existingImportHashesAction({
-        accountId,
-        hashes: hashes.slice(i, i + IMPORT_MAX_ROWS),
-      });
-      if (!result.ok) return null;
-      found.push(...result.existing);
-    }
-    return found;
-  } catch {
-    return null;
-  }
-};
 
 /**
  * The import path of setup (statement-onboarding.md §5, steps 1–7).

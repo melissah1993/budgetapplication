@@ -4,6 +4,7 @@ import {
   accountRoleFitsType,
   defaultRoleForType,
   isLiabilityType,
+  roleAfterTypeChange,
   rolesForType,
   summarizeAccounts,
 } from "@/domain/accounts/account-roles";
@@ -88,6 +89,21 @@ describe("account roles", () => {
     expect(defaultRoleForType("savings")).toBe("reserve");
     expect(defaultRoleForType("hysa")).toBe("reserve");
     expect(defaultRoleForType("checking")).toBe("spending");
+  });
+});
+
+describe("roleAfterTypeChange", () => {
+  it("follows the type until the user picks a role", () => {
+    // A new account starts as Checking / Spending; Savings makes it Reserve.
+    expect(roleAfterTypeChange("spending", false, "savings")).toBe("reserve");
+    expect(roleAfterTypeChange("reserve", false, "credit_card")).toBe("debt");
+    expect(roleAfterTypeChange("debt", false, "checking")).toBe("spending");
+  });
+
+  it("keeps a chosen role while it fits, and resets it when it does not", () => {
+    expect(roleAfterTypeChange("bills", true, "savings")).toBe("bills");
+    expect(roleAfterTypeChange("emergency", true, "hysa")).toBe("emergency");
+    expect(roleAfterTypeChange("emergency", true, "loan")).toBe("debt");
   });
 });
 

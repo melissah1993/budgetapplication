@@ -1,0 +1,71 @@
+/* Imports page. Surfaces come from the Card primitive; tokens only. */
+
+.flash {
+  margin-bottom: var(--mc-space-4);
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--mc-space-4);
+}
+
+.item {
+  display: grid;
+  gap: var(--mc-space-3);
+  min-width: 0;
+}
+
+.itemHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: var(--mc-space-2) var(--mc-space-4);
+}
+
+.itemWhat {
+  display: grid;
+  gap: var(--mc-space-1);
+  min-width: 0;
+  flex: 1 1 240px;
+}
+
+.itemLabel {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  color: var(--fgColor-muted);
+  font-size: 0.8125rem;
+}
+
+.coverage {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--mc-space-2);
+}
+
+.coverage li {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--mc-space-1) var(--mc-space-4);
+  padding-top: var(--mc-space-2);
+  border-top: 1px solid var(--borderColor-muted);
+}
+
+.itemActions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.dialogText {
+  margin: 0 0 var(--mc-space-3);
+  line-height: 1.5;
+}

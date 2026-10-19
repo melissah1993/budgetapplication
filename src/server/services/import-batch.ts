@@ -27,6 +27,7 @@ export type ImportBatchError =
   | { reason: "type_direction_mismatch"; row: number }
   | { reason: "duplicate_key"; row: number }
   | { reason: "invalid_pair"; row: number }
+  | { reason: "unknown_bucket"; row: number }
   | { reason: "coverage_account_unknown" };
 
 export type BuiltImportBatch =
@@ -68,6 +69,8 @@ export interface BuildImportBatchContext {
   accountIds: ReadonlySet<string>;
   /** Category → the database id of the plan bucket that covers it. */
   bucketIdByCategory: ReadonlyMap<CategoryKey, string>;
+  /** The user's active bucket ids, for rows a saved rule assigned. */
+  bucketIds?: ReadonlySet<string>;
   label: string;
   purpose: "onboarding" | "import";
   newId?: () => string;
@@ -82,6 +85,9 @@ export async function buildImportBatch(
     [...context.accountIds].map((id) => id.toLowerCase()),
   );
   const rows = input.transactions;
+  const bucketIds = new Set(
+    [...(context.bucketIds ?? [])].map((id) => id.toLowerCase()),
+  );
 
   for (const coverage of input.coverage) {
     if (!accounts.has(coverage.accountId.toLowerCase())) {
@@ -123,6 +129,10 @@ export async function buildImportBatch(
     if (hash !== row.dedupHash)
       return { ok: false, error: { reason: "hash_mismatch", row: index } };
 
+    if (row.bucketId && !bucketIds.has(row.bucketId.toLowerCase())) {
+      return { ok: false, error: { reason: "unknown_bucket", row: index } };
+    }
+
     if (row.pairKey !== null && PAIRED_MOVEMENTS.has(row.movement)) {
       const partner = byKey.get(row.pairKey)?.row;
       if (
@@ -139,10 +149,13 @@ export async function buildImportBatch(
 
   const ids = new Map(rows.map((row) => [row.key, newId()]));
   const transactions = rows.map((row) => {
-    const bucketId =
-      CATEGORIZABLE.has(row.movement) && row.categoryKey
-        ? (context.bucketIdByCategory.get(row.categoryKey) ?? null)
-        : null;
+    const bucketId = !CATEGORIZABLE.has(row.movement)
+      ? null
+      : row.bucketId
+        ? row.bucketId
+        : row.categoryKey
+          ? (context.bucketIdByCategory.get(row.categoryKey) ?? null)
+          : null;
     const merchant = normalizeMerchant(row.rawDescription).display;
     return {
       id: ids.get(row.key)!,

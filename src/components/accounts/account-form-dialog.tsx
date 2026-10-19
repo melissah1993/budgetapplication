@@ -4,9 +4,8 @@ import { useId, useRef, useState, useTransition, type FormEvent } from "react";
 import { Dialog, Flash, FormControl, Select, TextInput } from "@primer/react";
 import {
   accountRoleFitsType,
-  defaultRoleForType,
   isLiabilityType,
-  rolesForType,
+  roleAfterTypeChange,
 } from "@/domain/accounts/account-roles";
 import {
   accountRoleOptions,
@@ -45,6 +44,8 @@ export function AccountFormDialog({
     initial.accountType,
   );
   const [role, setRole] = useState<AccountRole>(initial.role);
+  // An existing account's role was chosen; a new account's is a default.
+  const [roleChosen, setRoleChosen] = useState(editing);
   const [institutionName, setInstitutionName] = useState(
     initial.institutionName,
   );
@@ -60,10 +61,7 @@ export function AccountFormDialog({
 
   function changeType(next: AccountType) {
     setAccountType(next);
-    // Keep the role when it still fits; otherwise start from the default.
-    if (!rolesForType(next).includes(role)) {
-      setRole(defaultRoleForType(next));
-    }
+    setRole(roleAfterTypeChange(role, roleChosen, next));
   }
 
   function submit(event?: FormEvent) {
@@ -153,7 +151,10 @@ export function AccountFormDialog({
               block
               value={role}
               validationStatus={fieldErrors.role ? "error" : undefined}
-              onChange={(e) => setRole(e.target.value as AccountRole)}
+              onChange={(e) => {
+                setRole(e.target.value as AccountRole);
+                setRoleChosen(true);
+              }}
             >
               {accountRoleOptions(accountType).map((option) => (
                 <Select.Option key={option.value} value={option.value}>
