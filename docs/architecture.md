@@ -72,6 +72,7 @@ src/
     ingestion/
       types.ts
     paychecks/
+    plan-suggestions/
     debt/
     budgets/
     reimbursements/

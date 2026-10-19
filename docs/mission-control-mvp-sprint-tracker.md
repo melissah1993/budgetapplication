@@ -115,15 +115,14 @@ Phase 1 criterion whose evidence is Playwright. On 2026-10-18 the whole e2e
 suite passed locally against local Supabase, on the dev server and on a
 production build with one worker and no retries, three runs each (18/18), and
 CI's `e2e` job passed it on PR #34 on the first attempt. The checks that
-Budgets and Goals offer no delete control were added after that CI run; CI
-confirms them on the pull request that adds them.
+Budgets and Goals offer no delete control passed CI on PR #36.
 
-| Criterion | Browser evidence in `e2e/financial-plan.spec.ts`                                                                                                                 | Status                                               |
-| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| 1.7       | "a bucket can be created, renamed, retyped, and restored": also archives it and finds no delete control; retarget is the main plan test's amount edit            | Passes locally and in CI; no-delete check CI pending |
-| 1.8       | "a goal can be created, paused, archived, and relinked": also resumes it, finds no delete control, and relinks in one save; editing a goal is the main plan test | Passes locally and in CI; no-delete check CI pending |
-| 1.16      | Main plan test: after a Budgets edit, the dashboard shows the bucket's new amount and the same projected date as Goals (Journey 2 step 3)                        | Passes locally and in CI                             |
-| J2 step 4 | Main plan test: raising the goal's target raises the required monthly amount over the same months; the bucket is unchanged                                       | Passes locally and in CI                             |
+| Criterion | Browser evidence in `e2e/financial-plan.spec.ts`                                                                                                                 | Status                   |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
+| 1.7       | "a bucket can be created, renamed, retyped, and restored": also archives it and finds no delete control; retarget is the main plan test's amount edit            | Passes locally and in CI |
+| 1.8       | "a goal can be created, paused, archived, and relinked": also resumes it, finds no delete control, and relinks in one save; editing a goal is the main plan test | Passes locally and in CI |
+| 1.16      | Main plan test: after a Budgets edit, the dashboard shows the bucket's new amount and the same projected date as Goals (Journey 2 step 3)                        | Passes locally and in CI |
+| J2 step 4 | Main plan test: raising the goal's target raises the required monthly amount over the same months; the bucket is unchanged                                       | Passes locally and in CI |
 
 **Exit criteria:** see Phase 1 in `beta-release-criteria.md`. In short: a user
 can complete setup, edit those same buckets and goals afterward, and the
@@ -150,11 +149,11 @@ recategorization on the same pipeline. Design and tickets:
 | Transaction ledger with search and filtering         | Not started         | `/transactions` is a placeholder.                                                                                                                                                                                                                                                                                                                                                                                                              |
 | CSV import: upload, preview, column mapping, commit  | Domain logic only   | `src/lib/csv/parse-csv.ts` (RFC 4180 tokenizer, size/row/column/cell limits, never throws; ONB-2) and `src/features/imports/csv-adapter.ts` (column mapping, sign conventions, date orders, money parsed from text; ONB-3) are unit tested and browser-safe. The old parser and both old import services are removed. No upload screen or commit path yet (ONB-9, ONB-10).                                                                     |
 | Duplicate detection                                  | Domain logic only   | ONB-1 enforces dedup on the ledger: unique `(user_id, account_id, dedup_hash)` among rows that are not void. ONB-4: `src/domain/ingestion/dedup.ts` hashes each row (SHA-256 via `crypto.subtle`, same in browser and server) with per-statement occurrence ordinals and drops overlapping statements' copies; `existingImportHashesAction` checks hashes against the ledger. Unit tested; nothing a user can reach calls either yet (ONB-10). |
-| Categorization and remembered rules                  | Domain logic only   | `apply-rules.ts`.                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Categorization and remembered rules                  | Domain logic only   | `src/domain/categorization/`: merchant normalization, a versioned default dictionary, and precedence (session edit → saved rules → what the movement implies → dictionary → uncategorized); refunds take their purchase's category; `rememberCorrection` drafts a rule from a correction (ONB-6). Saving rules is ONB-9; no UI yet.                                                                                                            |
 | Manual recategorization with audit trail             | Not started         |                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| Internal transfer matching                           | Not started         | Transfers are already excluded from spending totals in domain code; matching is ONB-5.                                                                                                                                                                                                                                                                                                                                                         |
-| Credit-card payment classification                   | Domain logic only   | Payment vs purchase types are distinct and tested; detection on import is unbuilt.                                                                                                                                                                                                                                                                                                                                                             |
-| Savings contribution / withdrawal classification     | Not started         | Derived from account roles, no new transaction types (ONB-5).                                                                                                                                                                                                                                                                                                                                                                                  |
+| Internal transfer matching                           | Domain logic only   | `src/domain/ingestion/classify-movements.ts` pairs transfers between the user's own accounts (equal amount, −1 to +3 days, a cue on at least one side) and excludes them from spending and income (ONB-5). No UI yet.                                                                                                                                                                                                                          |
+| Credit-card payment classification                   | Domain logic only   | Card payments are matched to the card's inflow or recognized by their wording, never counted as spending, and flagged when the card was not imported (ONB-5). No UI yet.                                                                                                                                                                                                                                                                       |
+| Savings contribution / withdrawal classification     | Domain logic only   | A matched transfer into or out of a reserve or emergency account is a savings contribution or withdrawal, from the account roles; no new transaction types (ONB-5). No UI yet.                                                                                                                                                                                                                                                                 |
 | Delete an import (its transactions with it, audited) | Not started         | Moved into the beta from post-beta. Undo or restore stays post-beta (ONB-9, ONB-14).                                                                                                                                                                                                                                                                                                                                                           |
 
 **Privacy requirements for Phase 2** ([privacy-architecture.md](privacy-architecture.md); gap numbers refer to its §0):
@@ -183,10 +182,10 @@ decisions D1–D7 accepted as recommended).
 | ONB-2  | CSV tokenizer and limits                                                    | Domain logic only   |
 | ONB-3  | CSV adapter: column mapping, signs, dates, money from strings               | Domain logic only   |
 | ONB-4  | Normalize and dedup (isomorphic hash, occurrence ordinals)                  | Domain logic only   |
-| ONB-5  | Movement classification: transfers, card payments, savings, refunds, review | Not started         |
-| ONB-6  | Categorization: merchant normalization, default dictionary, user rules      | Not started         |
-| ONB-7  | Coverage, observed spending, recurring detection                            | Not started         |
-| ONB-8  | Suggestion engine: amounts, confidence, overrides, income validation        | Not started         |
+| ONB-5  | Movement classification: transfers, card payments, savings, refunds, review | Domain logic only   |
+| ONB-6  | Categorization: merchant normalization, default dictionary, user rules      | Domain logic only   |
+| ONB-7  | Coverage, observed spending, recurring detection                            | Domain logic only   |
+| ONB-8  | Suggestion engine: amounts, confidence, overrides, income validation        | Domain logic only   |
 | ONB-9  | Commit, delete, remember (atomic RPCs)                                      | Not started         |
 | ONB-10 | Onboarding UI: path choice, consent, accounts, add statements               | Not started         |
 | ONB-11 | Onboarding UI: check transactions, your spending                            | Not started         |
@@ -317,13 +316,15 @@ encryption, and statement handling is in
 
 ## Current focus
 
-**Active:** Phase 2. Accounts are Persisted and wired; ONB-0 through ONB-3
-are merged. Phase 1's Playwright criteria now have browser tests that pass
-locally (see Phase 1 browser evidence under Sprint 1B); Phase 1 is not yet
-marked Complete — that needs CI to pass them and each criterion checked off.
-Phase 2 work began at the user's request.
+**Active:** Phase 2. Accounts are Persisted and wired; ONB-0 through ONB-4
+are merged, and ONB-5 through ONB-8 are in review. Phase 1's Playwright
+criteria have browser tests that pass locally and in CI (see Phase 1 browser
+evidence under Sprint 1B); Phase 1 is not yet marked Complete — each
+criterion still has to be checked off. Phase 2 work began at the user's
+request.
 
-**Next task:** ONB-4, normalize and dedup
+**Next task:** ONB-9 (commit, delete, remember) and ONB-10 (onboarding UI:
+path choice, consent, accounts, add statements)
 ([statement-onboarding.md](statement-onboarding.md) §10).
 
 **Rule:** Phase 2 is not Complete until Phase 1 meets its criteria.
