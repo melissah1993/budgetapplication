@@ -228,18 +228,24 @@ test("a plan suggested from statements is saved, and imports can be deleted and 
   ).toBeVisible();
 
   const zelle = reviewItem(page, "ZELLE FROM J");
-  await zelle.getByLabel("It is").selectOption({ label: "A reimbursement" });
   await zelle
-    .getByLabel("For spending on")
+    .getByLabel("It is", { exact: true })
+    .selectOption({ label: "A reimbursement" });
+  await zelle
+    .getByLabel("For spending on", { exact: true })
     .selectOption({ label: "Dining & Coffee" });
   await zelle.getByRole("button", { name: "Save answer" }).click();
 
   const cash = reviewItem(page, "ATM CASH WITHDRAWAL");
-  await cash.getByLabel("It is").selectOption({ label: "Cash spending" });
+  await cash
+    .getByLabel("It is", { exact: true })
+    .selectOption({ label: "Cash spending" });
   await cash.getByRole("button", { name: "Save answer" }).click();
 
   const acme = reviewItem(page, "ACME WIDGETS");
-  await acme.getByLabel("Category").selectOption({ label: "Shopping" });
+  await acme
+    .getByLabel("Category", { exact: true })
+    .selectOption({ label: "Shopping" });
   await acme.getByLabel(/Remember this category/).check();
   await acme.getByRole("button", { name: "Save answer" }).click();
 
