@@ -234,7 +234,11 @@ browser test.
 **Pass when:** spending for the period equals the hand-calculated purchase
 total to the cent.
 
-**Phases:** 2. **Today:** not possible — accounts exist, but there is no import UI.
+**Phases:** 2. **Today:** steps 1–3 and 5 are covered by
+`e2e/statement-onboarding.spec.ts` in CI, behind the onboarding flag; step 5
+also after onboarding, on `/imports`. Step 4's total is checked to the cent by
+unit tests (`plan-view.test.ts`), not in the browser: there is no ledger
+screen yet.
 
 ### Journey 6 — Start from statements
 
@@ -254,8 +258,13 @@ total to the cent.
 the refund to the cent, the network log shows no file content or file name,
 and every saved bucket is an ordinary bucket.
 
-**Phases:** 2. **Today:** not possible — designed in
-[statement-onboarding.md](statement-onboarding.md), not built.
+**Phases:** 2. **Today:** steps 1–5 are covered by
+`e2e/statement-onboarding.spec.ts` in CI's `e2e` job, behind
+`NEXT_PUBLIC_STATEMENT_ONBOARDING`. It checks the network log for file names
+and unmapped columns, and that the saved buckets appear on Budgets, Goals,
+and the dashboard. Observed spending to the cent is checked by unit tests
+(`plan-view.test.ts`, `observed.test.ts`); the browser test has no ledger
+screen to read a total from.
 
 ### Journey 4 — Get a trustworthy, explainable Safe to Spend
 
