@@ -79,9 +79,6 @@ function NavLink({ item, pathname }: { item: NavItem; pathname: string }) {
   return (
     <Link
       href={item.href}
-      // EXPERIMENT (PR #42): no background prefetch of every page, to test
-      // whether prefetches racing a save leave the page showing old data.
-      prefetch={false}
       className={styles.item}
       aria-current={isCurrent ? "page" : undefined}
       title={item.label}
