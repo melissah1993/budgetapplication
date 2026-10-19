@@ -262,9 +262,8 @@ and every saved bucket is an ordinary bucket.
 `e2e/statement-onboarding.spec.ts` in CI's `e2e` job, behind
 `NEXT_PUBLIC_STATEMENT_ONBOARDING`. It checks the network log for file names
 and unmapped columns, and that the saved buckets appear on Budgets, Goals,
-and the dashboard. Observed spending to the cent is checked by unit tests
-(`plan-view.test.ts`, `observed.test.ts`); the browser test has no ledger
-screen to read a total from.
+and the dashboard. The ledger (`/transactions`) then shows September's 13 transactions
+once, with spending, income, and transfers equal to hand-calculated totals.
 
 ### Journey 4 — Get a trustworthy, explainable Safe to Spend
 
