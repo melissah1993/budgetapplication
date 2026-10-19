@@ -1,7 +1,6 @@
 "use client";
 
-import { useId, useRef, useState, type FormEvent } from "react";
-import { usePendingSave } from "@/components/ui/use-pending-save";
+import { useId, useRef, useState, useTransition, type FormEvent } from "react";
 import { Dialog, Flash, FormControl, Select, TextInput } from "@primer/react";
 import {
   accountRoleFitsType,
@@ -56,7 +55,7 @@ export function AccountFormDialog({
   const [fieldErrors, setFieldErrors] = useState<
     Partial<Record<AccountFormField, string>>
   >({});
-  const [pending, startSave] = usePendingSave();
+  const [pending, startTransition] = useTransition();
 
   const owed = isLiabilityType(accountType);
 
@@ -71,7 +70,7 @@ export function AccountFormDialog({
     setError(null);
     setFieldErrors({});
 
-    startSave(async () => {
+    startTransition(async () => {
       const result = await saveAccountAction({
         id: initial.id,
         name,

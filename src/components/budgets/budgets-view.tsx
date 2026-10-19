@@ -1,7 +1,6 @@
 "use client";
 
-import { useState } from "react";
-import { usePendingSave } from "@/components/ui/use-pending-save";
+import { useState, useTransition } from "react";
 import { Button, Flash, IconButton } from "@primer/react";
 import {
   ArchiveIcon,
@@ -39,14 +38,14 @@ export function BudgetsView({
   const [dialog, setDialog] = useState<OpenDialog>(null);
   const [restoreError, setRestoreError] = useState<string | null>(null);
   const [restoringId, setRestoringId] = useState<string | null>(null);
-  const [, startSave] = usePendingSave();
+  const [, startTransition] = useTransition();
 
   const closeDialog = () => setDialog(null);
 
   function restore(bucketId: string) {
     setRestoreError(null);
     setRestoringId(bucketId);
-    startSave(async () => {
+    startTransition(async () => {
       const result = await restoreBucketAction(bucketId);
       setRestoringId(null);
       if (!result.ok) setRestoreError(result.error);

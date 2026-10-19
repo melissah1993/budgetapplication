@@ -1,7 +1,6 @@
 "use client";
 
-import { useState } from "react";
-import { usePendingSave } from "@/components/ui/use-pending-save";
+import { useState, useTransition } from "react";
 import { Dialog, Flash } from "@primer/react";
 import type { AccountRowView } from "@/features/accounts";
 import { setAccountClosedAction } from "@/server/actions/accounts";
@@ -21,12 +20,12 @@ export function CloseAccountDialog({
   onSaved,
 }: CloseAccountDialogProps) {
   const [error, setError] = useState<string | null>(null);
-  const [pending, startSave] = usePendingSave();
+  const [pending, startTransition] = useTransition();
 
   function confirm() {
     if (pending) return;
     setError(null);
-    startSave(async () => {
+    startTransition(async () => {
       const result = await setAccountClosedAction(account.id, true);
       if (result.ok) {
         onSaved();

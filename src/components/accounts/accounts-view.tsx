@@ -1,7 +1,6 @@
 "use client";
 
-import { useState } from "react";
-import { usePendingSave } from "@/components/ui/use-pending-save";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button, Flash, IconButton } from "@primer/react";
 import {
@@ -34,7 +33,7 @@ export function AccountsView({ groups, closed }: AccountsViewModel) {
   const [dialog, setDialog] = useState<OpenDialog>(null);
   const [reopenError, setReopenError] = useState<string | null>(null);
   const [reopeningId, setReopeningId] = useState<string | null>(null);
-  const [, startSave] = usePendingSave();
+  const [, startTransition] = useTransition();
   const router = useRouter();
 
   const closeDialog = () => setDialog(null);
@@ -53,7 +52,7 @@ export function AccountsView({ groups, closed }: AccountsViewModel) {
   function reopen(accountId: string) {
     setReopenError(null);
     setReopeningId(accountId);
-    startSave(async () => {
+    startTransition(async () => {
       const result = await setAccountClosedAction(accountId, false);
       setReopeningId(null);
       if (result.ok) router.refresh();

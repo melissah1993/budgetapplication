@@ -1,7 +1,6 @@
 "use client";
 
-import { useState } from "react";
-import { usePendingSave } from "@/components/ui/use-pending-save";
+import { useState, useTransition } from "react";
 import { Dialog, Flash } from "@primer/react";
 import type { BucketView } from "@/features/budgets";
 import { archiveBucketAction } from "@/server/actions/budgets";
@@ -22,12 +21,12 @@ export function ArchiveBucketDialog({
   onClose,
 }: ArchiveBucketDialogProps) {
   const [error, setError] = useState<string | null>(null);
-  const [pending, startSave] = usePendingSave();
+  const [pending, startTransition] = useTransition();
 
   function archive() {
     if (pending) return;
     setError(null);
-    startSave(async () => {
+    startTransition(async () => {
       const result = await archiveBucketAction(bucket.id);
       if (result.ok) {
         onClose();

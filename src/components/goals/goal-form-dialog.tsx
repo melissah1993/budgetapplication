@@ -1,7 +1,6 @@
 "use client";
 
-import { useId, useRef, useState, type FormEvent } from "react";
-import { usePendingSave } from "@/components/ui/use-pending-save";
+import { useId, useRef, useState, useTransition, type FormEvent } from "react";
 import { Dialog, Flash, FormControl, Select, TextInput } from "@primer/react";
 import {
   bucketMayFundGoal,
@@ -52,7 +51,7 @@ export function GoalFormDialog({
   const [fieldErrors, setFieldErrors] = useState<
     Partial<Record<GoalFormField, string>>
   >({});
-  const [pending, startSave] = usePendingSave();
+  const [pending, startTransition] = useTransition();
 
   const isDebt = isDebtPurposeGoalType(goalType);
 
@@ -81,7 +80,7 @@ export function GoalFormDialog({
     setError(null);
     setFieldErrors({});
 
-    startSave(async () => {
+    startTransition(async () => {
       const result = await saveGoalAction({
         id: initial.id,
         name,
