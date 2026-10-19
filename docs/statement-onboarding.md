@@ -297,6 +297,18 @@ Every step uses the Design System v2 primitives (`Card`, `FinancialMetric`, `Pag
 - **Approval.** Approving hands the buckets to Goals with ids `imported-<suggestion key>`, so goal links survive a second approval.
 - **Saving.** Review shows the import summary and the D1 choice. Saving calls `completeStatementOnboardingAction`; with "Use them for setup only" it sends no rows.
 
+**As built (ONB-13, ONB-14):**
+
+- **The Imports page.** `/imports` lists each import: its label, the day it was saved, how many transactions it added, and per account the period it covers. It is behind the same flag as onboarding.
+- **Deleting an import.** Delete asks first, then calls `delete_import_batch`. The plan, buckets, and goals don't change.
+- **Importing after onboarding.** "Import statements" runs the same steps as setup: Statements, then Check transactions. It then saves through `commitImportAction` → `commit_import_batch`, with no plan step. If every row is already in the ledger, the check says so, and nothing can be saved.
+- **Buckets for imported rows.**
+  - Saved categorization rules apply in the browser. A rule names a bucket, and the row carries that bucket's id (`bucketId` on the import row). The server accepts only the user's active buckets.
+  - A row with a category and no rule goes to the active bucket of the same name, so "Groceries" lands in "Groceries".
+  - A bucket the user renamed or merged gets no rows this way. Those rows stay without a bucket until recategorized in the ledger.
+- **The end-to-end test.** `e2e/statement-onboarding.spec.ts` covers §7's statement path, the network assertion, deleting an import, and importing the same statement twice. It runs in CI's `e2e` job, which builds with the flag on.
+- **Not yet covered.** The test doesn't compare a ledger total with hand-calculated purchases, because there is no ledger screen yet. Observed spending is checked to the cent by the unit tests (`plan-view.test.ts`, `observed.test.ts`).
+
 **Leaving and resuming:** the plan draft (bucket names, types, amounts) may be kept in `sessionStorage` as today. Statement-derived rows are held **in memory only**. After a reload the user re-selects the files, and their mapping and review decisions are re-applied from memory where the same tab survives. This is deliberate (§8).
 
 ---
