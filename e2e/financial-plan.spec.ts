@@ -1,10 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import {
-  beginManualSetup,
-  diagnoseStaleSave,
-  signUp,
-  browserLogs,
-} from "./helpers";
+import { beginManualSetup, diagnoseStaleSave, signUp } from "./helpers";
 
 /**
  * Sprint 1B, ticket 13: the test that proves "one object, two surfaces".
@@ -84,15 +79,6 @@ async function completeStarterSetup(page: Page) {
   await page.goto("/dashboard");
   await expect(page).toHaveURL(/\/dashboard/);
 }
-
-// TEMPORARY flake diagnosis: the browser's console when a test fails.
-test.afterEach(async ({ page }, testInfo) => {
-  if (testInfo.status === testInfo.expectedStatus) return;
-  const logs = browserLogs.get(page) ?? [];
-  console.log(
-    `BROWSER-LOG ${testInfo.title}:\n  ${logs.slice(-40).join("\n  ")}`,
-  );
-});
 
 test("a plan made in setup is the same plan on every screen", async ({
   page,
