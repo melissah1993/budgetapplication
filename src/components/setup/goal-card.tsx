@@ -34,6 +34,8 @@ interface GoalCardProps {
   claimedBucketIds: string[];
   onChange: (patch: Partial<Goal>) => void;
   onRemove: () => void;
+  /** Where to add a funding bucket; differs on the import path. */
+  addBucketHint?: string;
 }
 
 /**
@@ -44,6 +46,7 @@ export function GoalCard({
   goal,
   buckets,
   claimedBucketIds,
+  addBucketHint = "Go back to Buckets and select one",
   onChange,
   onRemove,
 }: GoalCardProps) {
@@ -228,8 +231,8 @@ export function GoalCard({
             <FormControl.Caption>
               {noCompatibleBucket
                 ? isDebt
-                  ? "No debt bucket is selected. Go back to Buckets and select one to fund this payoff."
-                  : "No savings bucket is selected. Go back to Buckets and select one to fund this goal."
+                  ? `No debt bucket is selected. ${addBucketHint} to fund this payoff.`
+                  : `No savings bucket is selected. ${addBucketHint} to fund this goal.`
                 : allCompatibleClaimed
                   ? "Every compatible bucket already funds another goal. A bucket can fund only one."
                   : isDebt

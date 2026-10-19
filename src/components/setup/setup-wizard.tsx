@@ -5,15 +5,22 @@ import { useRouter } from "next/navigation";
 import { BrandLockup } from "@/components/brand/brand-mark";
 import { SpaceBackdrop } from "@/components/shell/space-backdrop";
 import { saveSetupPlan, type SetupPlanInput } from "@/server/actions/setup";
+import { completeStatementOnboardingAction } from "@/server/actions/onboarding";
 import { SetupStepper } from "./setup-stepper";
 import { WelcomeStep } from "./welcome-step";
 import { BucketsStep } from "./buckets-step";
 import { GoalsStep } from "./goals-step";
 import { ReviewStep } from "./review-step";
 import { CompletionStep } from "./completion-step";
-import { ImportFlow } from "./import/import-flow";
+import { ImportFlow, type ImportApproval } from "./import/import-flow";
 import { PathChoiceStep } from "./import/path-choice-step";
-import type { OnboardingAccount } from "@/features/onboarding";
+import {
+  IMPORT_STAGES,
+  IMPORT_STEP_LABELS,
+  newImportSession,
+  type ImportSession,
+  type OnboardingAccount,
+} from "@/features/onboarding";
 import {
   type Bucket,
   type Goal,
@@ -55,6 +62,16 @@ export function SetupWizard({
   // Which way the user is starting; never persisted (statement data lives in
   // the import flow's memory only).
   const [path, setPath] = useState<"choosing" | "import" | null>(null);
+  // The import path's statements, review answers, and plan edits; and, once
+  // approved, the rows to save. Memory only — never in the session draft.
+  const [importSession, setImportSession] = useState<ImportSession>(() =>
+    newImportSession(),
+  );
+  const [statementImport, setStatementImport] = useState<Omit<
+    ImportApproval,
+    "buckets"
+  > | null>(null);
+  const [keepTransactions, setKeepTransactions] = useState(true);
 
   // Restore persisted progress on mount (survives refresh in the prototype).
   useEffect(() => {
@@ -113,6 +130,42 @@ export function SetupWizard({
     [],
   );
 
+  /** Back from Goals or Review to the import path's suggested plan. */
+  const backToPlan = useCallback(() => {
+    setImportSession((s) => ({ ...s, stage: "plan" }));
+    setStep(0);
+  }, []);
+
+  /** The user approved the suggested plan: its buckets become the plan. */
+  const approveImport = useCallback(
+    ({ buckets, batch, summary }: ImportApproval) => {
+      setState((prev) => ({
+        ...prev,
+        buckets: buckets.map((bucket) => ({
+          ...bucket,
+          custom: false,
+          selected: true,
+        })),
+      }));
+      setStatementImport({ batch, summary });
+      goTo(2);
+    },
+    [goTo],
+  );
+
+  /** Switching to manual setup keeps nothing from the import path (§5). */
+  const chooseManual = useCallback(() => {
+    setImportSession(newImportSession());
+    setStatementImport(null);
+    setState((prev) =>
+      prev.buckets.some((b) => b.categoryKeys)
+        ? { ...prev, buckets: buildInitialState().buckets }
+        : prev,
+    );
+    setPath(null);
+    goTo(1);
+  }, [goTo]);
+
   /** Setup is done — the plan is saved, so the draft is no longer needed. */
   const finishAndExit = useCallback(() => {
     try {
@@ -148,6 +201,7 @@ export function SetupWizard({
         monthlyTarget: b.monthlyTarget,
         type: b.type,
         limitMode: b.limitMode,
+        ...(b.categoryKeys ? { categoryKeys: b.categoryKeys } : {}),
       })),
       goals: state.goals.map((g) => ({
         id: g.id,
@@ -165,7 +219,15 @@ export function SetupWizard({
     };
 
     try {
-      const result = await saveSetupPlan(plan);
+      // Statement-first onboarding saves the plan and the approved rows in
+      // one transaction; "Use for setup only" (D1) sends the plan alone.
+      const result =
+        path === "import" && statementImport
+          ? await completeStatementOnboardingAction({
+              plan,
+              batch: keepTransactions ? statementImport.batch : null,
+            })
+          : await saveSetupPlan(plan);
       if (!result.ok) {
         setLaunchError(result.error);
         setLaunching(false);
@@ -176,6 +238,8 @@ export function SetupWizard({
       } catch {
         // no-op
       }
+      setImportSession(newImportSession());
+      setStatementImport(null);
       setLaunching(false);
       goTo(4);
     } catch {
@@ -184,9 +248,33 @@ export function SetupWizard({
       );
       setLaunching(false);
     }
-  }, [state.buckets, state.goals, goTo]);
+  }, [
+    state.buckets,
+    state.goals,
+    goTo,
+    path,
+    statementImport,
+    keepTransactions,
+  ]);
 
   const selectedBuckets = state.buckets.filter((b) => b.selected);
+  // The import path's stepper: its own stages, then Goals and Review. It
+  // only jumps back; going forward re-approves the plan.
+  const importStep =
+    step === 0
+      ? IMPORT_STAGES.indexOf(importSession.stage)
+      : step === 2
+        ? IMPORT_STAGES.length
+        : IMPORT_STAGES.length + 1;
+  const jumpInImport = (index: number) => {
+    if (index < IMPORT_STAGES.length) {
+      setImportSession((s) => ({ ...s, stage: IMPORT_STAGES[index]! }));
+      setStep(0);
+    } else {
+      goTo(2);
+    }
+  };
+
   const monthlyTotal = selectedBuckets.reduce(
     (sum, b) => sum + (b.monthlyTarget || 0),
     0,
@@ -212,6 +300,17 @@ export function SetupWizard({
         </div>
       ) : null}
 
+      {path === "import" && step < 4 ? (
+        <div className={styles.stepperWrap}>
+          <SetupStepper
+            steps={IMPORT_STEP_LABELS}
+            current={importStep}
+            furthest={importStep}
+            onJump={jumpInImport}
+          />
+        </div>
+      ) : null}
+
       <div className={styles.stage}>
         {step === 0 && path === null ? (
           <WelcomeStep
@@ -225,16 +324,19 @@ export function SetupWizard({
         {step === 0 && path === "choosing" ? (
           <PathChoiceStep
             onImport={() => setPath("import")}
-            onManual={() => {
-              setPath(null);
-              goTo(1);
-            }}
+            onManual={chooseManual}
             onBack={() => setPath(null)}
           />
         ) : null}
 
         {step === 0 && path === "import" ? (
-          <ImportFlow accounts={accounts} onExit={() => setPath("choosing")} />
+          <ImportFlow
+            accounts={accounts}
+            session={importSession}
+            onSessionChange={setImportSession}
+            onExit={() => setPath("choosing")}
+            onApprove={approveImport}
+          />
         ) : null}
 
         {step === 1 ? (
@@ -251,8 +353,14 @@ export function SetupWizard({
             goals={state.goals}
             buckets={state.buckets}
             onChange={setGoals}
-            onBack={() => goTo(1)}
+            onBack={() => (path === "import" ? backToPlan() : goTo(1))}
             onContinue={() => goTo(3)}
+            eyebrow={path === "import" ? "Import statements" : undefined}
+            addBucketHint={
+              path === "import"
+                ? "Go back to the suggested plan and add one"
+                : undefined
+            }
           />
         ) : null}
 
@@ -261,12 +369,26 @@ export function SetupWizard({
             buckets={state.buckets}
             goals={state.goals}
             asOfDate={asOfDate}
-            onEditBuckets={() => goTo(1)}
+            onEditBuckets={() => (path === "import" ? backToPlan() : goTo(1))}
             onEditGoals={() => goTo(2)}
             onBack={() => goTo(2)}
             onLaunch={launch}
             launching={launching}
             error={launchError}
+            eyebrow={path === "import" ? "Import statements" : undefined}
+            statementImport={
+              path === "import" && statementImport
+                ? {
+                    summary: statementImport.summary,
+                    keep: keepTransactions,
+                    onKeepChange: setKeepTransactions,
+                  }
+                : null
+            }
+            statementsCleared={
+              path !== "import" &&
+              state.buckets.some((b) => b.selected && b.categoryKeys)
+            }
           />
         ) : null}
 

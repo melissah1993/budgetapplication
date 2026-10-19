@@ -11,6 +11,7 @@ import {
   bucketMayFundGoal,
   isDebtPurposeGoalType,
 } from "@/domain/goals/bucket-goal-compatibility";
+import type { CategoryKey } from "@/domain/categorization/categories";
 import { formatIsoDate } from "@/lib/dates/format";
 import {
   WIZARD_GOAL_TYPE_TO_CANONICAL,
@@ -32,6 +33,11 @@ export interface Bucket {
   custom: boolean;
   /** Whether this bucket is included in the plan. */
   selected: boolean;
+  /**
+   * Statement-first onboarding: the suggestion categories this bucket
+   * covers, so imported transactions land in it.
+   */
+  categoryKeys?: CategoryKey[];
 }
 
 export type GoalType = WizardGoalType;

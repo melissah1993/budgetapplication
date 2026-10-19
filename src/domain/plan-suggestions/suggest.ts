@@ -288,7 +288,23 @@ export function suggestPlan(input: SuggestPlanInput): PlanSuggestions {
   const categories: CategorySuggestion[] = [];
   for (const categoryKey of CATEGORY_KEYS) {
     if (categoryKey === "savings") continue;
-    const months = observedByKey.get(categoryKey);
+    // A category whose only spending was set aside as one-time spent $0 in
+    // each complete month; it is not "no data" (§6.5).
+    const allSetAside =
+      n > 0 &&
+      observed.oneTimeItems.some(
+        (item) => item.categoryKey === categoryKey && !item.included,
+      );
+    const months =
+      observedByKey.get(categoryKey) ??
+      (allSetAside
+        ? {
+            categoryKey,
+            months: new Map(observed.completeMonths.map((m) => [m, 0n])),
+            creditMonths: [],
+            keys: [],
+          }
+        : undefined);
     if (!months && !categoriesSeen.has(categoryKey)) continue;
     categories.push(
       suggestCategory(

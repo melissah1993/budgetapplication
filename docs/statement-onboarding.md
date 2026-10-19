@@ -279,6 +279,24 @@ Every step uses the Design System v2 primitives (`Card`, `FinancialMetric`, `Pag
 
 **States:** empty (no statements), parsing, parse error, no complete month (D5), all rows duplicates, review queue pending, save failed, and already onboarded (redirect, as today).
 
+**As built (ONB-11, ONB-12):**
+
+- **Review answers.** Each item in the queue offers the answers that fit it:
+  - an inflow: pay, other income, a refund, a reimbursement, or a transfer between the user's accounts;
+  - a transfer to an account not imported: a transfer, spending, or a card payment;
+  - a lone card payment: a card payment, or spending;
+  - cash: cash spending, or not spending;
+  - an uncategorized purchase over $100: a category.
+- **Refunds and reimbursements.** Both take a category and net against it in the month they post. Neither is linked to a single purchase. "Other income" is kept out of the income estimate, which reads pay only.
+- **Answering many at once.** An answer can apply to every open item of the same kind from the same merchant. Every answer can be changed or cleared.
+- **Leaving items open.** The user may continue with items still open. They stay out of spending and the suggestions and are saved as needing review (`pending_categorization`).
+- **The ledger check.** Rows already in the ledger are found with `existingImportHashesAction`, which receives hashes and an account id only. If the check fails, the screen says so, and the save still skips duplicates.
+- **Coverage.** When one account's statements leave a gap, averages use the longest unbroken run. The gap is reported, and the import records every run.
+- **Recategorizing.** A merchant can be moved to another category from Your spending or from a suggestion's "Why this amount". "Remember" saves the merchant's category as a rule.
+- **The stepper and leaving.** On the import path the stepper lists the import steps, then Goals and Review. It only jumps back: going forward re-approves the plan. From Goals or Review, Back and Edit return to the suggested plan, with everything kept in memory. A plan restored after a reload has lost its statements, and Review says only the plan will be saved.
+- **Approval.** Approving hands the buckets to Goals with ids `imported-<suggestion key>`, so goal links survive a second approval.
+- **Saving.** Review shows the import summary and the D1 choice. Saving calls `completeStatementOnboardingAction`; with "Use them for setup only" it sends no rows.
+
 **Leaving and resuming:** the plan draft (bucket names, types, amounts) may be kept in `sessionStorage` as today. Statement-derived rows are held **in memory only**. After a reload the user re-selects the files, and their mapping and review decisions are re-applied from memory where the same tab survives. This is deliberate (§8).
 
 ---
@@ -361,6 +379,7 @@ observed(c, m) = max(net(c, m), 0)   // a month whose credits exceed spending is
 - Only **discretionary** categories set items aside. A lumpy essential, such as a quarterly premium seen once, stays in, so the essential suggestion errs high rather than dropping to $0 (`rules.md` Bills #5).
 - A charge that belongs to a recurring series is never one-time.
 - A refund or reimbursement of a set-aside item is set aside with it.
+- A category whose only spending in the complete months was set aside reads $0 for each month, so its suggestion is $0 rather than missing. The set-aside item is listed so the user can count it.
 - Rows a saved rule assigns to an existing bucket are counted toward spending but kept out of category suggestions, and spending filed under Savings counts toward the savings figure.
 - The ledger's monthly summary (`summarize-month.ts`) uses the same definition of spending: purchases and fees, plus cash once categorized, minus refunds and received reimbursements, never below zero.
 

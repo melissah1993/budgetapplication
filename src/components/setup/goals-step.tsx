@@ -24,6 +24,9 @@ interface GoalsStepProps {
   onChange: (goals: Goal[]) => void;
   onBack: () => void;
   onContinue: () => void;
+  /** Defaults to the manual path's "Step 3 of 4". */
+  eyebrow?: string;
+  addBucketHint?: string;
 }
 
 export function GoalsStep({
@@ -32,6 +35,8 @@ export function GoalsStep({
   onChange,
   onBack,
   onContinue,
+  eyebrow = "Step 3 of 4",
+  addBucketHint,
 }: GoalsStepProps) {
   function patchGoal(id: string, patch: Partial<Goal>) {
     onChange(goals.map((g) => (g.id === id ? { ...g, ...patch } : g)));
@@ -58,7 +63,7 @@ export function GoalsStep({
   return (
     <div className={styles.stepEnter}>
       <div className={styles.stepHead}>
-        <Eyebrow>Step 3 of 4</Eyebrow>
+        <Eyebrow>{eyebrow}</Eyebrow>
         <Heading as="h1" className={styles.stepTitle}>
           What are you working toward?
         </Heading>
@@ -99,6 +104,7 @@ export function GoalsStep({
                 .map((other) => other.fundingBucketId as string)}
               onChange={(patch) => patchGoal(goal.id, patch)}
               onRemove={() => removeGoal(goal.id)}
+              addBucketHint={addBucketHint}
             />
           ))}
           <button type="button" className={styles.addTile} onClick={addGoal}>

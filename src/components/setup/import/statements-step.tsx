@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef } from "react";
-import { Button, Heading, Text } from "@primer/react";
+import { Button, Flash, Heading, Text } from "@primer/react";
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
@@ -28,6 +28,8 @@ interface StatementsStepProps {
   onChange: (drafts: StatementDraft[]) => void;
   onBack: () => void;
   onContinue: () => void;
+  /** Reading the statements for the next step failed. */
+  error?: string | null;
 }
 
 let fileCounter = 0;
@@ -42,6 +44,7 @@ export function StatementsStep({
   onChange,
   onBack,
   onContinue,
+  error,
 }: StatementsStepProps) {
   const input = useRef<HTMLInputElement>(null);
   const ready =
@@ -126,6 +129,12 @@ export function StatementsStep({
           </Button>
         </div>
       )}
+
+      {error ? (
+        <Flash variant="danger" className={styles.flash}>
+          {error}
+        </Flash>
+      ) : null}
 
       <div className={setupStyles.navButtons}>
         <Button

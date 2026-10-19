@@ -37,6 +37,8 @@ import {
   isDebtWizardGoal,
 } from "./setup-types";
 import { GOAL_TYPE_ICON } from "./goal-icons";
+import { ImportedTransactions } from "./import/imported-transactions";
+import type { ImportSummary } from "@/features/onboarding";
 import styles from "./setup.module.css";
 
 const TYPE_SWATCH: Record<BucketType, string> = {
@@ -99,6 +101,19 @@ interface ReviewStepProps {
   onLaunch: () => void;
   launching: boolean;
   error?: string | null;
+  /** Defaults to the manual path's "Step 4 of 4". */
+  eyebrow?: string;
+  /**
+   * Statement-first onboarding: what will be saved from the import, and
+   * D1's choice to keep the transactions or use them for setup only.
+   */
+  statementImport?: {
+    summary: ImportSummary;
+    keep: boolean;
+    onKeepChange: (keep: boolean) => void;
+  } | null;
+  /** The plan came from statements that a reload has since cleared. */
+  statementsCleared?: boolean;
 }
 
 export function ReviewStep({
@@ -111,6 +126,9 @@ export function ReviewStep({
   onLaunch,
   launching,
   error,
+  eyebrow = "Step 4 of 4",
+  statementImport = null,
+  statementsCleared = false,
 }: ReviewStepProps) {
   const selected = useMemo(() => buckets.filter((b) => b.selected), [buckets]);
 
@@ -133,7 +151,7 @@ export function ReviewStep({
   return (
     <div className={styles.stepEnter}>
       <div className={styles.stepHead}>
-        <Eyebrow>Step 4 of 4</Eyebrow>
+        <Eyebrow>{eyebrow}</Eyebrow>
         <Heading as="h1" className={styles.stepTitle}>
           Review your financial plan
         </Heading>
@@ -290,6 +308,17 @@ export function ReviewStep({
           )}
         </Card>
       </div>
+
+      {statementImport ? (
+        <ImportedTransactions {...statementImport} disabled={launching} />
+      ) : null}
+      {statementsCleared && !statementImport ? (
+        <Flash variant="warning" className={styles.reviewError}>
+          The statements were cleared when this page reloaded, so only the plan
+          will be saved. To keep the transactions too, choose Import statements
+          again.
+        </Flash>
+      ) : null}
 
       {error ? (
         <Flash variant="danger" className={styles.reviewError}>
