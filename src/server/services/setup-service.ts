@@ -2,7 +2,7 @@ import {
   bucketGoalCompatibilityError,
   isDebtPurposeGoalType,
 } from "@/domain/goals/bucket-goal-compatibility";
-import { WIZARD_GOAL_TYPE_TO_CANONICAL } from "@/components/setup/setup-types";
+import { WIZARD_GOAL_TYPE_TO_CANONICAL } from "@/features/setup/wizard-goal-types";
 import { isoDateInTimeZone } from "@/lib/dates/time-zone";
 import { parseUtcDate } from "@/lib/dates/utc";
 import { dollarsToCents } from "@/lib/money/serialize";

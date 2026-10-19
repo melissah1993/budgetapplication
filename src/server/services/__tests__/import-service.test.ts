@@ -26,7 +26,22 @@ class FakeImportsRepository implements ImportsRepository {
     this.calls.push({ userId, accountId, hashes: [...hashes] });
     return new Set(hashes.filter((h) => this.ledger.has(h)));
   }
+
+  deleted: string[] = [];
+
+  async deleteImport(importId: string): Promise<number> {
+    this.deleted.push(importId);
+    return 3;
+  }
 }
+
+describe("ImportService.deleteImport", () => {
+  it("deletes through the repository and returns the count", async () => {
+    const repo = new FakeImportsRepository(new Set());
+    expect(await new ImportService(repo).deleteImport(ACCOUNT)).toBe(3);
+    expect(repo.deleted).toEqual([ACCOUNT]);
+  });
+});
 
 describe("ImportService.existingHashes", () => {
   it("returns the hashes the ledger already holds, sorted", async () => {

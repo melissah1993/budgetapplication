@@ -12,7 +12,10 @@ import {
   isDebtPurposeGoalType,
 } from "@/domain/goals/bucket-goal-compatibility";
 import { formatIsoDate } from "@/lib/dates/format";
-import type { GoalType as CanonicalGoalType } from "@/types/finance";
+import {
+  WIZARD_GOAL_TYPE_TO_CANONICAL,
+  type WizardGoalType,
+} from "@/features/setup/wizard-goal-types";
 
 export type BucketType = "essential" | "discretionary" | "savings" | "debt";
 
@@ -31,15 +34,7 @@ export interface Bucket {
   selected: boolean;
 }
 
-export type GoalType =
-  | "emergency_fund"
-  | "debt_payoff"
-  | "savings"
-  | "future_purchase"
-  | "travel"
-  | "home_project"
-  | "retirement"
-  | "custom";
+export type GoalType = WizardGoalType;
 
 export type Priority = "high" | "medium" | "low";
 
@@ -274,19 +269,7 @@ export const STARTER_BUCKETS: Omit<Bucket, "id">[] = [
 ];
 
 /** Wizard goal types map onto the persisted goal_type enum. */
-export const WIZARD_GOAL_TYPE_TO_CANONICAL: Record<
-  GoalType,
-  CanonicalGoalType
-> = {
-  emergency_fund: "emergency_fund",
-  debt_payoff: "debt_payoff",
-  savings: "sinking_fund",
-  future_purchase: "future_purchase",
-  travel: "travel",
-  home_project: "home_maintenance",
-  retirement: "retirement",
-  custom: "custom",
-};
+export { WIZARD_GOAL_TYPE_TO_CANONICAL };
 
 /**
  * Debt-purpose classification defers to the domain so the wizard cannot drift

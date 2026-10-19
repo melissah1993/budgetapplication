@@ -11,6 +11,7 @@ import {
   SetupPlanRuleError,
   SetupService,
 } from "@/server/services/setup-service";
+import type { CategoryKey } from "@/domain/categorization/categories";
 import type { AppSupabaseClient } from "@/server/supabase-client";
 
 /** Serializable bucket sent from the setup wizard (money in whole dollars). */
@@ -20,6 +21,8 @@ export interface SetupBucketInput {
   monthlyTarget: number;
   type: "essential" | "discretionary" | "savings" | "debt";
   limitMode: "none" | "soft" | "hard";
+  /** Statement-first onboarding: the suggestion categories this bucket covers. */
+  categoryKeys?: CategoryKey[];
 }
 
 /** Serializable goal sent from the setup wizard (money in whole dollars). */

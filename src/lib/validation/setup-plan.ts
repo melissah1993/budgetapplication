@@ -1,4 +1,5 @@
 import { z } from "@/lib/validation/zod";
+import { CATEGORY_KEYS } from "@/domain/categorization/categories";
 import { isoDateSchema } from "./finance";
 
 /**
@@ -50,6 +51,14 @@ export const setupBucketSchema = z.object({
   monthlyTarget: dollarsSchema,
   type: z.enum(["essential", "discretionary", "savings", "debt"]),
   limitMode: z.enum(["none", "soft", "hard"]),
+  /**
+   * Statement-first onboarding only: the suggestion categories this bucket
+   * covers, so imported rows land in it. A category belongs to one bucket.
+   */
+  categoryKeys: z
+    .array(z.enum(CATEGORY_KEYS))
+    .max(CATEGORY_KEYS.length)
+    .optional(),
 });
 
 export const setupGoalSchema = z.object({
@@ -109,6 +118,20 @@ export const setupPlanSchema = z
       bucketNames.add(bucket.name);
     });
 
+    const claimedCategories = new Set<string>();
+    plan.buckets.forEach((bucket, index) => {
+      for (const category of bucket.categoryKeys ?? []) {
+        if (claimedCategories.has(category)) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ["buckets", index, "categoryKeys"],
+            message: "includes a category another bucket already covers",
+          });
+        }
+        claimedCategories.add(category);
+      }
+    });
+
     const goalIds = new Set<string>();
     const claimedBucketIds = new Set<string>();
     plan.goals.forEach((goal, index) => {
@@ -149,6 +172,7 @@ const FIELD_LABELS: Record<string, string> = {
   monthlyTarget: "monthly target",
   type: "type",
   limitMode: "limit",
+  categoryKeys: "categories",
   targetAmount: "target amount",
   currentAmount: "current amount",
   targetDate: "target date",
