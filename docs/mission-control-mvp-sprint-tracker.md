@@ -330,7 +330,8 @@ Sprint 1B); Phase 1 is not yet marked Complete — each criterion still has to
 be checked off. Phase 2 work began at the user's request.
 
 **Next task:** manual recategorization with an audit trail (Phase 2), on the
-ledger. Separately: decide when to turn on in production.
+ledger. Separately: decide when to turn on `NEXT_PUBLIC_STATEMENT_ONBOARDING`
+in production.
 
 **Known issue (open):** after a save in a dialog (Budgets, Accounts, Goals),
 the page occasionally keeps showing the old data until the next navigation
