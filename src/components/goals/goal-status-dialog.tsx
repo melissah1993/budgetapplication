@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { usePendingSave } from "@/components/ui/use-pending-save";
 import { Dialog, Flash } from "@primer/react";
 import type { GoalCardView } from "@/features/goals";
 import { setGoalStatusAction } from "@/server/actions/goals";
@@ -23,13 +24,13 @@ export function GoalStatusDialog({
   onClose,
 }: GoalStatusDialogProps) {
   const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [pending, startSave] = usePendingSave();
   const completing = change === "complete";
 
   function confirm() {
     if (pending) return;
     setError(null);
-    startTransition(async () => {
+    startSave(async () => {
       const result = await setGoalStatusAction(
         goal.id,
         completing ? "completed" : "cancelled",

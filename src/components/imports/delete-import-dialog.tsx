@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { usePendingSave } from "@/components/ui/use-pending-save";
 import { Dialog, Flash } from "@primer/react";
 import type { ImportListItem } from "@/features/imports/import-list";
 import { deleteImportAction } from "@/server/actions/imports";
@@ -22,12 +23,12 @@ export function DeleteImportDialog({
   onDeleted,
 }: DeleteImportDialogProps) {
   const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
+  const [pending, startSave] = usePendingSave();
 
   function remove() {
     if (pending) return;
     setError(null);
-    startTransition(async () => {
+    startSave(async () => {
       const result = await deleteImportAction(item.id);
       if (result.ok) {
         onDeleted(result.deleted);

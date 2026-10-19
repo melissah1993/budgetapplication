@@ -1,6 +1,7 @@
 "use client";
 
-import { useId, useRef, useState, useTransition, type FormEvent } from "react";
+import { useId, useRef, useState, type FormEvent } from "react";
+import { usePendingSave } from "@/components/ui/use-pending-save";
 import { Dialog, Flash, FormControl, Select, TextInput } from "@primer/react";
 import {
   CAP_OPTIONS,
@@ -40,7 +41,7 @@ export function BucketFormDialog({ bucket, onClose }: BucketFormDialogProps) {
   const [fieldErrors, setFieldErrors] = useState<
     Partial<Record<BucketFormField, string>>
   >({});
-  const [pending, startTransition] = useTransition();
+  const [pending, startSave] = usePendingSave();
 
   function submit(event?: FormEvent) {
     event?.preventDefault();
@@ -48,7 +49,7 @@ export function BucketFormDialog({ bucket, onClose }: BucketFormDialogProps) {
     setError(null);
     setFieldErrors({});
 
-    startTransition(async () => {
+    startSave(async () => {
       const result = await saveBucketAction({
         id: bucket?.id ?? null,
         name,

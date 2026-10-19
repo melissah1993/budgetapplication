@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { usePendingSave } from "@/components/ui/use-pending-save";
 import { Button, Flash, ProgressBar } from "@primer/react";
 import { GoalIcon, InfoIcon, PlusIcon } from "@primer/octicons-react";
 import { Card } from "@/components/ui/card";
@@ -33,7 +34,7 @@ export function GoalsView({
   const [dialog, setDialog] = useState<OpenDialog>(null);
   const [statusError, setStatusError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [, startTransition] = useTransition();
+  const [, startSave] = usePendingSave();
 
   const closeDialog = () => setDialog(null);
 
@@ -41,7 +42,7 @@ export function GoalsView({
   function setStatus(goalId: string, status: "active" | "paused") {
     setStatusError(null);
     setBusyId(goalId);
-    startTransition(async () => {
+    startSave(async () => {
       const result = await setGoalStatusAction(goalId, status);
       setBusyId(null);
       if (!result.ok) setStatusError(result.error);
