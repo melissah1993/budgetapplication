@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { beginManualSetup, signUp } from "./helpers";
+import { beginManualSetup, diagnoseStaleSave, signUp } from "./helpers";
 
 /**
  * Sprint 1B, ticket 13: the test that proves "one object, two surfaces".
@@ -224,12 +224,20 @@ test("a bucket can be created, renamed, retyped, and restored", async ({
     .click();
   const renameDialog = page.getByRole("dialog");
   await renameDialog.getByLabel(/Name/).fill("Synthetic Pet Supplies");
-  await renameDialog
-    .getByRole("button", { name: "Save changes", exact: true })
-    .click();
-  await expect(renameDialog).toBeHidden();
-  await expect(bucketRow(page, "Synthetic Pet Supplies")).toContainText(
-    "$75.00",
+  await diagnoseStaleSave(
+    page,
+    "/budgets",
+    { body: "Synthetic Pet Supplies", text: "Synthetic Pet Supplies" },
+    async () => {
+      await expect(renameDialog).toBeHidden();
+      await expect(bucketRow(page, "Synthetic Pet Supplies")).toContainText(
+        "$75.00",
+      );
+    },
+    () =>
+      renameDialog
+        .getByRole("button", { name: "Save changes", exact: true })
+        .click(),
   );
   await expect(
     page.getByText("Synthetic Pet Care", { exact: true }),

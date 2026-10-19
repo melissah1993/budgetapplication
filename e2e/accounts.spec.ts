@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { signUp } from "./helpers";
+import { diagnoseStaleSave, signUp } from "./helpers";
 
 /**
  * Phase 2, accounts: add, edit, and close accounts in a real signed-in
@@ -104,11 +104,19 @@ test("accounts feed Safe to Spend's checklist and keep only four digits", async 
     .getByRole("button", { name: "Close Everyday checking", exact: true })
     .click();
   const confirm = page.getByRole("alertdialog");
-  await confirm
-    .getByRole("button", { name: "Close account", exact: true })
-    .click();
-  await expect(confirm).toBeHidden();
-  await expect(page.getByText("Closed accounts (1)")).toBeVisible();
+  await diagnoseStaleSave(
+    page,
+    "/accounts",
+    { body: '"closed":[{', text: "Closed accounts (1)" },
+    async () => {
+      await expect(confirm).toBeHidden();
+      await expect(page.getByText("Closed accounts (1)")).toBeVisible();
+    },
+    () =>
+      confirm
+        .getByRole("button", { name: "Close account", exact: true })
+        .click(),
+  );
   await expect(
     page.getByRole("heading", { name: "Spendable cash" }),
   ).toHaveCount(0);
