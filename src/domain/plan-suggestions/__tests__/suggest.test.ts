@@ -133,6 +133,24 @@ describe("suggested amounts (§6.6)", () => {
     });
   });
 
+  it("a category whose only purchase was set aside reads $0 a month, not missing", () => {
+    const tv = row(CHECKING, "2026-08-14", "outflow", "1200", "CITY OUTLET TV");
+    const result = plan([...groceries(), tv]);
+    expect(result.oneTimeItems).toEqual([
+      expect.objectContaining({ key: tv.key, categoryKey: "shopping" }),
+    ]);
+    expect(category(result, "shopping")).toMatchObject({
+      observed: { medianCents: 0n, meanCents: 0n },
+      suggestedCents: 0n,
+      rule: "discretionary_median",
+    });
+    // Counting it back in gives the usual figures.
+    const counted = plan([...groceries(), tv], {
+      overrides: { includeOneTime: [tv.key] },
+    });
+    expect(category(counted, "shopping")?.observed?.meanCents).toBe(40000n);
+  });
+
   it("T20: with no complete month, categories are shown but nothing is suggested", () => {
     const result = suggestPlan({
       rows: pipeline(dining().slice(0, 1)),

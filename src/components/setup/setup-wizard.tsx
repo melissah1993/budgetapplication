@@ -355,6 +355,12 @@ export function SetupWizard({
             onChange={setGoals}
             onBack={() => (path === "import" ? backToPlan() : goTo(1))}
             onContinue={() => goTo(3)}
+            eyebrow={path === "import" ? "Import statements" : undefined}
+            addBucketHint={
+              path === "import"
+                ? "Go back to the suggested plan and add one"
+                : undefined
+            }
           />
         ) : null}
 
