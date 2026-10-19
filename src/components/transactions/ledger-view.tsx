@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useState } from "react";
 import Form from "next/form";
 import NextLink from "next/link";
 import { Button, Flash, FormControl, Select, TextInput } from "@primer/react";
@@ -29,7 +29,6 @@ const DESCRIPTION =
  * never sent anywhere.
  */
 export function LedgerView(model: LedgerViewModel) {
-  const id = useId();
   const [query, setQuery] = useState("");
   const [shown, setShown] = useState(PAGE);
 
@@ -161,11 +160,8 @@ export function LedgerView(model: LedgerViewModel) {
 
       <div className={styles.searchRow}>
         <FormControl className={styles.search}>
-          <FormControl.Label htmlFor={`${id}-search`}>
-            Search this month
-          </FormControl.Label>
+          <FormControl.Label>Search this month</FormControl.Label>
           <TextInput
-            id={`${id}-search`}
             block
             leadingVisual={SearchIcon}
             value={query}
