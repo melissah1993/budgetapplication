@@ -252,19 +252,20 @@ optimizer UI is not part of the beta.
 
 ## Phase 6 — Beta Readiness
 
-| Item                                                                      | Status      |
-| ------------------------------------------------------------------------- | ----------- |
-| Stripe subscriptions, $2/month founding-member plan                       | Not started |
-| Subscription access controls                                              | Not started |
-| Privacy policy and terms, including backup retention limits               | Not started |
-| Data export (user-initiated, streamed, not stored)                        | Not started |
-| Account deletion, with a deletion record that outlives the account        | Not started |
-| Error monitoring that scrubs financial data before sending                | Not started |
-| Security headers (CSP, frame-ancestors, referrer policy)                  | Not started |
-| Security testing against the threat model in `privacy-architecture.md` §8 | Not started |
-| Financial calculation test review                                         | Not started |
-| Mobile responsiveness pass                                                | Not started |
-| Private alpha, then paid beta release                                     | Not started |
+| Item                                                                             | Status      |
+| -------------------------------------------------------------------------------- | ----------- |
+| Stripe subscriptions, $2/month founding-member plan                              | Not started |
+| Subscription access controls                                                     | Not started |
+| Privacy policy and terms, including backup retention limits                      | Not started |
+| Data export (user-initiated, streamed, not stored)                               | Not started |
+| Account deletion, with a deletion record that outlives the account               | Not started |
+| Error monitoring that scrubs financial data before sending                       | Not started |
+| Security headers (CSP, frame-ancestors, referrer policy)                         | Not started |
+| Security testing against the threat model in `privacy-architecture.md` §8        | Not started |
+| Financial calculation test review                                                | Not started |
+| Mobile responsiveness pass                                                       | Not started |
+| Turn on `NEXT_PUBLIC_STATEMENT_ONBOARDING` in production (Vercel, then redeploy) | Not started |
+| Private alpha, then paid beta release                                            | Not started |
 
 Do not start Stripe work before Phases 1–5 meet their criteria.
 
@@ -331,8 +332,9 @@ be checked off. Phase 2 work began at the user's request.
 
 **Next task:** Phase 3 (paychecks and bills). Phase 0 still needs its
 accessibility and responsive pass, and the money inputs need a screen to use
-them. Separately: decide when to turn
-on `NEXT_PUBLIC_STATEMENT_ONBOARDING` in production.
+them. Turning on `NEXT_PUBLIC_STATEMENT_ONBOARDING` in production is
+scheduled last, just before the private alpha (Phase 6); until then
+`/imports` shows its placeholder in production.
 
 **Known issue (open):** after a save in a dialog (Budgets, Accounts, Goals),
 the page occasionally keeps showing the old data until the next navigation
