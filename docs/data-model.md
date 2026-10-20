@@ -124,6 +124,21 @@ erDiagram
 - Writes: `save_financial_account(...)` creates or edits an account and, when a balance is given, records it with a snapshot, in one transaction; on an edit, no balance leaves the balance and its date unchanged. `set_financial_account_closed(id, closed)` closes or reopens. Both are `SECURITY INVOKER` and audited with ids only.
 - Whether roles should change what counts as spendable (for example, excluding a bills account) is a Safe to Spend decision for Phase 4. Today spendable cash is still non-emergency checking and cash.
 
+### Pay schedules
+
+Migration `20261021120000_pay_schedules.sql` (US-070, criterion 3.1):
+
+- `paycheck_schedules` holds when a user is paid: `cadence`, `amount_cents` (expected net pay per paycheck), `anchor_date`, `pay_day`, `second_pay_day`, `weekend_rule`, and `is_active` (false is paused). Rows are written directly under RLS; there is no write function.
+- What each cadence stores (CHECK `paycheck_schedules_days_fit_cadence`):
+  - `biweekly`: `anchor_date` is a payday; paydays repeat every 14 days from it. No days.
+  - `semimonthly`: `pay_day` (1–28) and a later `second_pay_day` (up to 31).
+  - `monthly`: `pay_day` only.
+  - `irregular` and `manual` have no projected dates and are not offered by the app yet.
+- For semimonthly and monthly, `anchor_date` is the date the schedule applies from; no payday is projected before it. A day past a month's end (31 in April) is that month's last day.
+- `weekend_rule` is `previous_business_day`, `next_business_day`, or `none`. Biweekly schedules always store `none`.
+- Paydays are projected on read by `src/domain/paychecks/schedule.ts` and are never stored. The `paychecks` table (expected vs received instances) is still unwritten; it will hold a paycheck once one is marked received or skipped.
+- Safe to Spend's next paycheck is the earliest projected payday across active schedules.
+
 ### Imports
 
 Migration `20261015180000_canonical_transactions.sql` (ONB-1). Design: [statement-onboarding.md](statement-onboarding.md) §3.

@@ -195,14 +195,14 @@ export function PaychecksView({ schedules, next, months }: PaychecksViewModel) {
                   as="section"
                   aria-labelledby={`month-${month.month}`}
                 >
-                  <div className={styles.sectionHead}>
+                  <div className={styles.monthHead}>
                     <h3
                       id={`month-${month.month}`}
                       className={styles.sectionHeading}
                     >
                       {month.monthLabel}
                     </h3>
-                    <span className={styles.sectionTotal}>
+                    <span className={styles.monthTotal}>
                       {month.totalLabel}
                     </span>
                   </div>

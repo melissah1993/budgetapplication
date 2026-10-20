@@ -72,6 +72,9 @@
 6. Allocations cannot exceed paycheck net income unless explicitly funded from existing cash.
 7. Unallocated paycheck money must remain visible.
 8. A planned allocation is not complete until transferred or paid.
+9. A payday set for a day the month doesn't have (the 31st in April) falls on that month's last day, never in the following month.
+10. Each schedule says where a payday that lands on a weekend is paid: the business day before, the business day after, or the weekend day itself. Bank holidays are not modeled, and projected paydays say so.
+11. Upcoming paydays are projected from active schedules on read. A paused schedule projects nothing.
 
 ## Safe to spend
 
