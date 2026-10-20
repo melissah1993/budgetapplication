@@ -29,7 +29,7 @@ export interface AccountRowView {
   institution: string | null;
   /** e.g. "•••• 1234", or null when no digits were given. */
   masked: string | null;
-  /** e.g. "$1250.00", or "$3400.00 owed" for a debt. */
+  /** e.g. "$1,250.00", or "$3,400.00 owed" for a debt. */
   balanceLabel: string;
   /** e.g. "Balance as of Oct 15, 2026", or that it was never confirmed. */
   balanceDateLabel: string;

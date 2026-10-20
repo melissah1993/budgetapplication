@@ -132,7 +132,7 @@ describe("StatementsStep and StatementCard", () => {
     expect(html).toContain("checking.csv");
     expect(html).toContain("Do these read the right way round?");
     expect(html).toContain("Money out $4.50");
-    expect(html).toContain("Money in $2000.00");
+    expect(html).toContain("Money in $2,000.00");
     expect(html).toContain("2 transactions read");
     expect(html).toContain("Choose the account this statement is from.");
     expect(html).toContain("Confirm the sample rows read the right way round.");

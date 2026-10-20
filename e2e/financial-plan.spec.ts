@@ -160,7 +160,7 @@ test("a plan made in setup is the same plan on every screen", async ({
     .click();
   await expect(goalDialog).toBeHidden();
   await expect(goalCard(page, "Wedding Travel")).toContainText(
-    "$0.00 / $5000.00",
+    "$0.00 / $5,000.00",
   );
   // A larger target over the same months needs more each month; the bucket
   // still gives what it gave.
@@ -316,7 +316,7 @@ test("a goal can be created, paused, archived, and relinked", async ({
     .click();
   await expect(createDialog).toBeHidden();
   const laptop = goalCard(page, "Synthetic Laptop Fund");
-  await expect(laptop).toContainText("$0.00 / $1200.00");
+  await expect(laptop).toContainText("$0.00 / $1,200.00");
   await expect(laptop).toContainText("Funded by Savings · $400.00 / mo");
   await expect(laptop).toContainText("Projected completion");
   // Goals are archived, never deleted.

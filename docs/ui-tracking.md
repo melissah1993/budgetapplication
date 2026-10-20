@@ -514,7 +514,7 @@ Current behavior — each of these is a rule, not a styling choice:
 - **Active goals** read the same rows as setup. A savings goal shows funded / target, its funding bucket, and a labeled projection. A goal with no bucket reads "No funding source". A debt goal shows "Starting balance" and "Forecast unavailable — debt projections require APR history" — no progress bar and no date.
 - Before setup is finished there is no plan to show; the card says so and links to setup.
 
-Known UI debt: amounts render without thousands separators (`$2000.00`) because `formatCents` does no grouping; fix with the shared `Money` component.
+Amounts are grouped by thousands (`$2,000.00`): `formatCents` in `src/lib/money/format.ts` is the one formatter, and the setup wizard's `formatUSD` and the plan view's `formatMoney` delegate to it.
 
 Target content once the later phases ship:
 
@@ -653,23 +653,25 @@ Color must never be the only state indicator.
 
 # Shared Component Tracker
 
-| Component                | Purpose                       | Status                                                              |
-| ------------------------ | ----------------------------- | ------------------------------------------------------------------- |
-| `Money`                  | Consistent currency rendering | Planned                                                             |
-| `Card`                   | Bordered surface              | Built                                                               |
-| `FinancialMetric`        | Tabular-numeral figure        | Built                                                               |
-| `PageHeader`             | Page title block              | Built                                                               |
-| `PlannedFeature`         | "Not built yet" route state   | Built                                                               |
-| `MetricCard`             | Primary financial metric      | Composed from `Card` + `FinancialMetric`; no separate component yet |
-| `StatusBadge`            | Semantic state (icon + label) | Built                                                               |
-| `BudgetProgress`         | Planned vs actual             | Planned                                                             |
-| `GoalProgress`           | Goal funding status           | Planned                                                             |
-| `MoneyBreakdown`         | Explain calculated totals     | Planned                                                             |
-| `FinancialTable`         | Dense financial records       | Planned                                                             |
-| `EmptyState`             | First-use guidance            | Built                                                               |
-| `ConfirmFinancialAction` | Sensitive action confirmation | Planned                                                             |
-| `DateHorizon`            | Calculation period            | Planned                                                             |
-| `ProjectionBadge`        | Projected vs actual           | Planned                                                             |
+| Component                | Purpose                        | Status                                                              |
+| ------------------------ | ------------------------------ | ------------------------------------------------------------------- |
+| `Money`                  | Consistent currency rendering  | Built; used for the ledger's signed amounts                         |
+| `CurrencyInput`          | Dollar entry, cents or dollars | Built; not yet used by a screen                                     |
+| `PercentageInput`        | Rate entry, basis points or %  | Built; not yet used by a screen                                     |
+| `Card`                   | Bordered surface               | Built                                                               |
+| `FinancialMetric`        | Tabular-numeral figure         | Built                                                               |
+| `PageHeader`             | Page title block               | Built                                                               |
+| `PlannedFeature`         | "Not built yet" route state    | Built                                                               |
+| `MetricCard`             | Primary financial metric       | Composed from `Card` + `FinancialMetric`; no separate component yet |
+| `StatusBadge`            | Semantic state (icon + label)  | Built                                                               |
+| `BudgetProgress`         | Planned vs actual              | Planned                                                             |
+| `GoalProgress`           | Goal funding status            | Planned                                                             |
+| `MoneyBreakdown`         | Explain calculated totals      | Planned                                                             |
+| `FinancialTable`         | Dense financial records        | Planned                                                             |
+| `EmptyState`             | First-use guidance             | Built                                                               |
+| `ConfirmFinancialAction` | Sensitive action confirmation  | Planned                                                             |
+| `DateHorizon`            | Calculation period             | Planned                                                             |
+| `ProjectionBadge`        | Projected vs actual            | Planned                                                             |
 
 Build shared components from repeated needs rather than speculatively.
 

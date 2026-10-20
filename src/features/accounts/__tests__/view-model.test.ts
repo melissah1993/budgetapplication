@@ -40,7 +40,7 @@ describe("buildAccountsViewModel", () => {
     expect(group).toMatchObject({
       label: "Spendable cash",
       description: "Checking and cash. Counts toward Safe to Spend.",
-      totalLabel: "$1500.50",
+      totalLabel: "$1,500.50",
     });
     expect(group?.accounts[0]).toMatchObject({
       name: "Everyday checking",
@@ -48,7 +48,7 @@ describe("buildAccountsViewModel", () => {
       roleLabel: "Spending",
       institution: "Example Bank",
       masked: "•••• 1234",
-      balanceLabel: "$1500.50",
+      balanceLabel: "$1,500.50",
       balanceDateLabel: "Balance as of Oct 15, 2026",
     });
   });
@@ -66,8 +66,8 @@ describe("buildAccountsViewModel", () => {
     expect(group?.description).toContain(
       "Available credit is never counted as cash",
     );
-    expect(group?.totalLabel).toBe("$3400.00 owed");
-    expect(group?.accounts[0]?.balanceLabel).toBe("$3400.00 owed");
+    expect(group?.totalLabel).toBe("$3,400.00 owed");
+    expect(group?.accounts[0]?.balanceLabel).toBe("$3,400.00 owed");
   });
 
   it("says when a balance was never confirmed", () => {

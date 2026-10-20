@@ -67,7 +67,7 @@ describe("buildBudgetsViewModel", () => {
     const model = buildBudgetsViewModel(plan);
 
     expect(model.monthLabel).toBe("October 2026");
-    expect(model.totalPlanned).toBe("$2550.50");
+    expect(model.totalPlanned).toBe("$2,550.50");
   });
 
   it("groups buckets by purpose in a fixed order, keeping their own order", () => {

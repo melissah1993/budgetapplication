@@ -47,17 +47,17 @@ The current redesign is kept as is. Do not reintroduce the earlier themed
 copy ("Flight Deck", "All systems go", and similar); see `ui-tracking.md`
 UX-009.
 
-| Item                                                                                                     | Status              | Notes                                                                   |
-| -------------------------------------------------------------------------------------------------------- | ------------------- | ----------------------------------------------------------------------- |
-| Design tokens (color, spacing, radius, type scale)                                                       | Persisted and wired | `src/app/globals.css`                                                   |
-| Light / dark / match-system theme                                                                        | Persisted and wired | Stored in the `mc-color-mode` cookie; toggle in sidebar, login, landing |
-| Core primitives (`Card`, `FinancialMetric`, `PageHeader`, `StatusBadge`, `EmptyState`, `PlannedFeature`) | Persisted and wired | In use across the app                                                   |
-| Sidebar shell, responsive drawer                                                                         | Persisted and wired |                                                                         |
-| Login, landing page, setup wizard restyle                                                                | Persisted and wired |                                                                         |
-| Dashboard on the new primitives                                                                          | Persisted and wired |                                                                         |
-| Money inputs (`CurrencyInput`, `PercentageInput`)                                                        | Not started         | Design-refresh ticket 4. The wizard still uses plain number inputs.     |
-| Shared `Money` display component with locale grouping                                                    | Not started         | `formatCents` renders `$2000.00` with no thousands separator.           |
-| Accessibility and responsive verification pass                                                           | Not started         | Required before Phase 0 can be marked Complete.                         |
+| Item                                                                                                     | Status              | Notes                                                                                                                |
+| -------------------------------------------------------------------------------------------------------- | ------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Design tokens (color, spacing, radius, type scale)                                                       | Persisted and wired | `src/app/globals.css`                                                                                                |
+| Light / dark / match-system theme                                                                        | Persisted and wired | Stored in the `mc-color-mode` cookie; toggle in sidebar, login, landing                                              |
+| Core primitives (`Card`, `FinancialMetric`, `PageHeader`, `StatusBadge`, `EmptyState`, `PlannedFeature`) | Persisted and wired | In use across the app                                                                                                |
+| Sidebar shell, responsive drawer                                                                         | Persisted and wired |                                                                                                                      |
+| Login, landing page, setup wizard restyle                                                                | Persisted and wired |                                                                                                                      |
+| Dashboard on the new primitives                                                                          | Persisted and wired |                                                                                                                      |
+| Money inputs (`CurrencyInput`, `PercentageInput`)                                                        | UI only             | Design-refresh ticket 4. Built and unit tested; no screen uses them yet (the wizard still uses plain number inputs). |
+| Shared `Money` display component with locale grouping                                                    | Persisted and wired | `formatCents` groups thousands (`$2,000.00`) on every screen; `Money` renders the ledger's signed amounts.           |
+| Accessibility and responsive verification pass                                                           | Not started         | Required before Phase 0 can be marked Complete.                                                                      |
 
 ---
 
@@ -329,8 +329,9 @@ browser tests that pass locally and in CI (see Phase 1 browser evidence under
 Sprint 1B); Phase 1 is not yet marked Complete — each criterion still has to
 be checked off. Phase 2 work began at the user's request.
 
-**Next task:** Phase 0's remaining design-system items (money inputs and a
-shared money display), then Phase 3 (paychecks and bills). Separately: decide when to turn
+**Next task:** Phase 3 (paychecks and bills). Phase 0 still needs its
+accessibility and responsive pass, and the money inputs need a screen to use
+them. Separately: decide when to turn
 on `NEXT_PUBLIC_STATEMENT_ONBOARDING` in production.
 
 **Known issue (open):** after a save in a dialog (Budgets, Accounts, Goals),
