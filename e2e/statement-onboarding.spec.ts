@@ -342,6 +342,33 @@ test("a plan suggested from statements is saved, and imports can be deleted and 
       .filter({ hasText: /^Groceries \(/ }),
   ).toContainText("$450.00 planned");
 
+  // --- The ledger: the approved transactions, once, totalled by hand ------
+  // September: 7 checking rows, 1 savings, 5 card. Spending is the
+  // purchases ($120 + $150 + $40 + $15.49 + $30) plus the confirmed $100
+  // cash, less the $10 refund; card payments and transfers never count.
+  await page.goto("/transactions?month=2026-09");
+  await expect(
+    page.getByRole("heading", { name: "September 2026" }),
+  ).toBeVisible();
+  await expect(page.getByText("13 transactions")).toBeVisible();
+  const totals = page.getByRole("list", {
+    name: "Totals for September 2026",
+  });
+  await expect(
+    totals.getByRole("listitem").filter({ hasText: /^Spending/ }),
+  ).toContainText("$445.49");
+  await expect(
+    totals.getByRole("listitem").filter({ hasText: /^Income/ }),
+  ).toContainText("$4000.00");
+  await expect(
+    totals.getByRole("listitem").filter({ hasText: /^Moved between accounts/ }),
+  ).toContainText("$300.00");
+  await page.getByLabel("Search this month").fill("acme");
+  await expect(page.getByText("1 of 13 match")).toBeVisible();
+  await expect(
+    page.getByRole("row").filter({ hasText: "ACME WIDGETS" }),
+  ).toContainText("Money out $150.00");
+
   // --- Imports: the setup import, once -------------------------------------
   await page.goto("/imports");
   const setupImport = importItem(page, /^Statements imported during setup/);
