@@ -121,6 +121,7 @@ count as met once CI's `e2e` job passes them.
 | 3.6 | Every bill due before the next paycheck appears in the upcoming-obligations list with its amount and date.          | Unit test  |
 | 3.7 | A variable bill uses its conservative estimate until the actual amount is known.                                    | Unit test  |
 | 3.8 | A bill due on the 31st falls on the last day of shorter months, never in the following month.                       | Unit test  |
+| 3.9 | Pay or bills found during statement onboarding are saved only when the user approves each one (ONB-15 and ONB-16).  | Playwright |
 
 ---
 
@@ -176,6 +177,7 @@ count as met once CI's `e2e` job passes them.
 | 6.14 | Account deletion leaves a deletion record (hashed id, time, reason) and no other row for that user.                       | Integration test             |
 | 6.15 | The privacy policy states what is collected, what is never collected, retention per data type, and backup limitations.    | Manual check                 |
 | 6.16 | No production secret is present in any developer environment file.                                                        | Manual check                 |
+| 6.17 | No foreign key between user-owned tables can point at another user's row, except those on an allowlist that CI checks.    | CI check                     |
 
 ---
 

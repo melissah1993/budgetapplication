@@ -1,6 +1,6 @@
 # Mission Control — Statement-First Onboarding
 
-**Status: approved 2026-10-15.** Decisions D1–D7 were accepted as recommended, along with the roadmap and rule changes. Implementation follows the tickets in §10; their status is in the tracker.
+**Status: approved 2026-10-15; ONB-0 to ONB-14 shipped.** Decisions D1–D7 were accepted as recommended, along with the roadmap and rule changes. Implementation followed the tickets in §10; their status is in the tracker. §11 reviews the design against the updated brief of 2026-10-20 and adds D8–D10 (approved 2026-10-20) and ONB-15 to ONB-18.
 
 Statement-first onboarding becomes the recommended way to set up Mission Control. The user imports recent statements and reviews their spending, categorized. Mission Control then suggests monthly buckets, which the user edits and approves as their plan. Manual setup stays as an equal alternative.
 
@@ -605,3 +605,100 @@ Each ticket is one PR. It updates the tracker and passes the pre-flight checks. 
 | ONB-14 | **Imports page**: list imports (label, accounts, coverage, row count) and delete one. It reuses the pipeline for imports after onboarding.                                                                                                                                | ONB-9                | Playwright: importing the same file twice adds 0 (criterion 2.5)                                      |
 
 The transaction ledger, manual recategorization with audit, and the remaining Phase 2 rows build on ONB-1 to ONB-9 and are tracked in Phase 2 as before.
+
+---
+
+## 11. Review against the updated brief (2026-10-20)
+
+**Status: D8–D10 approved 2026-10-20 as recommended.** Nothing in this section is implemented yet; ONB-15 to ONB-18 are scheduled in the tracker.
+
+The updated brief asks for the design already approved on 2026-10-15 (§0–§10), and ONB-0 to ONB-14 have shipped and are tested end to end, behind `NEXT_PUBLIC_STATEMENT_ONBOARDING`. What changed since approval is Phase 3: pay schedules (`/paychecks`) and recurring bills (`/bills`) now exist. D2 deferred both to Phase 3 ("the same input creates the paycheck schedule"), so this review adds the hand-off and leaves the approved design as it is.
+
+### 11.1 The brief, step by step
+
+| #   | Brief                                         | Where it lives                                                              | Status                                                                                      |
+| --- | --------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| 1   | Choose import-based or manual setup           | `path-choice-step.tsx` (ONB-10); manual setup unchanged                     | Tested end-to-end                                                                           |
+| 2   | Import transactions, CSV first                | `src/lib/csv`, `statement-draft.ts`, statements step (ONB-2, ONB-3, ONB-10) | Tested end-to-end                                                                           |
+| 3   | Normalize and deduplicate                     | `src/domain/ingestion` (ONB-4); ledger dedup index (ONB-1)                  | Tested end-to-end                                                                           |
+| 4   | Detect transfers and card payments            | `classify-movements.ts` (ONB-5)                                             | Tested end-to-end                                                                           |
+| 5   | Categorize; find recurring obligations        | `src/domain/categorization` (ONB-6); recurring detection §6.4 (ONB-7)       | Tested end-to-end                                                                           |
+| 6   | Observed monthly spending by category         | §6.5 (ONB-7); one definition shared with the ledger                         | Tested end-to-end                                                                           |
+| 7   | Explainable suggested buckets                 | `src/domain/plan-suggestions` (ONB-8): months used, rule, confidence        | Tested end-to-end                                                                           |
+| 8   | History shown apart from proposals            | Plan step: observed and suggested columns (ONB-12; criterion 2.21)          | Tested end-to-end                                                                           |
+| 9   | Edit, recategorize, merge, split, remove      | §6.8 overrides; `mergeSuggestions`, `splitSuggestion`, `removeSuggestion`   | Tested end-to-end                                                                           |
+| 10  | Validate against known income and obligations | §6.7 V1–V7; income panel (ONB-12)                                           | Income: entered, not saved (D2). Obligations: suggested essentials only. **ONB-15, ONB-16** |
+| 11  | Save through existing persistence services    | `complete_statement_onboarding` runs `save_setup_plan` (ONB-9)              | Tested end-to-end                                                                           |
+| 12  | Continue to goals and the dashboard           | Goals, Review, and Completion steps reused                                  | Tested end-to-end                                                                           |
+
+Privacy, correctness, and architecture items in the brief:
+
+| Brief                                                        | Where                                                                              | Status            |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------------------- | ----------------- |
+| Statements never stored; parsed locally; never sent to AI    | `privacy-architecture.md` §3; D3                                                   | In place          |
+| No financial records or file contents in logs                | ONB-0 logger and lint                                                              | In place          |
+| Only normalized data, only after approval; imports deletable | D3, D7; `delete_import_batch`                                                      | Tested end-to-end |
+| Temporary processing, backups, failure cleanup documented    | `privacy-architecture.md` §3, §7                                                   | Documented        |
+| Transfers, card payments, savings moves are not spending     | ONB-5; criteria 2.12–2.16                                                          | Tested end-to-end |
+| Refunds and reimbursements                                   | ONB-5, ONB-7                                                                       | Tested end-to-end |
+| Incomplete months detected                                   | §6.3; criterion 2.20                                                               | Tested end-to-end |
+| History is not presented as a safe future budget             | §6.6 wording; "Spending relied on credit" (V5)                                     | Tested end-to-end |
+| Assumptions and confidence shown                             | Every suggestion (criterion 2.21)                                                  | Tested end-to-end |
+| Explicit approval before persisting                          | Approval step; D4 acknowledgment                                                   | Tested end-to-end |
+| One ingestion pipeline that Plaid can feed later             | §2; canonical `source`, `external_id`                                              | In place          |
+| Recommendation logic apart from ingestion, persistence, UI   | `src/domain/plan-suggestions` is pure                                              | In place          |
+| Reuse setup services and the bucket → goal model             | No new planning model (§0)                                                         | In place          |
+| Recommended setup experience                                 | Flag is off in production; turning it on is the last task before the private alpha | Scheduled         |
+
+### 11.2 Gaps and proposed decisions
+
+| #   | Question                                                                | Recommendation                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| --- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| D8  | Is the take-home pay entered during onboarding saved as a pay schedule? | **Yes, when the user ticks "Save as my pay schedule"** (off by default). The income panel gains the payday fields `/paychecks` uses, validated by the same `payScheduleFormSchema`. It is saved through `PaySchedulesService` right after the plan commits. If that save fails, the plan stands and Completion says to add the schedule on Paychecks: the two are independent, so this needs no change to the atomic RPC.             |
+| D9  | Are recurring charges found in the statements offered as bills?         | **Yes, as suggestions the user ticks one by one**, all off by default, saved through `BillsService` after the commit, as in D8. Only monthly, quarterly, and annual series with a stable amount or a clear range are offered.                                                                                                                                                                                                         |
+| D10 | Does Safe to Spend reserve a bill paid from a credit card?              | **No.** A card-paid bill is cash only when the card is paid, and the card's payment is already an obligation, so reserving both would count the money twice (`rules.md` Credit cards). Safe to Spend should reserve only bills paid from cash accounts. This affects bills already shipped, but Safe to Spend's amount is withheld until Phase 4, so no user sees a wrong number. Fix it in the Phase 4 review, together with ONB-16. |
+
+### 11.3 Bills from recurring charges (D9)
+
+Input: the recurring series from §6.4, each with its merchant, category, account, cadence, dates, and amounts.
+
+1. **Offer** a series §6.4 detects whose cadence is monthly, quarterly, or annual; its occurrence and coverage rules apply unchanged. Weekly, biweekly, and semimonthly series are not offered as bills.
+   - §6.4 holds amounts to ±5% (or $2) of the median, which leaves out utilities. For bill suggestions only, a **variable series** is also accepted: intervals that fit the cadence and amounts within ±40% of the median. It never feeds §6.6's fixed-amount rule.
+2. **Name:** the merchant's display name.
+3. **Due day:** the most recent occurrence's day of the month, labeled "Charged around the Nth — check your bill's due date". A posting date is not a due date.
+4. **Amount:** fixed when every occurrence is the same to the cent. Otherwise variable, with the **largest** observed amount as the conservative estimate (`rules.md` Bills #5), and the range shown.
+5. **Paid from:** the account the charges appeared on. A card-paid bill is labeled "Paid by card" (D10).
+6. **Essential:** housing, utilities, insurance, debt, and childcare categories; everything else optional. The user can change it.
+7. **Approval:** nothing is saved unless ticked. An approved bill is also an obligation in validation V2, replacing the essentials estimate for its category.
+
+Test cases (unit, `src/domain/plan-suggestions`):
+
+| #   | Case                                                     | Expected                                             |
+| --- | -------------------------------------------------------- | ---------------------------------------------------- |
+| B1  | Rent: $1,450.00 on the 1st, three months                 | Fixed monthly, due the 1st, essential                |
+| B2  | Electric: $96.12, $131.40, $118.05 around the 20th       | A variable series: estimate $131.40, range shown     |
+| B3  | A streaming charge on a credit card                      | Optional, paid from the card, labeled "Paid by card" |
+| B4  | Two charges a year apart, within 13 months of statements | Annual, due month from the latest charge             |
+| B5  | A weekly coffee habit                                    | Not offered                                          |
+| B6  | Charges on the 31st, 30th, and 28th                      | Due day 31: the last day of shorter months           |
+| B7  | One month of data                                        | Nothing offered (§6.4 needs 3 occurrences)           |
+| B8  | A series the user excluded as a transfer or refund       | Not offered                                          |
+| B9  | Nothing ticked                                           | No bill saved; the plan saves as before              |
+| B10 | Amounts $40, $90, $41 (outside ±40%)                     | Not offered                                          |
+
+### 11.4 Risks added by this review
+
+- **Privacy:** none new. Bill names come from merchant names that the ledger already keeps; payday dates live in `paycheck_schedules` (Restricted). Nothing leaves the browser before approval.
+- **Correctness:** a posting date read as a due date (labeled, editable); a seasonal bill underestimated by three months of history (labeled an estimate, with confidence); a card-paid bill counted twice (D10).
+- **Security:** pay schedules and bills are written under RLS, and a bill's account is held to the user by a composite key. `paychecks` and `paycheck_allocations` get composite keys before the app writes them (`privacy-architecture.md` G17).
+
+### 11.5 Tickets
+
+| #      | Ticket                                                                                                               | Depends on   | Done when                                                                                    |
+| ------ | -------------------------------------------------------------------------------------------------------------------- | ------------ | -------------------------------------------------------------------------------------------- |
+| ONB-15 | **Income → pay schedule** (D8): payday fields in the income panel; optional save after the commit.                   | D8           | Unit tests; the statement-onboarding e2e saves a schedule and `/paychecks` shows its paydays |
+| ONB-16 | **Recurring charges → bills** (D9): `suggestBills`, a "Bills we found" panel, optional save; approved bills feed V2. | D9, D10      | B1–B9; e2e: a ticked bill appears on `/bills`, an unticked one does not                      |
+| ONB-17 | **Manual path next steps:** Completion links to Paychecks and Bills when neither exists.                             | —            | Render test for both paths                                                                   |
+| ONB-18 | **Card-paid bills in Safe to Spend** (D10): reserve only bills paid from cash accounts.                              | D10; Phase 4 | Unit test: a card-paid bill is not reserved; the card's payment still is                     |
+
+The statement path stays behind its flag until the last task before the private alpha. ONB-15 to ONB-17 follow marking paychecks received and assigning bills to paychecks in Phase 3; ONB-18 belongs to the Phase 4 review.
