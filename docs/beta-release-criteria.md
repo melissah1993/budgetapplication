@@ -111,16 +111,17 @@ count as met once CI's `e2e` job passes them.
 
 ## Phase 3 — Paychecks + Bills
 
-| #   | Criterion                                                                                                           | Evidence   |
-| --- | ------------------------------------------------------------------------------------------------------------------- | ---------- |
-| 3.1 | A user can define biweekly, semimonthly, and monthly pay schedules and see the resulting paycheck dates.            | Playwright |
-| 3.2 | A three-paycheck month is detected from actual dates for at least three different anchor dates.                     | Unit test  |
-| 3.3 | Expected income is not counted as available until the paycheck is marked received.                                  | Unit test  |
-| 3.4 | A user can add a recurring bill with amount, due date, funding account, and essential/discretionary classification. | Playwright |
-| 3.5 | Autopay status and funded status are shown as separate facts.                                                       | Playwright |
-| 3.6 | Every bill due before the next paycheck appears in the upcoming-obligations list with its amount and date.          | Unit test  |
-| 3.7 | A variable bill uses its conservative estimate until the actual amount is known.                                    | Unit test  |
-| 3.8 | A bill due on the 31st falls on the last day of shorter months, never in the following month.                       | Unit test  |
+| #   | Criterion                                                                                                                    | Evidence   |
+| --- | ---------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| 3.1 | A user can define biweekly, semimonthly, and monthly pay schedules and see the resulting paycheck dates.                     | Playwright |
+| 3.2 | A three-paycheck month is detected from actual dates for at least three different anchor dates.                              | Unit test  |
+| 3.3 | Expected income is not counted as available until the paycheck is marked received.                                           | Unit test  |
+| 3.4 | A user can add a recurring bill with amount, due date, funding account, and essential/discretionary classification.          | Playwright |
+| 3.5 | Autopay status and funded status are shown as separate facts.                                                                | Playwright |
+| 3.6 | Every bill due before the next paycheck appears in the upcoming-obligations list with its amount and date.                   | Unit test  |
+| 3.7 | A variable bill uses its conservative estimate until the actual amount is known.                                             | Unit test  |
+| 3.8 | A bill due on the 31st falls on the last day of shorter months, never in the following month.                                | Unit test  |
+| 3.9 | Pay or bills found during statement onboarding are saved only when the user approves each one (proposed, ONB-15 and ONB-16). | Playwright |
 
 ---
 
@@ -176,6 +177,7 @@ count as met once CI's `e2e` job passes them.
 | 6.14 | Account deletion leaves a deletion record (hashed id, time, reason) and no other row for that user.                       | Integration test             |
 | 6.15 | The privacy policy states what is collected, what is never collected, retention per data type, and backup limitations.    | Manual check                 |
 | 6.16 | No production secret is present in any developer environment file.                                                        | Manual check                 |
+| 6.17 | No foreign key between user-owned tables can point at another user's row, except those on an allowlist that CI checks.    | CI check                     |
 
 ---
 

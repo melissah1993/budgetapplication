@@ -398,6 +398,21 @@ Supported:
 
 **As a user,** I want Mission Control to recognize that autopay does not mean funded, **so that** I know whether the cash is actually reserved.
 
+## US-075 — Start my pay schedule from setup
+
+**As a user setting up from statements,** I want the take-home pay I enter while reviewing my plan to become my pay schedule, **so that** I don't enter it twice.
+
+- It is saved only if I choose to, after my plan is saved.
+- It asks for the same payday details as Paychecks.
+
+## US-076 — Start my bills from my statements
+
+**As a user setting up from statements,** I want the recurring charges Mission Control finds to be offered as bills, **so that** I don't type in rent and utilities by hand.
+
+- Each one is off until I tick it; nothing is saved without my approval.
+- A charge that varies uses the highest amount seen as its estimate, and shows the range.
+- The day it was charged is labeled as a guess at the due date, and I can change it.
+
 ---
 
 # Epic 9 — Safe to Spend
@@ -648,6 +663,7 @@ This sprint is critical because all downstream calculations depend on distinguis
 ## Sprint 4 — Paychecks and Bills
 
 - US-070 through US-074
+- US-075 and US-076 (proposed 2026-10-20, after review)
 
 ## Sprint 5 — Safe to Spend
 
