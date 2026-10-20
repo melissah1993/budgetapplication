@@ -116,7 +116,8 @@ describe("buildPaychecksViewModel", () => {
       },
     });
     expect(model.recent[1]).toMatchObject({
-      outcomeLabel: "Received Thu, Oct 1, 2026 · $1,842.50",
+      outcomeLabel: "Received Thu, Oct 1, 2026",
+      amountLabel: "$1,842.50",
       undo: { scheduleId: "b", expectedOn: "2026-10-02" },
     });
   });

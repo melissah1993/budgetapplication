@@ -62,7 +62,7 @@ export function PaydayItem({
               aria-label={`Mark skipped: ${label}`}
               onClick={() => onSkip(payday.mark!)}
             >
-              Skipped
+              Mark skipped
             </Button>
           </span>
         ) : payday.undo ? (

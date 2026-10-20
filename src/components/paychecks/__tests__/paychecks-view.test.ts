@@ -112,7 +112,8 @@ describe("PaychecksView", () => {
         },
       ],
     );
-    expect(html).toContain("Received Thu, Oct 15, 2026 · $1,842.50");
+    expect(html).toContain("Received Thu, Oct 15, 2026");
+    expect(html).toContain("$1,842.50");
     expect(html).toContain('aria-label="Undo: Main job, Fri, Oct 16, 2026"');
     expect(html).not.toContain(
       'aria-label="Mark received: Main job, Fri, Oct 16, 2026"',

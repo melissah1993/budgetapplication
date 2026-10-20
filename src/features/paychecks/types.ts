@@ -54,10 +54,10 @@ export interface PaydayView {
   key: string;
   dateLabel: string;
   scheduleName: string;
-  /** The expected amount. */
+  /** What arrived once received; otherwise the expected amount. */
   amountLabel: string;
   status: PaycheckStatus;
-  /** "Received Fri, Oct 16 · $1,842.50", "Skipped", or null while expected. */
+  /** "Received Fri, Oct 16, 2026", "Skipped", or null while expected. */
   outcomeLabel: string | null;
   /** Null when this payday can't be marked: too far off, or its schedule is paused. */
   mark: PaycheckMarkValues | null;

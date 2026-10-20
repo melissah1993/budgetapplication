@@ -181,11 +181,14 @@ export function buildPaychecksViewModel(
       key: `${i.scheduleId}:${i.expectedOn}`,
       dateLabel,
       scheduleName,
-      amountLabel: formatCents(i.expectedAmountCents),
+      // What arrived, once it has; otherwise what's expected.
+      amountLabel: formatCents(
+        i.status === "received" ? i.actualAmountCents! : i.expectedAmountCents,
+      ),
       status: i.status,
       outcomeLabel:
         i.status === "received"
-          ? `Received ${formatPayday(i.receivedOn!)} · ${formatCents(i.actualAmountCents!)}`
+          ? `Received ${formatPayday(i.receivedOn!)}`
           : i.status === "skipped"
             ? "Skipped"
             : null,

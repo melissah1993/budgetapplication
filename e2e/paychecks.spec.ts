@@ -199,7 +199,8 @@ test("a payday is marked received, undone, and marked skipped", async ({
     .getByRole("button", { name: "Mark received", exact: true })
     .click();
   await expect(mark).toBeHidden();
-  await expect(recent).toContainText(`Received ${shown(payday)} · $1,842.50`);
+  await expect(recent).toContainText(`Received ${shown(payday)}`);
+  await expect(recent).toContainText("$1,842.50");
 
   // The next payday is the following one.
   await expect(
