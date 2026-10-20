@@ -152,9 +152,7 @@ test("bills record what's due, from which account, and feed Safe to Spend", asyn
   await dialog
     .getByLabel(/^Paid from/)
     .selectOption({ label: "Everyday checking •••• 1234" });
-  await dialog
-    .getByLabel(/^Kind of bill/)
-    .selectOption({ label: "Optional (subscriptions, memberships)" });
+  await dialog.getByLabel(/^Kind of bill/).selectOption({ label: "Optional" });
   await dialog.getByRole("button", { name: "Add bill", exact: true }).click();
   await expect(dialog).toBeHidden();
 

@@ -261,13 +261,14 @@ export function BillDialog({
               value={isEssential ? "essential" : "optional"}
               onChange={(e) => setIsEssential(e.target.value === "essential")}
             >
-              <Select.Option value="essential">
-                Essential (housing, utilities, insurance)
-              </Select.Option>
-              <Select.Option value="optional">
-                Optional (subscriptions, memberships)
-              </Select.Option>
+              <Select.Option value="essential">Essential</Select.Option>
+              <Select.Option value="optional">Optional</Select.Option>
             </Select>
+            <FormControl.Caption>
+              {isEssential
+                ? "Like housing, utilities, or insurance."
+                : "Like subscriptions or memberships."}
+            </FormControl.Caption>
           </FormControl>
         </div>
 

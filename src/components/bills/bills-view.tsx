@@ -172,9 +172,11 @@ export function BillsView({ bills, dueSoon, accountOptions }: BillsViewModel) {
                         >
                           {bill.autopayLabel}
                         </StatusBadge>
-                        <StatusBadge status="neutral">
-                          {bill.fundingLabel}
-                        </StatusBadge>
+                        {bill.isActive ? (
+                          <StatusBadge status="neutral">
+                            {bill.fundingLabel}
+                          </StatusBadge>
+                        ) : null}
                       </div>
                     </div>
                     <span className={styles.rowAmount}>
