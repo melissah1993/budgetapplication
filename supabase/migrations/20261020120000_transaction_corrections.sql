@@ -77,11 +77,10 @@ BEGIN
       USING ERRCODE = 'check_violation';
   END IF;
 
-  -- Corrections settle a row or put it back for review; pending and void
-  -- come from the source, not from an edit.
-  IF NEW.status IS DISTINCT FROM OLD.status
-     AND NEW.status NOT IN ('settled', 'pending_categorization') THEN
-    RAISE EXCEPTION 'a correction can only mark a transaction reviewed or needing review'
+  -- A correction settles a row, puts it back for review, or voids it
+  -- (rules.md Transactions #9); "pending" only ever comes from the source.
+  IF NEW.status IS DISTINCT FROM OLD.status AND NEW.status = 'pending' THEN
+    RAISE EXCEPTION 'a correction cannot mark a transaction pending'
       USING ERRCODE = 'check_violation';
   END IF;
 

@@ -193,8 +193,8 @@ SELECT pg_temp.expect_error_as(:'user_a', format(
 ), '23514', 'a transfer cannot go in a bucket');
 SELECT pg_temp.expect_error_as(:'user_a', format(
   'SELECT public.correct_transactions(ARRAY[%L]::uuid[], %L::jsonb)',
-  :'tx_two', jsonb_build_object('status', 'void')
-), '23514', 'an edit cannot void a row');
+  :'tx_two', jsonb_build_object('status', 'pending')
+), '23514', 'an edit cannot mark a row pending');
 
 -- A purchase can become a fee; an unchanged type is fine for any row.
 SELECT pg_temp.run_as(:'user_a', format(

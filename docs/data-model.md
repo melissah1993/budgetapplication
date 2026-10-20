@@ -150,7 +150,7 @@ Migration `20261020120000_transaction_corrections.sql` (rules.md Transactions #1
   - An imported row (`source` other than `manual`) keeps its `raw_description`, amount, date, account, dedup hash, source, and import.
   - A type change never turns money in into money out, or back; "other" counts as money in. A matched transfer (`transfer_pair_id` set) keeps its type.
   - Only purchases, fees, interest, cash withdrawals, refunds, reimbursements, and loan payments take a bucket, and only an active bucket.
-  - A correction can set `status` only to `settled` or `pending_categorization`.
+  - A correction can settle a row, put it back for review, or void it; it never sets `pending`, which only comes from the source.
 - **`audit_transaction_correction` (AFTER UPDATE).** It writes a `transaction_corrected` audit row for every change to `bucket_id`, `transaction_type`, `status`, or `is_excluded_from_spending`, including direct updates under RLS. The row's metadata holds the changed field names and their old and new ids, type and status names, or booleans. It never holds an amount or a description.
 - **`correct_transactions(p_ids, p_changes, p_rule)` → integer.** `SECURITY INVOKER`. It applies one change to up to 500 of the caller's rows in one transaction: any of `bucket_id`, `transaction_type`, `status`, and `is_excluded_from_spending`, where an absent key leaves the field alone.
   - Any id that isn't the caller's fails the whole call (`P0002`).
