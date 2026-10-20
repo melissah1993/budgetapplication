@@ -136,8 +136,19 @@ Migration `20261021120000_pay_schedules.sql` (US-070, criterion 3.1):
   - `irregular` and `manual` have no projected dates and are not offered by the app yet.
 - For semimonthly and monthly, `anchor_date` is the date the schedule applies from; no payday is projected before it. A day past a month's end (31 in April) is that month's last day.
 - `weekend_rule` is `previous_business_day`, `next_business_day`, or `none`. Biweekly schedules always store `none`.
-- Paydays are projected on read by `src/domain/paychecks/schedule.ts` and are never stored. The `paychecks` table (expected vs received instances) is still unwritten; it will hold a paycheck once one is marked received or skipped.
-- Safe to Spend's next paycheck is the earliest projected payday across active schedules.
+- Paydays are projected on read by `src/domain/paychecks/schedule.ts` and are never stored.
+- Safe to Spend's next paycheck is the earliest projected payday across active schedules that hasn't been marked received or skipped.
+
+### Paychecks received or skipped
+
+Migration `20261024120000_paychecks_received.sql` (criterion 3.3):
+
+- A `paychecks` row exists only once the user records what happened to a projected payday: `received` (with `received_on` and `actual_amount_cents`) or `skipped` (neither). Undoing deletes the row, and the payday is expected again.
+- One row per payday: unique `(schedule_id, expected_on)`. `expected_on` is the projected payday; the service refuses a date the schedule doesn't project, more than five weeks back, or more than a week ahead.
+- CHECKs: the shape fits the status (a received amount above zero), and `received_on` is no more than seven days before the payday.
+- `(user_id, schedule_id)` references `paycheck_schedules (user_id, id)` with `ON DELETE CASCADE` (G17): deleting a schedule removes its paychecks; pausing keeps them.
+- `expected_amount_cents` is the schedule's amount when the payday was marked; `amount_cents` is legacy and kept equal to it. `is_third_paycheck` is set for the third biweekly payday in a month.
+- Safe to Spend's confirmed income is the pay received after the spendable balances were last confirmed (`rules.md` Safe to spend #9).
 
 ### Recurring bills
 

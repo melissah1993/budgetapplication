@@ -77,6 +77,7 @@
 9. A payday set for a day the month doesn't have (the 31st in April) falls on that month's last day, never in the following month.
 10. Each schedule says where a payday that lands on a weekend is paid: the business day before, the business day after, or the weekend day itself. Bank holidays are not modeled, and projected paydays say so.
 11. Upcoming paydays are projected from active schedules on read. A paused schedule projects nothing.
+12. A payday is expected until the user marks it received (the day it arrived and the amount that arrived) or skipped. Only a payday the schedule projects can be marked, from five weeks back to one week ahead, and a mark can be undone.
 
 ## Safe to spend
 
@@ -118,6 +119,7 @@ Rules:
 6. Emergency savings may only be included if the user explicitly models an emergency withdrawal.
 7. Safe to spend should be calculated to the next paycheck and optionally to month end.
 8. Safe to spend is shown as an amount only when its inputs exist: at least one spendable account (non-emergency checking or cash), an upcoming paycheck date to bound the horizon, and at least one active recurring bill. Until then the product shows an explicit unavailable state that names what is missing. It never shows an amount computed from incomplete data — the formula returns a plausible-looking number from an empty ledger, and that number would overstate what is available. How a user confirms they genuinely have no recurring bills is decided when Safe to Spend ships.
+9. Confirmed income is pay marked received after the spendable balances were last confirmed and on or before today, at the amount that arrived. Pay received on or before the day the balances were confirmed may already be in them and is not added. Expected and skipped pay are never added. Until paychecks name the account they land in, the latest confirmation of any spendable account is the cut-off.
 
 ## Budgets
 

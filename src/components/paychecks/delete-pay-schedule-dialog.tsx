@@ -57,8 +57,9 @@ export function DeletePayScheduleDialog({
         </Flash>
       ) : null}
       <p className={styles.dialogText}>
-        Its paydays disappear from your upcoming paydays and from Safe to Spend.
-        If the pay is only on hold, pause the schedule instead.
+        Its paydays disappear from your upcoming paydays and from Safe to Spend,
+        and paydays you marked received or skipped are removed with it. If the
+        pay is only on hold, pause the schedule instead.
       </p>
     </Dialog>
   );

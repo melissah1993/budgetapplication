@@ -15,6 +15,16 @@ import {
   PayScheduleDateError,
   PaySchedulesService,
 } from "@/server/services/pay-schedules-service";
+import {
+  paycheckOutcomeFieldErrors,
+  paycheckOutcomeSchema,
+  type PaycheckOutcomeField,
+  type PaycheckOutcomeInput,
+} from "@/lib/validation/paycheck";
+import {
+  PaycheckDateError,
+  PaychecksService,
+} from "@/server/services/paychecks-service";
 import { resolveUserToday } from "@/server/services/user-today";
 import type { AppSupabaseClient } from "@/server/supabase-client";
 
@@ -142,6 +152,99 @@ export async function deletePayScheduleAction(
       error,
       "Could not delete the pay schedule. Nothing was changed — please try again.",
     );
+  }
+
+  revalidatePaychecks();
+  return { ok: true };
+}
+
+export type PaycheckActionResult =
+  | { ok: true }
+  | {
+      ok: false;
+      error: string;
+      fieldErrors?: Partial<Record<PaycheckOutcomeField, string>>;
+    };
+
+const isoDateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+
+/**
+ * Records a payday as received (a date and the amount that arrived) or
+ * skipped. Expected pay is never counted as cash; received pay can be.
+ */
+export async function recordPaycheckAction(
+  input: PaycheckOutcomeInput,
+): Promise<PaycheckActionResult> {
+  const user = await getUser();
+  if (!user) return NOT_SIGNED_IN;
+
+  const parsed = paycheckOutcomeSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: "Check the highlighted fields.",
+      fieldErrors: paycheckOutcomeFieldErrors(parsed.error),
+    };
+  }
+
+  const supabase = (await createClient()) as unknown as AppSupabaseClient;
+  try {
+    const today = await resolveUserToday(supabase, user.id, new Date());
+    await PaychecksService.withSupabaseClient(supabase).record(
+      user.id,
+      parsed.data,
+      today,
+    );
+  } catch (error) {
+    if (error instanceof PaycheckDateError) {
+      return error.field === "receivedOn"
+        ? {
+            ok: false,
+            error: error.message,
+            fieldErrors: { receivedOn: error.message },
+          }
+        : { ok: false, error: error.message };
+    }
+    if (error instanceof PayScheduleNotFoundError) return GONE;
+    return {
+      ok: false,
+      error:
+        "Could not record the paycheck. Nothing was changed — please try again.",
+    };
+  }
+
+  revalidatePaychecks();
+  return { ok: true };
+}
+
+/** Makes a payday expected again. */
+export async function undoPaycheckAction(
+  scheduleId: string,
+  expectedOn: string,
+): Promise<PaycheckActionResult> {
+  const user = await getUser();
+  if (!user) return NOT_SIGNED_IN;
+
+  if (
+    !scheduleIdSchema.safeParse(scheduleId).success ||
+    !isoDateSchema.safeParse(expectedOn).success
+  ) {
+    return GONE;
+  }
+
+  const supabase = (await createClient()) as unknown as AppSupabaseClient;
+  try {
+    await PaychecksService.withSupabaseClient(supabase).undo(
+      user.id,
+      scheduleId,
+      expectedOn,
+    );
+  } catch {
+    return {
+      ok: false,
+      error:
+        "Could not update the paycheck. Nothing was changed — please try again.",
+    };
   }
 
   revalidatePaychecks();

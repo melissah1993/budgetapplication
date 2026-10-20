@@ -17,11 +17,19 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import {
   PAYCHECKS_DESCRIPTION,
   emptyPayScheduleForm,
+  type PaycheckMarkValues,
+  type PaydayView,
   type PayScheduleFormValues,
   type PayScheduleView,
   type PaychecksViewModel,
 } from "@/features/paychecks";
-import { setPayScheduleActiveAction } from "@/server/actions/paychecks";
+import {
+  recordPaycheckAction,
+  setPayScheduleActiveAction,
+  undoPaycheckAction,
+} from "@/server/actions/paychecks";
+import { MarkReceivedDialog } from "./mark-received-dialog";
+import { PaydayItem } from "./payday-item";
 import { DeletePayScheduleDialog } from "./delete-pay-schedule-dialog";
 import { PayScheduleDialog } from "./pay-schedule-dialog";
 import styles from "./paychecks.module.css";
@@ -29,12 +37,20 @@ import styles from "./paychecks.module.css";
 type OpenDialog =
   | { kind: "form"; initial: PayScheduleFormValues }
   | { kind: "delete"; schedule: PayScheduleView }
+  | { kind: "received"; mark: PaycheckMarkValues }
   | null;
 
-export function PaychecksView({ schedules, next, months }: PaychecksViewModel) {
+export function PaychecksView({
+  schedules,
+  next,
+  months,
+  recent,
+}: PaychecksViewModel) {
   const [dialog, setDialog] = useState<OpenDialog>(null);
   const [toggleError, setToggleError] = useState<string | null>(null);
   const [togglingId, setTogglingId] = useState<string | null>(null);
+  const [paydayError, setPaydayError] = useState<string | null>(null);
+  const [busyKey, setBusyKey] = useState<string | null>(null);
   const [, startTransition] = useTransition();
   const router = useRouter();
 
@@ -56,6 +72,47 @@ export function PaychecksView({ schedules, next, months }: PaychecksViewModel) {
       else setToggleError(result.error);
     });
   }
+
+  function settle(
+    key: string,
+    action: () => Promise<{ ok: boolean; error?: string }>,
+  ) {
+    setPaydayError(null);
+    setBusyKey(key);
+    startTransition(async () => {
+      const result = await action();
+      setBusyKey(null);
+      if (result.ok) router.refresh();
+      else setPaydayError(result.error ?? null);
+    });
+  }
+
+  const skip = (mark: PaycheckMarkValues) =>
+    settle(`${mark.scheduleId}:${mark.expectedOn}`, () =>
+      recordPaycheckAction({
+        scheduleId: mark.scheduleId,
+        expectedOn: mark.expectedOn,
+        outcome: "skipped",
+        receivedOn: null,
+        amount: null,
+      }),
+    );
+
+  const undo = (payday: PaydayView) =>
+    settle(payday.key, () =>
+      undoPaycheckAction(payday.undo!.scheduleId, payday.undo!.expectedOn),
+    );
+
+  const paydayItem = (payday: PaydayView) => (
+    <PaydayItem
+      key={payday.key}
+      payday={payday}
+      busyKey={busyKey}
+      onMark={(mark) => setDialog({ kind: "received", mark })}
+      onSkip={skip}
+      onUndo={undo}
+    />
+  );
 
   const addButton = (
     <Button
@@ -182,6 +239,28 @@ export function PaychecksView({ schedules, next, months }: PaychecksViewModel) {
             </Card>
           </section>
 
+          {paydayError ? (
+            <Flash variant="danger" className={styles.pageError}>
+              {paydayError}
+            </Flash>
+          ) : null}
+
+          <Card as="section" aria-labelledby="recent-heading">
+            <h2 id="recent-heading" className={styles.cardTitle}>
+              Recent paydays
+            </h2>
+            <p className={styles.caption}>
+              Mark each payday received once the money is in your account, or
+              skipped if it didn&apos;t come. Only received pay can count as
+              cash.
+            </p>
+            {recent.length === 0 ? (
+              <p className={styles.none}>No paydays in the last five weeks.</p>
+            ) : (
+              <ul className={styles.paydays}>{recent.map(paydayItem)}</ul>
+            )}
+          </Card>
+
           <section aria-labelledby="upcoming-heading">
             <div className={styles.sectionHead}>
               <h2 id="upcoming-heading" className={styles.sectionHeading}>
@@ -218,21 +297,7 @@ export function PaychecksView({ schedules, next, months }: PaychecksViewModel) {
                     <p className={styles.none}>No more paydays this month.</p>
                   ) : (
                     <ul className={styles.paydays}>
-                      {month.paydays.map((payday) => (
-                        <li key={payday.key} className={styles.payday}>
-                          <span>
-                            <span className={styles.paydayDate}>
-                              {payday.dateLabel}
-                            </span>
-                            <span className={styles.paydayName}>
-                              {payday.scheduleName}
-                            </span>
-                          </span>
-                          <span className={styles.paydayAmount}>
-                            {payday.amountLabel}
-                          </span>
-                        </li>
-                      ))}
+                      {month.paydays.map(paydayItem)}
                     </ul>
                   )}
                 </Card>
@@ -252,9 +317,9 @@ export function PaychecksView({ schedules, next, months }: PaychecksViewModel) {
                 holiday may arrive a day early or late.
               </li>
               <li>
-                Amounts are the take-home pay you entered. Expected pay is not
-                counted as available cash, and paychecks can&apos;t be marked
-                received yet.
+                Amounts are the take-home pay you entered. Expected pay is never
+                counted as available cash; pay you mark received counts only if
+                it arrived after your balances were last updated.
               </li>
             </ul>
           </details>
@@ -264,6 +329,13 @@ export function PaychecksView({ schedules, next, months }: PaychecksViewModel) {
       {dialog?.kind === "form" ? (
         <PayScheduleDialog
           initial={dialog.initial}
+          onClose={closeDialog}
+          onSaved={afterSave}
+        />
+      ) : null}
+      {dialog?.kind === "received" ? (
+        <MarkReceivedDialog
+          mark={dialog.mark}
           onClose={closeDialog}
           onSaved={afterSave}
         />

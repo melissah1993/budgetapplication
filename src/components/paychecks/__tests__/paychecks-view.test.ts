@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { PaychecksView } from "@/components/paychecks/paychecks-view";
 import type { PayScheduleRecord } from "@/domain/paychecks/schedule";
+import type { PaycheckRecord } from "@/domain/paychecks/received";
 import { buildPaychecksViewModel } from "@/features/paychecks";
 
 // The view imports server actions; rendering must not load the server.
@@ -10,6 +11,8 @@ vi.mock("@/server/actions/paychecks", () => ({
   savePayScheduleAction: vi.fn(),
   setPayScheduleActiveAction: vi.fn(),
   deletePayScheduleAction: vi.fn(),
+  recordPaycheckAction: vi.fn(),
+  undoPaycheckAction: vi.fn(),
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 
@@ -26,11 +29,14 @@ const schedule: PayScheduleRecord = {
   isActive: true,
 };
 
-const render = (records: PayScheduleRecord[]) =>
+const render = (
+  records: PayScheduleRecord[],
+  paychecks: PaycheckRecord[] = [],
+) =>
   renderToStaticMarkup(
     createElement(
       PaychecksView,
-      buildPaychecksViewModel(records, "2026-10-19"),
+      buildPaychecksViewModel(records, "2026-10-19", paychecks),
     ),
   );
 
@@ -77,5 +83,40 @@ describe("PaychecksView", () => {
     expect(html).toContain("Paused");
     expect(html).toContain('aria-label="Resume Main job"');
     expect(html).toContain("every schedule is paused");
+  });
+
+  it("lists recent paydays to mark received or skipped", () => {
+    const html = render([schedule]);
+    expect(html).toContain("Recent paydays");
+    expect(html).toContain("Only received pay can count as cash");
+    expect(html).toContain(
+      'aria-label="Mark received: Main job, Fri, Oct 16, 2026"',
+    );
+    expect(html).toContain(
+      'aria-label="Mark skipped: Main job, Fri, Oct 2, 2026"',
+    );
+  });
+
+  it("shows what arrived and offers to undo it", () => {
+    const html = render(
+      [schedule],
+      [
+        {
+          id: "r",
+          scheduleId: "b",
+          expectedOn: "2026-10-16",
+          expectedAmountCents: 185_075n,
+          status: "received",
+          receivedOn: "2026-10-15",
+          actualAmountCents: 184_250n,
+        },
+      ],
+    );
+    expect(html).toContain("Received Thu, Oct 15, 2026");
+    expect(html).toContain("$1,842.50");
+    expect(html).toContain('aria-label="Undo: Main job, Fri, Oct 16, 2026"');
+    expect(html).not.toContain(
+      'aria-label="Mark received: Main job, Fri, Oct 16, 2026"',
+    );
   });
 });

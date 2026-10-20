@@ -1102,11 +1102,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "paychecks_schedule_id_fkey"
-            columns: ["schedule_id"]
+            foreignKeyName: "paychecks_schedule_fkey"
+            columns: ["user_id", "schedule_id"]
             isOneToOne: false
             referencedRelation: "paycheck_schedules"
-            referencedColumns: ["id"]
+            referencedColumns: ["user_id", "id"]
           },
         ]
       }
