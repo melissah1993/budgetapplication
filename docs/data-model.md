@@ -186,6 +186,7 @@ Migration `20261020120000_transaction_corrections.sql` (rules.md Transactions #1
 - **`correct_transactions(p_ids, p_changes, p_rule)` → integer.** `SECURITY INVOKER`. It applies one change to up to 500 of the caller's rows in one transaction: any of `bucket_id`, `transaction_type`, `status`, and `is_excluded_from_spending`, where an absent key leaves the field alone.
   - Any id that isn't the caller's fails the whole call (`P0002`).
   - An optional `p_rule` (`match_pattern`, `bucket_id`) remembers a merchant → bucket rule for future imports, kept to one rule per pattern.
+- **Remembered rules stay the user's own** (migration `20261023120000_tenant_scoped_rules.sql`, SEC-1). `categorization_rules.bucket_id` and `merchant_id`, and `merchant_aliases.merchant_id`, reference `(user_id, id)`, so a rule can't point at another user's row. The `categorization_rules_guard` trigger also refuses a saved or re-pointed rule whose bucket isn't one of its owner's active buckets (`23503`), on every write path. Archiving a bucket later leaves its rules in place; imports apply only active buckets.
   - The app sends the normalized merchant key as the pattern.
 
 ### Bucket plan vs period instance

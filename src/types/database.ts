@@ -364,18 +364,18 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "categorization_rules_bucket_id_fkey"
-            columns: ["bucket_id"]
+            foreignKeyName: "categorization_rules_bucket_fkey"
+            columns: ["user_id", "bucket_id"]
             isOneToOne: false
             referencedRelation: "budget_buckets"
-            referencedColumns: ["id"]
+            referencedColumns: ["user_id", "id"]
           },
           {
-            foreignKeyName: "categorization_rules_merchant_id_fkey"
-            columns: ["merchant_id"]
+            foreignKeyName: "categorization_rules_merchant_fkey"
+            columns: ["user_id", "merchant_id"]
             isOneToOne: false
             referencedRelation: "merchants"
-            referencedColumns: ["id"]
+            referencedColumns: ["user_id", "id"]
           },
         ]
       }
@@ -869,11 +869,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "merchant_aliases_merchant_id_fkey"
-            columns: ["merchant_id"]
+            foreignKeyName: "merchant_aliases_merchant_fkey"
+            columns: ["user_id", "merchant_id"]
             isOneToOne: false
             referencedRelation: "merchants"
-            referencedColumns: ["id"]
+            referencedColumns: ["user_id", "id"]
           },
         ]
       }

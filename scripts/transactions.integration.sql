@@ -256,5 +256,58 @@ SELECT pg_temp.expect_true(
   'two rows corrected together; the remembered rule is saved once'
 );
 
+-- ---------------------------------------------------------------------------
+-- SEC-1 (G16): a remembered rule points only at one of its owner's active
+-- buckets, whichever path writes it.
+-- ---------------------------------------------------------------------------
+INSERT INTO public.budget_buckets (user_id, name, bucket_type)
+VALUES (:'user_b', 'Someone else''s bucket', 'discretionary')
+RETURNING id AS bucket_b \gset
+INSERT INTO public.budget_buckets (user_id, name, bucket_type, archived_at)
+VALUES (:'user_a', 'Old bucket', 'discretionary', now())
+RETURNING id AS bucket_archived \gset
+INSERT INTO public.merchants (user_id, name)
+VALUES (:'user_b', 'Someone else''s merchant')
+RETURNING id AS merchant_b \gset
+
+SELECT pg_temp.expect_error_as(:'user_a', format(
+  'SELECT public.correct_transactions(ARRAY[%L]::uuid[], %L::jsonb, %L::jsonb)',
+  :'tx_one',
+  jsonb_build_object('bucket_id', :'bucket_food'),
+  jsonb_build_object('match_pattern', 'city grocery', 'bucket_id', :'bucket_b')
+), '23503', 'a correction cannot remember another user''s bucket');
+
+SELECT pg_temp.expect_error_as(:'user_a', format(
+  'INSERT INTO public.categorization_rules (user_id, match_pattern, bucket_id) VALUES (%L, %L, %L)',
+  :'user_a', 'planted', :'bucket_b'
+), '23503', 'a rule written directly cannot name another user''s bucket');
+
+SELECT pg_temp.expect_error_as(:'user_a', format(
+  'INSERT INTO public.categorization_rules (user_id, match_pattern, bucket_id) VALUES (%L, %L, %L)',
+  :'user_a', 'archived', :'bucket_archived'
+), '23503', 'a rule cannot name an archived bucket');
+
+SELECT pg_temp.expect_error_as(:'user_a', format(
+  'UPDATE public.categorization_rules SET bucket_id = %L WHERE user_id = %L',
+  :'bucket_b', :'user_a'
+), '23503', 'a rule cannot be re-pointed at another user''s bucket');
+
+SELECT pg_temp.expect_error_as(:'user_a', format(
+  'INSERT INTO public.categorization_rules (user_id, match_pattern, merchant_id) VALUES (%L, %L, %L)',
+  :'user_a', 'merchant', :'merchant_b'
+), '23503', 'a rule cannot name another user''s merchant');
+
+SELECT pg_temp.expect_true(
+  (SELECT count(*) FROM public.categorization_rules
+   WHERE user_id = :'user_a' AND match_pattern = 'city grocery'
+     AND bucket_id = :'bucket_food') = 1
+  AND NOT EXISTS (
+    SELECT 1 FROM public.categorization_rules AS r
+    JOIN public.budget_buckets AS b ON b.id = r.bucket_id
+    WHERE b.user_id <> r.user_id
+  ),
+  'refused rules changed nothing, and no rule points across users'
+);
+
 -- Cleanup.
 DELETE FROM auth.users WHERE email LIKE 'corrections.it.%@example.test';
