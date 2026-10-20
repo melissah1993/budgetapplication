@@ -1,6 +1,6 @@
 # Mission Control — Statement-First Onboarding
 
-**Status: approved 2026-10-15; ONB-0 to ONB-14 shipped.** Decisions D1–D7 were accepted as recommended, along with the roadmap and rule changes. Implementation followed the tickets in §10; their status is in the tracker. §11 reviews the design against the updated brief of 2026-10-20 and proposes D8–D10 and ONB-15 to ONB-18 for review.
+**Status: approved 2026-10-15; ONB-0 to ONB-14 shipped.** Decisions D1–D7 were accepted as recommended, along with the roadmap and rule changes. Implementation followed the tickets in §10; their status is in the tracker. §11 reviews the design against the updated brief of 2026-10-20 and adds D8–D10 (approved 2026-10-20) and ONB-15 to ONB-18.
 
 Statement-first onboarding becomes the recommended way to set up Mission Control. The user imports recent statements and reviews their spending, categorized. Mission Control then suggests monthly buckets, which the user edits and approves as their plan. Manual setup stays as an equal alternative.
 
@@ -610,7 +610,7 @@ The transaction ledger, manual recategorization with audit, and the remaining Ph
 
 ## 11. Review against the updated brief (2026-10-20)
 
-**Status: proposed, awaiting review.** Nothing in this section is implemented. ONB-15 to ONB-18 start only after D8–D10 are decided.
+**Status: D8–D10 approved 2026-10-20 as recommended.** Nothing in this section is implemented yet; ONB-15 to ONB-18 are scheduled in the tracker.
 
 The updated brief asks for the design already approved on 2026-10-15 (§0–§10), and ONB-0 to ONB-14 have shipped and are tested end to end, behind `NEXT_PUBLIC_STATEMENT_ONBOARDING`. What changed since approval is Phase 3: pay schedules (`/paychecks`) and recurring bills (`/bills`) now exist. D2 deferred both to Phase 3 ("the same input creates the paycheck schedule"), so this review adds the hand-off and leaves the approved design as it is.
 

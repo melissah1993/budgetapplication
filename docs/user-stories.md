@@ -663,7 +663,7 @@ This sprint is critical because all downstream calculations depend on distinguis
 ## Sprint 4 — Paychecks and Bills
 
 - US-070 through US-074
-- US-075 and US-076 (proposed 2026-10-20, after review)
+- US-075 and US-076 (approved 2026-10-20)
 
 ## Sprint 5 — Safe to Spend
 

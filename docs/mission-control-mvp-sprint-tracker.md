@@ -216,9 +216,9 @@ before the next paycheck.
 | Recurring bills with due dates                              | Tested end-to-end   | `/bills`: monthly, quarterly, and annual bills; fixed or variable (planned at a conservative estimate); essential or optional; autopay; add, edit, pause, delete. Due dates are projected on read; the 31st falls on a short month's last day (criteria 3.4, 3.7, 3.8). `e2e/bills.spec.ts` and `scripts/bills.integration.sql` pass in CI.                                 |
 | Funding account per bill                                    | Tested end-to-end   | Required, and only one of the user's open accounts; a composite key keeps it the user's own. Autopay and funding are shown as separate facts; funding reads "not planned yet" until bills can be assigned to paychecks (criterion 3.5).                                                                                                                                     |
 | Upcoming obligations timeline                               | Not started         | `/bills` lists every bill due before the next payday with its date and amount (criterion 3.6); a combined paychecks-and-bills timeline is not built.                                                                                                                                                                                                                        |
-| Onboarding income saved as a pay schedule (ONB-15)          | Not started         | Proposed 2026-10-20 (`statement-onboarding.md` §11, D8); awaiting review.                                                                                                                                                                                                                                                                                                   |
-| Recurring charges from statements offered as bills (ONB-16) | Not started         | Proposed 2026-10-20 (D9); awaiting review.                                                                                                                                                                                                                                                                                                                                  |
-| Manual setup points to Paychecks and Bills (ONB-17)         | Not started         | Proposed 2026-10-20; awaiting review.                                                                                                                                                                                                                                                                                                                                       |
+| Onboarding income saved as a pay schedule (ONB-15)          | Not started         | Approved 2026-10-20 (`statement-onboarding.md` §11, D8).                                                                                                                                                                                                                                                                                                                    |
+| Recurring charges from statements offered as bills (ONB-16) | Not started         | Approved 2026-10-20 (D9).                                                                                                                                                                                                                                                                                                                                                   |
+| Manual setup points to Paychecks and Bills (ONB-17)         | Not started         | Approved 2026-10-20.                                                                                                                                                                                                                                                                                                                                                        |
 
 ---
 
@@ -237,7 +237,7 @@ is traceable to real balances and obligations.
 | Protected savings and required cash buffer           | Domain logic only   | Applied in the formula; no way to set the buffer in the UI.                                                                                                                                                     |
 | Horizon in the user's timezone                       | Not started         | The horizon date is still derived from UTC.                                                                                                                                                                     |
 | Dashboard integration                                | Persisted and wired | Shows what's missing, or "Inputs on file" once everything exists: the amount is withheld until Phase 4 (`SAFE_TO_SPEND_AMOUNT_RELEASED`, decided 2026-10-20).                                                   |
-| Card-paid bills not reserved from cash (ONB-18)      | Not started         | Proposed 2026-10-20 (D10). Today every committed bill is reserved, so a bill paid by card would be counted again with the card's payment. No user sees it: the amount is withheld.                              |
+| Card-paid bills not reserved from cash (ONB-18)      | Not started         | Approved 2026-10-20 (D10). Today every committed bill is reserved, so a bill paid by card would be counted again with the card's payment. No user sees it: the amount is withheld.                              |
 
 ---
 
@@ -338,10 +338,10 @@ browser tests that pass locally and in CI (see Phase 1 browser evidence under
 Sprint 1B); Phase 1 is not yet marked Complete — each criterion still has to
 be checked off. Phase 2 work began at the user's request.
 
-**Next task:** review the 2026-10-20 documentation pass (privacy
-architecture §0 and §10; statement onboarding §11, decisions D8–D10). Then
-SEC-1, marking paychecks received, assigning bills to paychecks, and the
-upcoming obligations timeline; ONB-15 to ONB-17 after that, if approved. Safe to Spend's amount stays
+**Next task:** SEC-1 (merchant rules held to the user's own buckets), then
+marking paychecks received, assigning bills to paychecks, and the upcoming
+obligations timeline; then ONB-15 to ONB-17. D8–D10 were approved on
+2026-10-20. Safe to Spend's amount stays
 withheld until Phase 4 is done. Phase 0 still needs its
 accessibility and responsive pass. Turning on `NEXT_PUBLIC_STATEMENT_ONBOARDING` in production is
 scheduled last, just before the private alpha (Phase 6); until then
