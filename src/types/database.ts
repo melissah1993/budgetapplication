@@ -1021,8 +1021,11 @@ export type Database = {
           id: string
           is_active: boolean
           name: string
+          pay_day: number | null
+          second_pay_day: number | null
           updated_at: string
           user_id: string
+          weekend_rule: string
         }
         Insert: {
           amount_cents: number
@@ -1032,8 +1035,11 @@ export type Database = {
           id?: string
           is_active?: boolean
           name?: string
+          pay_day?: number | null
+          second_pay_day?: number | null
           updated_at?: string
           user_id: string
+          weekend_rule?: string
         }
         Update: {
           amount_cents?: number
@@ -1043,8 +1049,11 @@ export type Database = {
           id?: string
           is_active?: boolean
           name?: string
+          pay_day?: number | null
+          second_pay_day?: number | null
           updated_at?: string
           user_id?: string
+          weekend_rule?: string
         }
         Relationships: []
       }

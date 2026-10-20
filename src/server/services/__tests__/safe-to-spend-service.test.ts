@@ -4,7 +4,10 @@ import type { AccountsRepository } from "@/server/repositories/accounts-reposito
 import type { ProfilesRepository } from "@/server/repositories/profiles-repository";
 import type { BillsRepository } from "@/server/repositories/bills-repository";
 import type { DebtsRepository } from "@/server/repositories/debts-repository";
-import type { PaychecksRepository } from "@/server/repositories/paychecks-repository";
+import type {
+  PayScheduleRecord,
+  PaychecksRepository,
+} from "@/server/repositories/paychecks-repository";
 import type {
   GoalFundingTarget,
   GoalsRepository,
@@ -71,14 +74,43 @@ class FakePaychecksRepository implements PaychecksRepository {
     private readonly hasUpcomingPaycheck = true,
   ) {}
 
-  async getNextPaycheck() {
-    if (!this.hasUpcomingPaycheck) return null;
-    return {
-      id: "p1",
-      expectedOn: "2026-08-15",
-      expectedAmountCents: 200_000n,
-      status: "expected",
-    };
+  async listSchedules(): Promise<PayScheduleRecord[]> {
+    if (!this.hasUpcomingPaycheck) return [];
+    // Paid on the 15th: from Aug 2, the next payday is Aug 15.
+    return [
+      {
+        id: "s1",
+        name: "Paycheck",
+        cadence: "monthly",
+        anchorDate: "2026-01-01",
+        payDay: 15,
+        secondPayDay: null,
+        weekendRule: "none",
+        amountCents: 200_000n,
+        isActive: true,
+      },
+      // A paused schedule never sets the horizon.
+      {
+        id: "s2",
+        name: "Paused",
+        cadence: "monthly",
+        anchorDate: "2026-01-01",
+        payDay: 5,
+        secondPayDay: null,
+        weekendRule: "none",
+        amountCents: 50_000n,
+        isActive: false,
+      },
+    ];
+  }
+  async saveSchedule(): Promise<string> {
+    throw new Error("unused");
+  }
+  async setScheduleActive(): Promise<void> {
+    throw new Error("unused");
+  }
+  async deleteSchedule(): Promise<void> {
+    throw new Error("unused");
   }
   async listCommittedAllocationsInHorizon() {
     return {
