@@ -1,7 +1,6 @@
 import {
   LAST_DAY_OF_MONTH,
   isThreePaycheckMonth,
-  nextPaycheck,
   upcomingPaychecks,
   type PayScheduleRecord,
   type WeekendRule,
@@ -10,9 +9,21 @@ import {
   formatIsoDateWithWeekday as formatPayday,
   formatIsoMonth,
 } from "@/lib/dates/format";
-import { formatUtcDate, monthBounds } from "@/lib/dates/utc";
+import {
+  addDays,
+  formatUtcDate,
+  monthBounds,
+  parseUtcDate,
+} from "@/lib/dates/utc";
+import {
+  nextOpenPaycheck,
+  paycheckInstances,
+  type PaycheckInstance,
+  type PaycheckRecord,
+} from "@/domain/paychecks/received";
 import { formatCents } from "@/lib/money/format";
 import type {
+  PaydayView,
   PayScheduleFormValues,
   PayScheduleView,
   PaychecksViewModel,
@@ -115,22 +126,97 @@ function nextThreePaycheckMonth(
   return null;
 }
 
+/** Paydays from this many days back can be marked or reviewed. */
+export const RECENT_DAYS = 35;
+/** Early deposits: a payday this many days ahead can be marked received. */
+export const MARK_AHEAD_DAYS = 7;
+
+const shift = (date: string, days: number) =>
+  formatUtcDate(addDays(parseUtcDate(date), days));
+
+/** The paydays whose records the Paychecks screen reads. */
+export function paycheckRecordWindow(today: string): {
+  from: string;
+  to: string;
+} {
+  const span = monthsFrom(today, UPCOMING_MONTHS);
+  const last = span[span.length - 1]!;
+  return {
+    from: shift(today, -RECENT_DAYS),
+    to: formatUtcDate(monthBounds(last.year, last.month).end),
+  };
+}
+
 /**
- * The Paychecks screen. `today` is the user's calendar date. Every date and
- * total here is a projection from the schedules: expected pay, never
- * received cash (rules.md Paychecks #4).
+ * The Paychecks screen. `today` is the user's calendar date. Dates and
+ * expected totals are projections from the schedules; only pay marked
+ * received is shown as having arrived (rules.md Paychecks #4).
  */
 export function buildPaychecksViewModel(
   records: readonly PayScheduleRecord[],
   today: string,
+  paychecks: readonly PaycheckRecord[] = [],
 ): PaychecksViewModel {
   const active = records.filter((schedule) => schedule.isActive);
   const names = new Map(records.map((s) => [s.id, s.name]));
+  const window = paycheckRecordWindow(today);
+  // Far enough ahead to find each schedule's next open payday.
+  const horizon = active.reduce(
+    (latest, s) => (s.anchorDate > latest ? s.anchorDate : latest),
+    window.to,
+  );
+  const projected = upcomingPaychecks(active, window.from, shift(horizon, 70));
+  const instances = paycheckInstances(projected, paychecks);
+  const markFrom = window.from;
+  const markTo = shift(today, MARK_AHEAD_DAYS);
+
+  const toView = (i: PaycheckInstance): PaydayView => {
+    const scheduleName = names.get(i.scheduleId) ?? "Removed schedule";
+    const dateLabel = formatPayday(i.expectedOn);
+    const markable =
+      active.some((s) => s.id === i.scheduleId) &&
+      i.expectedOn >= markFrom &&
+      i.expectedOn <= markTo;
+    return {
+      key: `${i.scheduleId}:${i.expectedOn}`,
+      dateLabel,
+      scheduleName,
+      amountLabel: formatCents(i.expectedAmountCents),
+      status: i.status,
+      outcomeLabel:
+        i.status === "received"
+          ? `Received ${formatPayday(i.receivedOn!)} · ${formatCents(i.actualAmountCents!)}`
+          : i.status === "skipped"
+            ? "Skipped"
+            : null,
+      mark: markable
+        ? {
+            scheduleId: i.scheduleId,
+            expectedOn: i.expectedOn,
+            dateLabel,
+            scheduleName,
+            expectedAmountCents: i.expectedAmountCents,
+            defaultReceivedOn: i.expectedOn <= today ? i.expectedOn : today,
+            latestReceivedOn: today,
+          }
+        : null,
+      undo:
+        i.recordId !== null
+          ? { scheduleId: i.scheduleId, expectedOn: i.expectedOn }
+          : null,
+    };
+  };
 
   const schedules: PayScheduleView[] = [...records]
     .sort((a, b) => Number(b.isActive) - Number(a.isActive))
     .map((schedule) => {
-      const next = schedule.isActive ? nextPaycheck([schedule], today) : null;
+      const next = schedule.isActive
+        ? nextOpenPaycheck(
+            projected.filter((p) => p.scheduleId === schedule.id),
+            paychecks,
+            today,
+          )
+        : null;
       const threeMonth = schedule.isActive
         ? nextThreePaycheckMonth(schedule, today)
         : null;
@@ -152,32 +238,40 @@ export function buildPaychecksViewModel(
       };
     });
 
-  const span = monthsFrom(today, UPCOMING_MONTHS);
-  const last = span[span.length - 1]!;
-  const through = formatUtcDate(monthBounds(last.year, last.month).end);
-  const paychecks = upcomingPaychecks(active, today, through);
+  const upcoming = instances.filter(
+    (i) => i.expectedOn >= today && i.expectedOn <= window.to,
+  );
+  const months: UpcomingMonthView[] = monthsFrom(today, UPCOMING_MONTHS).map(
+    ({ year, month }) => {
+      const key = `${year}-${String(month).padStart(2, "0")}`;
+      const inMonth = upcoming.filter((i) => i.expectedOn.startsWith(key));
+      const expected = inMonth
+        .filter((i) => i.status === "expected")
+        .reduce((sum, i) => sum + i.expectedAmountCents, 0n);
+      const received = inMonth
+        .filter((i) => i.status === "received")
+        .reduce((sum, i) => sum + i.actualAmountCents!, 0n);
+      return {
+        month: key,
+        monthLabel: formatIsoMonth(`${key}-01`),
+        paydays: inMonth.map(toView),
+        totalLabel:
+          received > 0n
+            ? `${formatCents(expected)} expected · ${formatCents(received)} received`
+            : `${formatCents(expected)} expected`,
+        threePaycheckSchedules: active
+          .filter((s) => isThreePaycheckMonth(s, year, month))
+          .map((s) => s.name),
+      };
+    },
+  );
 
-  const months: UpcomingMonthView[] = span.map(({ year, month }) => {
-    const key = `${year}-${String(month).padStart(2, "0")}`;
-    const inMonth = paychecks.filter((p) => p.expectedOn.startsWith(key));
-    const total = inMonth.reduce((sum, p) => sum + p.expectedAmountCents, 0n);
-    return {
-      month: key,
-      monthLabel: formatIsoMonth(`${key}-01`),
-      paydays: inMonth.map((p) => ({
-        key: `${p.scheduleId}:${p.expectedOn}`,
-        dateLabel: formatPayday(p.expectedOn),
-        scheduleName: names.get(p.scheduleId) ?? "",
-        amountLabel: formatCents(p.expectedAmountCents),
-      })),
-      totalLabel: `${formatCents(total)} expected`,
-      threePaycheckSchedules: active
-        .filter((s) => isThreePaycheckMonth(s, year, month))
-        .map((s) => s.name),
-    };
-  });
+  const recent = instances
+    .filter((i) => i.expectedOn >= window.from && i.expectedOn < today)
+    .reverse()
+    .map(toView);
 
-  const next = nextPaycheck(active, today);
+  const next = nextOpenPaycheck(projected, paychecks, today);
   return {
     schedules,
     next: next
@@ -188,5 +282,6 @@ export function buildPaychecksViewModel(
         }
       : null,
     months,
+    recent,
   };
 }

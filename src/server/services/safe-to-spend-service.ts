@@ -1,13 +1,21 @@
 import type { SafeToSpendObligation, SafeToSpendResult } from "@/types/finance";
 import { billsDueBetween } from "@/domain/cash-flow/bills";
-import { calculateSafeToSpend } from "@/domain/cash-flow/safe-to-spend";
+import {
+  calculateSafeToSpend,
+  isSpendableAccount,
+} from "@/domain/cash-flow/safe-to-spend";
+import { addDays, formatUtcDate, parseUtcDate } from "@/lib/dates/utc";
 import {
   assessSafeToSpendReadiness,
   type SafeToSpendAssessment,
 } from "@/domain/cash-flow/safe-to-spend-readiness";
 import { resolveCommittedGoalContributions } from "@/domain/goals/resolve-goal-commitments";
 import {
-  nextPaycheck as findNextPaycheck,
+  confirmedIncomeCents,
+  nextOpenPaycheck,
+} from "@/domain/paychecks/received";
+import {
+  upcomingPaychecks,
   type ScheduledPaycheck,
 } from "@/domain/paychecks/schedule";
 import {
@@ -88,18 +96,76 @@ export class SafeToSpendService {
   }
 
   /**
-   * The next expected payday across active pay schedules, which ends the
-   * horizon. Expected only: its amount is never counted as cash here.
+   * The next payday across active pay schedules that hasn't been marked
+   * received or skipped; it ends the horizon. Expected only: its amount is
+   * never counted as cash here (criterion 3.3).
    */
   private async nextPaycheck(
     userId: string,
     asOfDate: string,
   ): Promise<ScheduledPaycheck | null> {
-    const schedules = await this.paychecks.listSchedules(userId);
-    return findNextPaycheck(
-      schedules.filter((schedule) => schedule.isActive),
+    // Every cadence pays at least twice in any 70 days.
+    const through = formatUtcDate(addDays(parseUtcDate(asOfDate), 70));
+    const [schedules, records] = await Promise.all([
+      this.paychecks.listSchedules(userId),
+      this.paychecks.listPaychecks(userId, asOfDate, through),
+    ]);
+    const active = schedules.filter((schedule) => schedule.isActive);
+    const farthest = active.reduce(
+      (latest, schedule) =>
+        schedule.anchorDate > latest ? schedule.anchorDate : latest,
+      through,
+    );
+    // A schedule that starts later still has a next payday.
+    const window =
+      farthest > through
+        ? formatUtcDate(addDays(parseUtcDate(farthest), 70))
+        : through;
+    return nextOpenPaycheck(
+      upcomingPaychecks(active, asOfDate, window),
+      records,
       asOfDate,
     );
+  }
+
+  /**
+   * Pay marked received after the spendable balances were last confirmed,
+   * at the amount that arrived (rules.md Safe to spend #9). The balances'
+   * latest confirmation is the cut-off: pay received on or before it may
+   * already be in them. Which account a paycheck lands in isn't known, so
+   * the latest confirmation of any spendable account is used, which counts
+   * less, never more.
+   */
+  private async confirmedIncome(
+    userId: string,
+    asOfDate: string,
+  ): Promise<bigint> {
+    const accounts = await this.accounts.listAccounts(userId);
+    const confirmations = accounts
+      .filter(
+        (account) =>
+          account.closedAt === null &&
+          account.balanceAsOf !== null &&
+          isSpendableAccount({
+            accountId: account.id,
+            balanceCents: account.balanceCents,
+            isEmergencySavings: account.role === "emergency",
+            accountType: account.accountType,
+          }),
+      )
+      .map((account) => account.balanceAsOf!.slice(0, 10));
+    if (confirmations.length === 0) return 0n;
+    const balancesConfirmedOn = confirmations.reduce((latest, date) =>
+      date > latest ? date : latest,
+    );
+    const received = await this.paychecks.listReceivedAfter(
+      userId,
+      balancesConfirmedOn,
+    );
+    return confirmedIncomeCents(received, {
+      balancesConfirmedOn,
+      today: asOfDate,
+    });
   }
 
   /**
@@ -178,6 +244,7 @@ export class SafeToSpendService {
       committedMinimumDebtPayments,
       allocationBundle,
       recurringFundingTargets,
+      confirmedIncome,
     ] = await Promise.all([
       this.accounts.listSpendableBalances(userId),
       this.profiles.getRequiredCashBufferCents(userId),
@@ -188,6 +255,7 @@ export class SafeToSpendService {
         effectiveHorizonEnd,
       ),
       this.goals.listRecurringFundingCommitments(userId, asOfDate),
+      this.confirmedIncome(userId, asOfDate),
     ]);
 
     // Dated bucket allocations inside the horizon are the precise commitment;
@@ -206,7 +274,7 @@ export class SafeToSpendService {
       horizonStart: horizon.horizonStart,
       horizonEnd: `${effectiveHorizonEnd}T23:59:59.000Z`,
       accounts,
-      confirmedIncomeCents: allocationBundle.confirmedIncomeCents,
+      confirmedIncomeCents: confirmedIncome,
       committedBills,
       committedMinimumDebtPayments,
       committedExtraDebtPayments: allocationBundle.extraDebt,

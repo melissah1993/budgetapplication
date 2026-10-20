@@ -165,3 +165,56 @@ test("pay schedules project their paydays and end Safe to Spend's horizon", asyn
   await expect(scheduleRow(page, "Side work")).toHaveCount(0);
   await expect(upcoming.getByText("Side work")).toHaveCount(0);
 });
+
+test("a payday is marked received, undone, and marked skipped", async ({
+  page,
+}) => {
+  await signUp(page);
+
+  // A payday three days ago, and the next one eleven days from now.
+  const payday = utcDay(-3);
+  const following = utcDay(11);
+  await page.goto("/paychecks");
+  const dialog = await openAddDialog(page);
+  await dialog.getByLabel(/^Name/).fill("Main job");
+  await dialog.getByLabel(/^Take-home pay/).fill("1850");
+  await dialog.getByLabel(/^A payday/).fill(iso(payday));
+  await dialog
+    .getByRole("button", { name: "Add pay schedule", exact: true })
+    .click();
+  await expect(dialog).toBeHidden();
+
+  const recent = page.getByRole("region", { name: "Recent paydays" });
+  const label = `Main job, ${shown(payday)}`;
+  await expect(recent).toContainText(shown(payday));
+  await expect(recent).toContainText("$1,850.00 expected");
+
+  // --- Received, for a little less than expected ------------------------------
+  await recent.getByRole("button", { name: `Mark received: ${label}` }).click();
+  const mark = page.getByRole("dialog");
+  await expect(mark.getByLabel(/^Day it arrived/)).toHaveValue(iso(payday));
+  await expect(mark.getByLabel(/^Amount that arrived/)).toHaveValue("1,850.00");
+  await mark.getByLabel(/^Amount that arrived/).fill("1,842.50");
+  await mark
+    .getByRole("button", { name: "Mark received", exact: true })
+    .click();
+  await expect(mark).toBeHidden();
+  await expect(recent).toContainText(`Received ${shown(payday)} · $1,842.50`);
+
+  // The next payday is the following one.
+  await expect(
+    page.getByRole("region", { name: "Pay schedules" }),
+  ).toContainText(`Next payday ${shown(following)}`);
+
+  // --- Undo, then skipped -----------------------------------------------------
+  await recent.getByRole("button", { name: `Undo: ${label}` }).click();
+  await expect(
+    recent.getByRole("button", { name: `Mark received: ${label}` }),
+  ).toBeVisible();
+
+  await recent.getByRole("button", { name: `Mark skipped: ${label}` }).click();
+  await expect(recent).toContainText("Skipped");
+  await expect(
+    recent.getByRole("button", { name: `Undo: ${label}` }),
+  ).toBeVisible();
+});

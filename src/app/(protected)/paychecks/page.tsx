@@ -1,6 +1,10 @@
 import { getUser } from "@/lib/supabase/get-user";
 import { createClient } from "@/lib/supabase/server";
-import { buildPaychecksViewModel } from "@/features/paychecks";
+import {
+  buildPaychecksViewModel,
+  paycheckRecordWindow,
+} from "@/features/paychecks";
+import { SupabasePaychecksRepository } from "@/server/repositories/paychecks-repository";
 import { PaySchedulesService } from "@/server/services/pay-schedules-service";
 import { resolveUserToday } from "@/server/services/user-today";
 import type { AppSupabaseClient } from "@/server/supabase-client";
@@ -13,10 +17,18 @@ export default async function PaychecksPage() {
   }
 
   const supabase = (await createClient()) as unknown as AppSupabaseClient;
-  const [schedules, today] = await Promise.all([
+  const today = await resolveUserToday(supabase, user.id, new Date());
+  const window = paycheckRecordWindow(today);
+  const [schedules, paychecks] = await Promise.all([
     PaySchedulesService.withSupabaseClient(supabase).list(user.id),
-    resolveUserToday(supabase, user.id, new Date()),
+    new SupabasePaychecksRepository(supabase).listPaychecks(
+      user.id,
+      window.from,
+      window.to,
+    ),
   ]);
 
-  return <PaychecksView {...buildPaychecksViewModel(schedules, today)} />;
+  return (
+    <PaychecksView {...buildPaychecksViewModel(schedules, today, paychecks)} />
+  );
 }

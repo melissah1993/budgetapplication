@@ -37,7 +37,7 @@ const amountSchema = z.string().transform((value, ctx) => {
 });
 
 /** A real calendar date: "2026-02-30" is refused, not rolled into March. */
-const calendarDateSchema = isoDateSchema.refine((value) => {
+export const calendarDateSchema = isoDateSchema.refine((value) => {
   const [year, month, day] = value.split("-").map(Number) as [
     number,
     number,

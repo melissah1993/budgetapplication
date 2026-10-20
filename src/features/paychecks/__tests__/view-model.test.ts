@@ -56,11 +56,114 @@ describe("buildPaychecksViewModel", () => {
   });
 
   it("picks the earliest next payday across schedules", () => {
-    const model = buildPaychecksViewModel([semimonthly, biweekly], TODAY);
-    expect(model.next).toEqual({
+    // Both pay on Oct 30; a tie goes to the schedule with the lower id,
+    // whatever order the schedules arrive in.
+    const expected = {
       dateLabel: "Fri, Oct 30, 2026",
-      amountLabel: "$400.00",
-      scheduleName: "Side work",
+      amountLabel: "$1,850.75",
+      scheduleName: "Main job",
+    };
+    expect(
+      buildPaychecksViewModel([semimonthly, biweekly], TODAY).next,
+    ).toEqual(expected);
+    expect(
+      buildPaychecksViewModel([biweekly, semimonthly], TODAY).next,
+    ).toEqual(expected);
+  });
+
+  it("skips a payday already marked received, here and per schedule", () => {
+    const model = buildPaychecksViewModel([biweekly], TODAY, [
+      {
+        id: "r",
+        scheduleId: "b",
+        expectedOn: "2026-10-30",
+        expectedAmountCents: 185_075n,
+        status: "received",
+        receivedOn: "2026-10-29",
+        actualAmountCents: 185_075n,
+      },
+    ]);
+    expect(model.next?.dateLabel).toBe("Fri, Nov 13, 2026");
+    expect(model.schedules[0]!.nextLabel).toBe("Next payday Fri, Nov 13, 2026");
+  });
+
+  it("lists recent paydays newest first, markable and with what happened", () => {
+    const model = buildPaychecksViewModel([biweekly], TODAY, [
+      {
+        id: "r",
+        scheduleId: "b",
+        expectedOn: "2026-10-02",
+        expectedAmountCents: 185_075n,
+        status: "received",
+        receivedOn: "2026-10-01",
+        actualAmountCents: 184_250n,
+      },
+    ]);
+    // The schedule's first payday is Oct 2, so nothing earlier is listed.
+    expect(model.recent.map((p) => [p.dateLabel, p.status])).toEqual([
+      ["Fri, Oct 16, 2026", "expected"],
+      ["Fri, Oct 2, 2026", "received"],
+    ]);
+    expect(model.recent[0]).toMatchObject({
+      outcomeLabel: null,
+      undo: null,
+      mark: {
+        scheduleId: "b",
+        expectedOn: "2026-10-16",
+        expectedAmountCents: 185_075n,
+        defaultReceivedOn: "2026-10-16",
+        latestReceivedOn: TODAY,
+      },
+    });
+    expect(model.recent[1]).toMatchObject({
+      outcomeLabel: "Received Thu, Oct 1, 2026 · $1,842.50",
+      undo: { scheduleId: "b", expectedOn: "2026-10-02" },
+    });
+  });
+
+  it("lets a payday up to a week ahead be marked, defaulting to today", () => {
+    const model = buildPaychecksViewModel([biweekly], "2026-10-26");
+    const october = model.months[0]!;
+    expect(october.paydays[0]!.mark).toMatchObject({
+      expectedOn: "2026-10-30",
+      defaultReceivedOn: "2026-10-26",
+    });
+    expect(model.months[1]!.paydays[0]!.mark).toBeNull();
+  });
+
+  it("shows received pay apart from what's still expected", () => {
+    const model = buildPaychecksViewModel([biweekly], "2026-10-30", [
+      {
+        id: "r",
+        scheduleId: "b",
+        expectedOn: "2026-10-30",
+        expectedAmountCents: 185_075n,
+        status: "received",
+        receivedOn: "2026-10-30",
+        actualAmountCents: 180_000n,
+      },
+    ]);
+    expect(model.months[0]!.totalLabel).toBe(
+      "$0.00 expected · $1,800.00 received",
+    );
+  });
+
+  it("keeps a skipped payday out of the expected total", () => {
+    const model = buildPaychecksViewModel([biweekly], "2026-10-30", [
+      {
+        id: "k",
+        scheduleId: "b",
+        expectedOn: "2026-10-30",
+        expectedAmountCents: 185_075n,
+        status: "skipped",
+        receivedOn: null,
+        actualAmountCents: null,
+      },
+    ]);
+    expect(model.months[0]!.totalLabel).toBe("$0.00 expected");
+    expect(model.months[0]!.paydays[0]).toMatchObject({
+      outcomeLabel: "Skipped",
+      undo: { scheduleId: "b", expectedOn: "2026-10-30" },
     });
   });
 

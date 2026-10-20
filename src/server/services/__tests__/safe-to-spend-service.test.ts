@@ -13,20 +13,25 @@ import type {
   GoalFundingTarget,
   GoalsRepository,
 } from "@/server/repositories/goals-repository";
+import type { PaycheckRecord } from "@/domain/paychecks/received";
 import type {
   AccountBalance,
+  FinancialAccountRecord,
   GoalRecord,
   MoneyCents,
   SafeToSpendObligation,
 } from "@/types/finance";
 
 class FakeAccountsRepository implements AccountsRepository {
-  constructor(private readonly balances: AccountBalance[]) {}
+  constructor(
+    private readonly balances: AccountBalance[],
+    private readonly accounts: FinancialAccountRecord[] = [],
+  ) {}
   async listSpendableBalances(): Promise<AccountBalance[]> {
     return this.balances;
   }
-  async listAccounts(): Promise<never[]> {
-    return [];
+  async listAccounts(): Promise<FinancialAccountRecord[]> {
+    return this.accounts;
   }
   async getAccount() {
     return null;
@@ -101,7 +106,26 @@ class FakePaychecksRepository implements PaychecksRepository {
       extraDebt: SafeToSpendObligation[];
     } = { savings: [], goals: [], extraDebt: [] },
     private readonly hasUpcomingPaycheck = true,
+    private readonly records: PaycheckRecord[] = [],
   ) {}
+
+  async listPaychecks(): Promise<PaycheckRecord[]> {
+    return this.records;
+  }
+  async listReceivedAfter(_userId: string, afterDate: string) {
+    return this.records.filter(
+      (r) =>
+        r.status === "received" &&
+        r.receivedOn !== null &&
+        r.receivedOn > afterDate,
+    );
+  }
+  async savePaycheck(): Promise<void> {
+    throw new Error("unused");
+  }
+  async deletePaycheck(): Promise<void> {
+    throw new Error("unused");
+  }
 
   async listSchedules(): Promise<PayScheduleRecord[]> {
     if (!this.hasUpcomingPaycheck) return [];
@@ -142,10 +166,7 @@ class FakePaychecksRepository implements PaychecksRepository {
     throw new Error("unused");
   }
   async listCommittedAllocationsInHorizon() {
-    return {
-      ...this.allocations,
-      confirmedIncomeCents: 0n,
-    };
+    return this.allocations;
   }
 }
 
@@ -410,5 +431,80 @@ describe("SafeToSpendService.assess", () => {
       new FakeGoalsRepository(),
     ).assess("user-1", horizon);
     expect(withheld).toEqual({ status: "withheld" });
+  });
+});
+
+describe("SafeToSpendService: paychecks marked received (3.3)", () => {
+  const horizon = {
+    horizonStart: "2026-08-02T00:00:00.000Z",
+    horizonEnd: "2026-08-15T00:00:00.000Z",
+  };
+  const checkingRecord: FinancialAccountRecord = {
+    id: checking.accountId,
+    name: "Everyday checking",
+    accountType: "checking",
+    role: "spending",
+    institutionName: null,
+    maskedIdentifier: null,
+    balanceCents: checking.balanceCents,
+    balanceAsOf: "2026-07-31T18:00:00.000Z",
+    closedAt: null,
+    source: "manual",
+  };
+  const paycheck = (overrides: Partial<PaycheckRecord>): PaycheckRecord => ({
+    id: "p",
+    scheduleId: "s1",
+    expectedOn: "2026-08-01",
+    expectedAmountCents: 200_000n,
+    status: "received",
+    receivedOn: "2026-08-01",
+    actualAmountCents: 198_000n,
+    ...overrides,
+  });
+
+  function calc(records: PaycheckRecord[]) {
+    return new SafeToSpendService(
+      new FakeAccountsRepository([checking], [checkingRecord]),
+      new FakeProfilesRepository(0n),
+      new FakeBillsRepository([]),
+      new FakeDebtsRepository(),
+      new FakePaychecksRepository(undefined, true, records),
+      new FakeGoalsRepository(),
+    ).calculate("user-1", horizon);
+  }
+
+  it("adds pay received after the balance was confirmed, at the amount received", async () => {
+    const result = await calc([paycheck({})]);
+    expect(result.amountCents).toBe(150_000n + 198_000n);
+  });
+
+  it("doesn't add pay received before the balance was confirmed", async () => {
+    const result = await calc([paycheck({ receivedOn: "2026-07-30" })]);
+    expect(result.amountCents).toBe(150_000n);
+  });
+
+  it("never adds expected or skipped pay", async () => {
+    const result = await calc([
+      paycheck({
+        status: "expected",
+        receivedOn: null,
+        actualAmountCents: null,
+      }),
+      paycheck({
+        id: "q",
+        expectedOn: "2026-07-15",
+        status: "skipped",
+        receivedOn: null,
+        actualAmountCents: null,
+      }),
+    ]);
+    expect(result.amountCents).toBe(150_000n);
+  });
+
+  it("moves the horizon past a payday already marked received", async () => {
+    const result = await calc([
+      paycheck({ expectedOn: "2026-08-15", receivedOn: "2026-08-01" }),
+    ]);
+    expect(result.nextPaycheckDate).toBe("2026-09-15");
   });
 });

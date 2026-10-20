@@ -142,6 +142,123 @@ SELECT pg_temp.expect_true(
 );
 
 -- ---------------------------------------------------------------------------
+-- Paychecks marked received or skipped (criterion 3.3): one record per
+-- payday, a shape that fits its status, and only on the user's own schedule.
+-- ---------------------------------------------------------------------------
+INSERT INTO public.paycheck_schedules (user_id, name, cadence, anchor_date, amount_cents)
+VALUES (:'user_b', 'Other job', 'biweekly', '2026-10-02', 100000)
+RETURNING id AS schedule_b \gset
+SELECT set_config('test.schedule_b', :'schedule_b', false);
+SELECT set_config('test.biweekly', :'biweekly', false);
+SELECT set_config('test.semimonthly', :'semimonthly', false);
+
+BEGIN;
+SELECT set_config(
+  'request.jwt.claims',
+  json_build_object('sub', :'user_a', 'role', 'authenticated')::text,
+  true
+);
+SET LOCAL ROLE authenticated;
+INSERT INTO public.paychecks
+  (user_id, schedule_id, expected_on, expected_amount_cents, amount_cents,
+   status, received_on, actual_amount_cents)
+VALUES (:'user_a', :'biweekly', '2026-10-16', 185075, 185075,
+        'received', '2026-10-15', 184250);
+INSERT INTO public.paychecks
+  (user_id, schedule_id, expected_on, expected_amount_cents, amount_cents, status)
+VALUES (:'user_a', :'semimonthly', '2026-10-15', 40000, 40000, 'skipped');
+RESET ROLE;
+COMMIT;
+
+SELECT pg_temp.expect_true(
+  (SELECT count(*) FROM public.paychecks WHERE user_id = :'user_a') = 2,
+  'user A recorded one received and one skipped payday'
+);
+
+DO $$
+DECLARE
+  v_user uuid := current_setting('test.user_a')::uuid;
+  v_schedule uuid := current_setting('test.biweekly')::uuid;
+  v_case record;
+BEGIN
+  PERFORM set_config(
+    'request.jwt.claims',
+    json_build_object('sub', v_user, 'role', 'authenticated')::text,
+    true
+  );
+  SET LOCAL ROLE authenticated;
+
+  FOR v_case IN
+    SELECT * FROM (VALUES
+      ('received with no date', 'received'::public.paycheck_status, NULL::date, 1000::bigint),
+      ('received with no amount', 'received', DATE '2026-10-30', NULL),
+      ('received with a zero amount', 'received', DATE '2026-10-30', 0),
+      ('skipped with an amount', 'skipped', NULL, 1000),
+      ('expected with a date', 'expected', DATE '2026-10-30', NULL),
+      ('received more than a week early', 'received', DATE '2026-10-22', 1000)
+    ) AS cases(label, status, received_on, actual)
+  LOOP
+    BEGIN
+      INSERT INTO public.paychecks
+        (user_id, schedule_id, expected_on, expected_amount_cents, amount_cents,
+         status, received_on, actual_amount_cents)
+      VALUES (v_user, v_schedule, '2026-10-30', 185075, 185075,
+              v_case.status, v_case.received_on, v_case.actual);
+      RAISE EXCEPTION 'expected % to be refused', v_case.label;
+    EXCEPTION
+      WHEN check_violation THEN
+        NULL;
+    END;
+  END LOOP;
+
+  BEGIN
+    INSERT INTO public.paychecks
+      (user_id, schedule_id, expected_on, expected_amount_cents, amount_cents, status)
+    VALUES (v_user, v_schedule, '2026-10-16', 185075, 185075, 'skipped');
+    RAISE EXCEPTION 'expected a second record for one payday to be refused';
+  EXCEPTION
+    WHEN unique_violation THEN
+      NULL;
+  END;
+
+  BEGIN
+    INSERT INTO public.paychecks
+      (user_id, schedule_id, expected_on, expected_amount_cents, amount_cents, status)
+    VALUES (v_user, current_setting('test.schedule_b')::uuid, '2026-10-16',
+            100000, 100000, 'skipped');
+    RAISE EXCEPTION 'expected a record on another user''s schedule to be refused';
+  EXCEPTION
+    WHEN foreign_key_violation THEN
+      NULL;
+  END;
+
+  RESET ROLE;
+END $$;
+
+BEGIN;
+SELECT set_config(
+  'request.jwt.claims',
+  json_build_object('sub', :'user_b', 'role', 'authenticated')::text,
+  true
+);
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.expect_true(
+  (SELECT count(*) FROM public.paychecks) = 0,
+  'user B sees none of user A''s paychecks'
+);
+UPDATE public.paychecks SET actual_amount_cents = 1 WHERE user_id = :'user_a';
+DELETE FROM public.paychecks WHERE user_id = :'user_a';
+RESET ROLE;
+COMMIT;
+
+SELECT pg_temp.expect_true(
+  (SELECT actual_amount_cents = 184250 FROM public.paychecks
+   WHERE schedule_id = :'biweekly' AND expected_on = '2026-10-16')
+  AND (SELECT count(*) FROM public.paychecks WHERE user_id = :'user_a') = 2,
+  'user B changed none of user A''s paychecks'
+);
+
+-- ---------------------------------------------------------------------------
 -- The owner can pause and delete a schedule.
 -- ---------------------------------------------------------------------------
 BEGIN;
@@ -160,6 +277,12 @@ SELECT pg_temp.expect_true(
   (SELECT NOT is_active FROM public.paycheck_schedules WHERE id = :'biweekly')
   AND NOT EXISTS (SELECT 1 FROM public.paycheck_schedules WHERE id = :'semimonthly'),
   'the owner paused one schedule and deleted another'
+);
+
+SELECT pg_temp.expect_true(
+  NOT EXISTS (SELECT 1 FROM public.paychecks WHERE schedule_id = :'semimonthly')
+  AND EXISTS (SELECT 1 FROM public.paychecks WHERE schedule_id = :'biweekly'),
+  'deleting a schedule removes its paychecks; pausing one keeps them'
 );
 
 DELETE FROM auth.users WHERE email LIKE 'paychecks.it.%@example.test';

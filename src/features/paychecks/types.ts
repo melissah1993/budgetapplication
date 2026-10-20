@@ -2,6 +2,7 @@ import type {
   ProjectedCadence,
   WeekendRule,
 } from "@/domain/paychecks/schedule";
+import type { PaycheckStatus } from "@/domain/paychecks/received";
 
 export const feature = "paychecks" as const;
 
@@ -36,19 +37,40 @@ export interface PayScheduleView {
   form: PayScheduleFormValues;
 }
 
-export interface UpcomingPaydayView {
+/** What the "Mark received" dialog starts from. */
+export interface PaycheckMarkValues {
+  scheduleId: string;
+  expectedOn: string;
+  dateLabel: string;
+  scheduleName: string;
+  expectedAmountCents: bigint;
+  /** The payday itself, or today if the payday is still ahead. */
+  defaultReceivedOn: string;
+  /** Today: money can't arrive later than now. */
+  latestReceivedOn: string;
+}
+
+export interface PaydayView {
   key: string;
   dateLabel: string;
   scheduleName: string;
+  /** The expected amount. */
   amountLabel: string;
+  status: PaycheckStatus;
+  /** "Received Fri, Oct 16 · $1,842.50", "Skipped", or null while expected. */
+  outcomeLabel: string | null;
+  /** Null when this payday can't be marked: too far off, or its schedule is paused. */
+  mark: PaycheckMarkValues | null;
+  /** Set when the payday has a record that can be undone. */
+  undo: { scheduleId: string; expectedOn: string } | null;
 }
 
 export interface UpcomingMonthView {
   /** YYYY-MM, a stable key. */
   month: string;
   monthLabel: string;
-  paydays: UpcomingPaydayView[];
-  /** Expected take-home in this month from today on, labeled as expected. */
+  paydays: PaydayView[];
+  /** Pay still expected this month from today on, and any already received. */
   totalLabel: string;
   /** Schedules with three paydays in this month. */
   threePaycheckSchedules: string[];
@@ -58,4 +80,6 @@ export interface PaychecksViewModel {
   schedules: PayScheduleView[];
   next: { dateLabel: string; amountLabel: string; scheduleName: string } | null;
   months: UpcomingMonthView[];
+  /** Paydays in the last five weeks, newest first, to mark or review. */
+  recent: PaydayView[];
 }
