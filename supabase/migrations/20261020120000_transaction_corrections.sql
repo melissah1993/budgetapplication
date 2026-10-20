@@ -111,22 +111,22 @@ DECLARE
   v_to jsonb := '{}'::jsonb;
 BEGIN
   IF NEW.bucket_id IS DISTINCT FROM OLD.bucket_id THEN
-    v_changed := v_changed || 'bucket_id';
+    v_changed := array_append(v_changed, 'bucket_id');
     v_from := v_from || jsonb_build_object('bucket_id', OLD.bucket_id);
     v_to := v_to || jsonb_build_object('bucket_id', NEW.bucket_id);
   END IF;
   IF NEW.transaction_type IS DISTINCT FROM OLD.transaction_type THEN
-    v_changed := v_changed || 'transaction_type';
+    v_changed := array_append(v_changed, 'transaction_type');
     v_from := v_from || jsonb_build_object('transaction_type', OLD.transaction_type);
     v_to := v_to || jsonb_build_object('transaction_type', NEW.transaction_type);
   END IF;
   IF NEW.status IS DISTINCT FROM OLD.status THEN
-    v_changed := v_changed || 'status';
+    v_changed := array_append(v_changed, 'status');
     v_from := v_from || jsonb_build_object('status', OLD.status);
     v_to := v_to || jsonb_build_object('status', NEW.status);
   END IF;
   IF NEW.is_excluded_from_spending IS DISTINCT FROM OLD.is_excluded_from_spending THEN
-    v_changed := v_changed || 'is_excluded_from_spending';
+    v_changed := array_append(v_changed, 'is_excluded_from_spending');
     v_from := v_from || jsonb_build_object('is_excluded_from_spending', OLD.is_excluded_from_spending);
     v_to := v_to || jsonb_build_object('is_excluded_from_spending', NEW.is_excluded_from_spending);
   END IF;
