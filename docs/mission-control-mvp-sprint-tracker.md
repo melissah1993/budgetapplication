@@ -47,17 +47,17 @@ The current redesign is kept as is. Do not reintroduce the earlier themed
 copy ("Flight Deck", "All systems go", and similar); see `ui-tracking.md`
 UX-009.
 
-| Item                                                                                                     | Status              | Notes                                                                                                                |
-| -------------------------------------------------------------------------------------------------------- | ------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Design tokens (color, spacing, radius, type scale)                                                       | Persisted and wired | `src/app/globals.css`                                                                                                |
-| Light / dark / match-system theme                                                                        | Persisted and wired | Stored in the `mc-color-mode` cookie; toggle in sidebar, login, landing                                              |
-| Core primitives (`Card`, `FinancialMetric`, `PageHeader`, `StatusBadge`, `EmptyState`, `PlannedFeature`) | Persisted and wired | In use across the app                                                                                                |
-| Sidebar shell, responsive drawer                                                                         | Persisted and wired |                                                                                                                      |
-| Login, landing page, setup wizard restyle                                                                | Persisted and wired |                                                                                                                      |
-| Dashboard on the new primitives                                                                          | Persisted and wired |                                                                                                                      |
-| Money inputs (`CurrencyInput`, `PercentageInput`)                                                        | UI only             | Design-refresh ticket 4. Built and unit tested; no screen uses them yet (the wizard still uses plain number inputs). |
-| Shared `Money` display component with locale grouping                                                    | Persisted and wired | `formatCents` groups thousands (`$2,000.00`) on every screen; `Money` renders the ledger's signed amounts.           |
-| Accessibility and responsive verification pass                                                           | Not started         | Required before Phase 0 can be marked Complete.                                                                      |
+| Item                                                                                                     | Status              | Notes                                                                                                                                                                                       |
+| -------------------------------------------------------------------------------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Design tokens (color, spacing, radius, type scale)                                                       | Persisted and wired | `src/app/globals.css`                                                                                                                                                                       |
+| Light / dark / match-system theme                                                                        | Persisted and wired | Stored in the `mc-color-mode` cookie; toggle in sidebar, login, landing                                                                                                                     |
+| Core primitives (`Card`, `FinancialMetric`, `PageHeader`, `StatusBadge`, `EmptyState`, `PlannedFeature`) | Persisted and wired | In use across the app                                                                                                                                                                       |
+| Sidebar shell, responsive drawer                                                                         | Persisted and wired |                                                                                                                                                                                             |
+| Login, landing page, setup wizard restyle                                                                | Persisted and wired |                                                                                                                                                                                             |
+| Dashboard on the new primitives                                                                          | Persisted and wired |                                                                                                                                                                                             |
+| Money inputs (`CurrencyInput`, `PercentageInput`)                                                        | Persisted and wired | Design-refresh ticket 4. `CurrencyInput` takes take-home pay on `/paychecks`; `PercentageInput` is built and unit tested but not used yet. The setup wizard still uses plain number inputs. |
+| Shared `Money` display component with locale grouping                                                    | Persisted and wired | `formatCents` groups thousands (`$2,000.00`) on every screen; `Money` renders the ledger's signed amounts.                                                                                  |
+| Accessibility and responsive verification pass                                                           | Not started         | Required before Phase 0 can be marked Complete.                                                                                                                                             |
 
 ---
 
@@ -206,14 +206,14 @@ unchanged until it is turned on.
 **Goal:** Mission Control knows what money is coming in and what must be paid
 before the next paycheck.
 
-| Item                               | Status            | Notes                                          |
-| ---------------------------------- | ----------------- | ---------------------------------------------- |
-| Recurring income and pay schedules | Not started       | Tables and a read-only repository exist.       |
-| Three-paycheck months              | Domain logic only | `detectThreePaycheckMonth`, from actual dates. |
-| Paycheck allocation validation     | Domain logic only | `allocate-paycheck.ts`.                        |
-| Recurring bills with due dates     | Not started       | No `/bills` route.                             |
-| Funding account per bill           | Not started       |                                                |
-| Upcoming obligations timeline      | Not started       |                                                |
+| Item                               | Status              | Notes                                                                                                                                                                                                                                                                                                                                                                       |
+| ---------------------------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Recurring income and pay schedules | Tested end-to-end   | `/paychecks`: biweekly, semimonthly, and monthly schedules; add, edit, pause, delete. Paydays are projected on read (31st → a short month's last day; optional weekend move; holidays not modeled). Irregular and manual pay are not offered. `e2e/paychecks.spec.ts` covers criterion 3.1 and passes in CI; `scripts/paychecks.integration.sql` covers the checks and RLS. |
+| Three-paycheck months              | Persisted and wired | Shown on `/paychecks` from each biweekly schedule's actual dates; unit tested for several anchor dates (criterion 3.2).                                                                                                                                                                                                                                                     |
+| Paycheck allocation validation     | Domain logic only   | `allocate-paycheck.ts`.                                                                                                                                                                                                                                                                                                                                                     |
+| Recurring bills with due dates     | Not started         | No `/bills` route.                                                                                                                                                                                                                                                                                                                                                          |
+| Funding account per bill           | Not started         |                                                                                                                                                                                                                                                                                                                                                                             |
+| Upcoming obligations timeline      | Not started         |                                                                                                                                                                                                                                                                                                                                                                             |
 
 ---
 
@@ -226,7 +226,7 @@ is traceable to real balances and obligations.
 | ---------------------------------------------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | Calculation engine and line-item explanation         | Domain logic only   | Formula, negative results, assumptions — unit tested.                                                                         |
 | Missing-data safeguard                               | Persisted and wired | No amount is shown until a spendable account, an upcoming paycheck, and a recurring bill exist (`rules.md` Safe to spend #8). |
-| Real account balances, obligations, confirmed income | Blocked             | Needs Phases 2 and 3; there is no way to enter the inputs yet.                                                                |
+| Real account balances, obligations, confirmed income | Blocked             | Balances and the next payday (from pay schedules) can be entered; bills and received paychecks cannot yet.                    |
 | Pending authorizations                               | Not started         | The service passes a fixed zero.                                                                                              |
 | Stale-data safeguard (balance age)                   | Not started         |                                                                                                                               |
 | Protected savings and required cash buffer           | Domain logic only   | Applied in the formula; no way to set the buffer in the UI.                                                                   |
@@ -252,19 +252,20 @@ optimizer UI is not part of the beta.
 
 ## Phase 6 — Beta Readiness
 
-| Item                                                                      | Status      |
-| ------------------------------------------------------------------------- | ----------- |
-| Stripe subscriptions, $2/month founding-member plan                       | Not started |
-| Subscription access controls                                              | Not started |
-| Privacy policy and terms, including backup retention limits               | Not started |
-| Data export (user-initiated, streamed, not stored)                        | Not started |
-| Account deletion, with a deletion record that outlives the account        | Not started |
-| Error monitoring that scrubs financial data before sending                | Not started |
-| Security headers (CSP, frame-ancestors, referrer policy)                  | Not started |
-| Security testing against the threat model in `privacy-architecture.md` §8 | Not started |
-| Financial calculation test review                                         | Not started |
-| Mobile responsiveness pass                                                | Not started |
-| Private alpha, then paid beta release                                     | Not started |
+| Item                                                                             | Status      |
+| -------------------------------------------------------------------------------- | ----------- |
+| Stripe subscriptions, $2/month founding-member plan                              | Not started |
+| Subscription access controls                                                     | Not started |
+| Privacy policy and terms, including backup retention limits                      | Not started |
+| Data export (user-initiated, streamed, not stored)                               | Not started |
+| Account deletion, with a deletion record that outlives the account               | Not started |
+| Error monitoring that scrubs financial data before sending                       | Not started |
+| Security headers (CSP, frame-ancestors, referrer policy)                         | Not started |
+| Security testing against the threat model in `privacy-architecture.md` §8        | Not started |
+| Financial calculation test review                                                | Not started |
+| Mobile responsiveness pass                                                       | Not started |
+| Turn on `NEXT_PUBLIC_STATEMENT_ONBOARDING` in production (Vercel, then redeploy) | Not started |
+| Private alpha, then paid beta release                                            | Not started |
 
 Do not start Stripe work before Phases 1–5 meet their criteria.
 
@@ -322,17 +323,18 @@ encryption, and statement handling is in
 
 ## Current focus
 
-**Active:** Phase 2. Accounts are Persisted and wired. Statement-first
-onboarding (ONB-0 to ONB-14) is merged and tested end to end behind its flag,
-and the transaction ledger and corrections are merged or in review. Phase 1's Playwright criteria have
+**Active:** Phase 3. Pay schedules are in review. Phase 2's accounts,
+statement-first onboarding (ONB-0 to ONB-14, behind its flag), the
+transaction ledger, and corrections are merged. Phase 1's Playwright criteria have
 browser tests that pass locally and in CI (see Phase 1 browser evidence under
 Sprint 1B); Phase 1 is not yet marked Complete — each criterion still has to
 be checked off. Phase 2 work began at the user's request.
 
-**Next task:** Phase 3 (paychecks and bills). Phase 0 still needs its
-accessibility and responsive pass, and the money inputs need a screen to use
-them. Separately: decide when to turn
-on `NEXT_PUBLIC_STATEMENT_ONBOARDING` in production.
+**Next task:** Phase 3's recurring bills (`/bills`), then assigning bills to
+paychecks and the upcoming obligations timeline. Phase 0 still needs its
+accessibility and responsive pass. Turning on `NEXT_PUBLIC_STATEMENT_ONBOARDING` in production is
+scheduled last, just before the private alpha (Phase 6); until then
+`/imports` shows its placeholder in production.
 
 **Known issue (open):** after a save in a dialog (Budgets, Accounts, Goals),
 the page occasionally keeps showing the old data until the next navigation

@@ -53,7 +53,7 @@ interface PercentageInputProps {
 
 /**
  * A percentage, shown with two decimals and a trailing "%". Out-of-range
- * or unreadable text keeps the last good value and says why.
+ * or unreadable text reports no value (null) and says why.
  */
 export function PercentageInput({
   label,
@@ -117,7 +117,7 @@ export function PercentageInput({
             (next !== "invalid" &&
               (min === undefined || next >= min) &&
               (max === undefined || next <= max));
-          if (next !== "invalid" && fits) onChange(next);
+          onChange(next !== "invalid" && fits ? next : null);
         }}
       />
       {message ? (

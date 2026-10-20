@@ -6,6 +6,10 @@ import {
 } from "@/domain/cash-flow/safe-to-spend-readiness";
 import { resolveCommittedGoalContributions } from "@/domain/goals/resolve-goal-commitments";
 import {
+  nextPaycheck as findNextPaycheck,
+  type ScheduledPaycheck,
+} from "@/domain/paychecks/schedule";
+import {
   SupabaseAccountsRepository,
   type AccountsRepository,
 } from "@/server/repositories/accounts-repository";
@@ -73,6 +77,21 @@ export class SafeToSpendService {
    * inputs exist, and otherwise reports what is missing. `calculate` on its
    * own returns a plausible-looking amount from an empty ledger.
    */
+  /**
+   * The next expected payday across active pay schedules, which ends the
+   * horizon. Expected only: its amount is never counted as cash here.
+   */
+  private async nextPaycheck(
+    userId: string,
+    asOfDate: string,
+  ): Promise<ScheduledPaycheck | null> {
+    const schedules = await this.paychecks.listSchedules(userId);
+    return findNextPaycheck(
+      schedules.filter((schedule) => schedule.isActive),
+      asOfDate,
+    );
+  }
+
   async assess(
     userId: string,
     horizon: SafeToSpendHorizon,
@@ -81,7 +100,7 @@ export class SafeToSpendService {
     const [accounts, nextPaycheck, activeRecurringBillCount] =
       await Promise.all([
         this.accounts.listSpendableBalances(userId),
-        this.paychecks.getNextPaycheck(userId, asOfDate),
+        this.nextPaycheck(userId, asOfDate),
         this.bills.countActiveBills(userId),
       ]);
 
@@ -107,8 +126,8 @@ export class SafeToSpendService {
     const asOfDate = horizon.horizonStart.slice(0, 10);
     const horizonEndDate = horizon.horizonEnd.slice(0, 10);
 
-    const nextPaycheck = await this.paychecks.getNextPaycheck(userId, asOfDate);
-    const effectiveHorizonEnd = nextPaycheck?.expectedOn ?? horizonEndDate;
+    const next = await this.nextPaycheck(userId, asOfDate);
+    const effectiveHorizonEnd = next?.expectedOn ?? horizonEndDate;
 
     const [
       accounts,

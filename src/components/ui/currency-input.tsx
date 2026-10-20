@@ -62,8 +62,9 @@ interface CurrencyInputProps<M extends CurrencyMode> {
 
 /**
  * A dollar amount: free typing while focused, grouped on blur ("1,234.56"),
- * parsed exactly. An amount that can't be read keeps the last good value
- * and says why, rather than guessing.
+ * parsed exactly. Text that can't be read reports no value (null) and
+ * says why, rather than guessing or keeping an amount the field no longer
+ * shows.
  */
 export function CurrencyInput<M extends CurrencyMode>({
   label,
@@ -116,7 +117,7 @@ export function CurrencyInput<M extends CurrencyMode>({
         onChange={(e) => {
           setText(e.target.value);
           const next = readCurrency(e.target.value, mode, allowNegative);
-          if (next !== "invalid") onChange(next);
+          onChange(next === "invalid" ? null : next);
         }}
       />
       {message ? (
