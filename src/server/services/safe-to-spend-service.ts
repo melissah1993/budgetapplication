@@ -1,4 +1,5 @@
-import type { SafeToSpendResult } from "@/types/finance";
+import type { SafeToSpendObligation, SafeToSpendResult } from "@/types/finance";
+import { billsDueBetween } from "@/domain/cash-flow/bills";
 import { calculateSafeToSpend } from "@/domain/cash-flow/safe-to-spend";
 import {
   assessSafeToSpendReadiness,
@@ -42,9 +43,20 @@ export interface SafeToSpendHorizon {
 }
 
 /**
+ * Whether the dashboard may show a Safe to Spend amount once every input
+ * exists. Off until Phase 4: paychecks can't be marked received, bills
+ * can't be assigned to paychecks, and the horizon is still in UTC, so an
+ * amount now would be rougher than the product promises (decided
+ * 2026-10-20). Phase 4 turns it on.
+ */
+export const SAFE_TO_SPEND_AMOUNT_RELEASED = false;
+
+/**
  * Composes repository reads with the pure safe-to-spend domain calculation.
  */
 export class SafeToSpendService {
+  private readonly releaseAmount: boolean;
+
   constructor(
     private readonly accounts: AccountsRepository,
     private readonly profiles: ProfilesRepository,
@@ -52,7 +64,10 @@ export class SafeToSpendService {
     private readonly debts: DebtsRepository,
     private readonly paychecks: PaychecksRepository,
     private readonly goals: GoalsRepository,
-  ) {}
+    options: { releaseAmount?: boolean } = {},
+  ) {
+    this.releaseAmount = options.releaseAmount ?? SAFE_TO_SPEND_AMOUNT_RELEASED;
+  }
 
   /**
    * `goals` may be passed in so a caller rendering both this and GoalsService
@@ -73,11 +88,6 @@ export class SafeToSpendService {
   }
 
   /**
-   * The entry point for anything shown to a user: calculates only when the
-   * inputs exist, and otherwise reports what is missing. `calculate` on its
-   * own returns a plausible-looking amount from an empty ledger.
-   */
-  /**
    * The next expected payday across active pay schedules, which ends the
    * horizon. Expected only: its amount is never counted as cash here.
    */
@@ -92,6 +102,11 @@ export class SafeToSpendService {
     );
   }
 
+  /**
+   * The entry point for anything shown to a user: calculates only when the
+   * inputs exist, and otherwise reports what is missing. `calculate` on its
+   * own returns a plausible-looking amount from an empty ledger.
+   */
   async assess(
     userId: string,
     horizon: SafeToSpendHorizon,
@@ -112,11 +127,38 @@ export class SafeToSpendService {
     if (!readiness.ready) {
       return { status: "unavailable", missing: readiness.missing };
     }
+    if (!this.releaseAmount) {
+      return { status: "withheld" };
+    }
 
     return {
       status: "available",
       result: await this.calculate(userId, horizon),
     };
+  }
+
+  /**
+   * Committed, active bills due from today through the end of the horizon,
+   * both inclusive, once per due date (rules.md Bills #3). A bill whose date
+   * has already passed this month is not counted: paying it is not tracked
+   * yet, so an overdue bill is not reserved either.
+   */
+  private async committedBillsDue(
+    userId: string,
+    asOfDate: string,
+    horizonEndDate: string,
+  ): Promise<SafeToSpendObligation[]> {
+    const bills = await this.bills.listBills(userId);
+    return billsDueBetween(
+      bills.filter((bill) => bill.isActive && bill.isCommitted),
+      asOfDate,
+      horizonEndDate,
+    ).map((due) => ({
+      id: due.billId,
+      label: due.name,
+      amountCents: due.amountCents,
+      dueDate: due.dueOn,
+    }));
   }
 
   async calculate(
@@ -139,7 +181,7 @@ export class SafeToSpendService {
     ] = await Promise.all([
       this.accounts.listSpendableBalances(userId),
       this.profiles.getRequiredCashBufferCents(userId),
-      this.bills.listCommittedDueBefore(userId, effectiveHorizonEnd),
+      this.committedBillsDue(userId, asOfDate, effectiveHorizonEnd),
       this.debts.listMinimumPaymentsDue(userId),
       this.paychecks.listCommittedAllocationsInHorizon(
         userId,

@@ -7,6 +7,7 @@ import {
   GraphIcon,
   ArrowSwitchIcon,
   CalendarIcon,
+  ChecklistIcon,
   CreditCardIcon,
   MeterIcon,
   OrganizationIcon,
@@ -44,6 +45,7 @@ const navGroups: { label: string; items: NavItem[] }[] = [
     label: "Plan",
     items: [
       { href: "/paychecks", label: "Paychecks", icon: CalendarIcon },
+      { href: "/bills", label: "Bills", icon: ChecklistIcon },
       { href: "/budgets", label: "Budgets", icon: MeterIcon },
     ],
   },

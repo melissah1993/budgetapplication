@@ -3,19 +3,23 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { calculateBudgetRemaining } from "@/domain/budgets/calculate-budget-remaining";
 import { DashboardView } from "@/components/dashboard/dashboard-view";
+import type { SafeToSpendAssessment } from "@/domain/cash-flow/safe-to-spend-readiness";
 import { buildDashboardViewModel } from "@/features/dashboard";
 import type { BudgetSpendEntry } from "@/types/finance";
 
 const DINING = "22222222-2222-2222-2222-222222222222";
 
 /** Renders the dashboard as a brand-new onboarded user sees it. */
-function render(spendEntries: BudgetSpendEntry[] = []): string {
+function render(
+  spendEntries: BudgetSpendEntry[] = [],
+  safeToSpend: SafeToSpendAssessment = {
+    status: "unavailable",
+    missing: ["spendable_account", "upcoming_paycheck", "recurring_bills"],
+  },
+): string {
   const model = buildDashboardViewModel({
     setupIncomplete: false,
-    safeToSpend: {
-      status: "unavailable",
-      missing: ["spendable_account", "upcoming_paycheck", "recurring_bills"],
-    },
+    safeToSpend,
     budget: calculateBudgetRemaining({
       periodId: "11111111-1111-1111-1111-111111111111",
       targets: [
@@ -50,6 +54,15 @@ describe("DashboardView", () => {
     expect(html).toContain("Your recurring bills");
     expect(html).not.toContain("until your next paycheck");
     // The only dollar figures on the page belong to the plan.
+    expect(html.match(/\$[\d,]+\.\d{2}/g)).toEqual(["$300.00", "$300.00"]);
+  });
+
+  it("withholds the amount once every input is on file", () => {
+    const html = render([], { status: "withheld" });
+
+    expect(html).toContain("Inputs on file");
+    expect(html).toContain("No amount is shown yet");
+    expect(html).not.toContain("Not enough data yet");
     expect(html.match(/\$[\d,]+\.\d{2}/g)).toEqual(["$300.00", "$300.00"]);
   });
 

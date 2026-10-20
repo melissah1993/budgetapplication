@@ -47,6 +47,9 @@ function toSafeToSpendView(assessment: SafeToSpendAssessment): SafeToSpendView {
       ),
     };
   }
+  if (assessment.status === "withheld") {
+    return { status: "withheld" };
+  }
 
   const { result } = assessment;
   return {

@@ -6,8 +6,11 @@ import {
   type PayScheduleRecord,
   type WeekendRule,
 } from "@/domain/paychecks/schedule";
-import { formatIsoMonth } from "@/lib/dates/format";
-import { formatUtcDate, monthBounds, parseUtcDate } from "@/lib/dates/utc";
+import {
+  formatIsoDateWithWeekday as formatPayday,
+  formatIsoMonth,
+} from "@/lib/dates/format";
+import { formatUtcDate, monthBounds } from "@/lib/dates/utc";
 import { formatCents } from "@/lib/money/format";
 import type {
   PayScheduleFormValues,
@@ -50,17 +53,6 @@ export function dayOfMonthLabel(day: number): string {
     : (({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[day % 10] ??
       "th");
   return `${day}${suffix}`;
-}
-
-/** "Fri, Oct 23, 2026". Formatted in UTC so the calendar day never shifts. */
-export function formatPayday(isoDate: string): string {
-  return parseUtcDate(isoDate).toLocaleDateString("en-US", {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    timeZone: "UTC",
-  });
 }
 
 function cadenceLabel(schedule: PayScheduleRecord): string {

@@ -61,6 +61,8 @@
 5. Estimated variable bills must use a conservative estimate.
 6. Autopay status does not mean funded status.
 7. Funded, scheduled, paid, and overdue are distinct states.
+8. A bill due on a day the month doesn't have (the 31st in April) falls on that month's last day, never in the following month.
+9. A bill is paid from one of the user's own open accounts.
 
 ## Paychecks
 

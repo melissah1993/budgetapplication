@@ -35,6 +35,7 @@ const SCRIPTS = [
   ["onboarding (ONB-9)", "scripts/onboarding.integration.sql"],
   ["transaction corrections (2.10)", "scripts/transactions.integration.sql"],
   ["pay schedules (US-070)", "scripts/paychecks.integration.sql"],
+  ["recurring bills (3.4–3.8)", "scripts/bills.integration.sql"],
 ] as const;
 
 describe.skipIf(!container)("schema hardening", () => {

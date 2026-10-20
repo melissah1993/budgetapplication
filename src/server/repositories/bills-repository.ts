@@ -1,13 +1,52 @@
-import type { SafeToSpendObligation } from "@/types/finance";
+import {
+  BILL_AMOUNT_KINDS,
+  BILL_FREQUENCIES,
+  type BillAmountKind,
+  type BillFrequency,
+  type BillRecord,
+} from "@/domain/cash-flow/bills";
+import { toDbCents } from "@/lib/money/serialize";
+import type { MoneyCents } from "@/types/finance";
 import type { AppSupabaseClient } from "@/server/supabase-client";
+
+export type { BillRecord };
+
+/** No such bill for this user. */
+export class BillNotFoundError extends Error {
+  constructor() {
+    super("Bill not found.");
+    this.name = "BillNotFoundError";
+  }
+}
+
+export interface BillWrite {
+  /** Null creates a bill. */
+  id: string | null;
+  name: string;
+  amountCents: MoneyCents;
+  amountKind: BillAmountKind;
+  frequency: BillFrequency;
+  dueDay: number;
+  dueMonth: number | null;
+  paymentAccountId: string;
+  isEssential: boolean;
+  isAutopay: boolean;
+}
+
+const BILL_COLUMNS =
+  "id, name, amount_cents, amount_kind, frequency, due_day_of_month, due_month, payment_account_id, is_essential, is_autopay, is_committed, is_active";
 
 export interface BillsRepository {
   /** Active recurring bills on file, committed or not. */
   countActiveBills(userId: string): Promise<number>;
-  listCommittedDueBefore(
-    userId: string,
-    horizonEndDate: string,
-  ): Promise<SafeToSpendObligation[]>;
+  /**
+   * Every bill with a due date the app can project. Rows from before due
+   * dates were required, with no due day, are left out.
+   */
+  listBills(userId: string): Promise<BillRecord[]>;
+  saveBill(userId: string, input: BillWrite): Promise<string>;
+  setBillActive(userId: string, billId: string, active: boolean): Promise<void>;
+  deleteBill(userId: string, billId: string): Promise<void>;
 }
 
 export class SupabaseBillsRepository implements BillsRepository {
@@ -27,40 +66,100 @@ export class SupabaseBillsRepository implements BillsRepository {
     return count ?? 0;
   }
 
-  async listCommittedDueBefore(
-    userId: string,
-    horizonEndDate: string,
-  ): Promise<SafeToSpendObligation[]> {
+  async listBills(userId: string): Promise<BillRecord[]> {
     const { data, error } = await this.client
       .from("recurring_bills")
-      .select(
-        "id, name, amount_cents, estimated_cents, due_day_of_month, is_committed, is_active",
-      )
+      .select(BILL_COLUMNS)
       .eq("user_id", userId)
-      .eq("is_active", true)
-      .eq("is_committed", true);
+      .in("frequency", [...BILL_FREQUENCIES])
+      .not("due_day_of_month", "is", null)
+      .order("created_at", { ascending: true });
 
     if (error) {
       throw new Error("Failed to load recurring bills.");
     }
 
-    const horizon = new Date(`${horizonEndDate}T00:00:00.000Z`);
-    const horizonYear = horizon.getUTCFullYear();
-    const horizonMonth = horizon.getUTCMonth();
-    const obligations: SafeToSpendObligation[] = [];
+    return (data ?? []).map((row) => ({
+      id: row.id,
+      name: row.name,
+      amountCents: BigInt(row.amount_cents),
+      amountKind: (BILL_AMOUNT_KINDS as readonly string[]).includes(
+        row.amount_kind,
+      )
+        ? (row.amount_kind as BillAmountKind)
+        : "fixed",
+      frequency: row.frequency as BillFrequency,
+      dueDay: row.due_day_of_month!,
+      // A quarterly or annual row from before due months existed reads as January.
+      dueMonth: row.frequency === "monthly" ? null : (row.due_month ?? 1),
+      paymentAccountId: row.payment_account_id,
+      isEssential: row.is_essential,
+      isAutopay: row.is_autopay,
+      isCommitted: row.is_committed,
+      isActive: row.is_active,
+    }));
+  }
 
-    for (const bill of data ?? []) {
-      const dueDay = bill.due_day_of_month ?? 1;
-      const dueDate = new Date(Date.UTC(horizonYear, horizonMonth, dueDay));
-      if (dueDate > horizon) continue;
-      obligations.push({
-        id: bill.id,
-        label: bill.name,
-        amountCents: BigInt(bill.estimated_cents ?? bill.amount_cents),
-        dueDate: dueDate.toISOString().slice(0, 10),
-      });
+  async saveBill(userId: string, input: BillWrite): Promise<string> {
+    const values = {
+      name: input.name,
+      amount_cents: toDbCents(input.amountCents),
+      amount_kind: input.amountKind,
+      frequency: input.frequency,
+      due_day_of_month: input.dueDay,
+      due_month: input.dueMonth,
+      payment_account_id: input.paymentAccountId,
+      is_essential: input.isEssential,
+      is_autopay: input.isAutopay,
+    };
+
+    if (input.id === null) {
+      const { data, error } = await this.client
+        .from("recurring_bills")
+        .insert({ ...values, user_id: userId })
+        .select("id")
+        .single();
+      if (error || !data) throw new Error("Failed to save the bill.");
+      return data.id;
     }
 
-    return obligations;
+    const { data, error } = await this.client
+      .from("recurring_bills")
+      .update(values)
+      .eq("user_id", userId)
+      .eq("id", input.id)
+      .select("id")
+      .maybeSingle();
+    if (error) throw new Error("Failed to save the bill.");
+    if (!data) throw new BillNotFoundError();
+    return data.id;
+  }
+
+  async setBillActive(
+    userId: string,
+    billId: string,
+    active: boolean,
+  ): Promise<void> {
+    const { data, error } = await this.client
+      .from("recurring_bills")
+      .update({ is_active: active })
+      .eq("user_id", userId)
+      .eq("id", billId)
+      .select("id")
+      .maybeSingle();
+    if (error) throw new Error("Failed to update the bill.");
+    if (!data) throw new BillNotFoundError();
+  }
+
+  async deleteBill(userId: string, billId: string): Promise<void> {
+    const { data, error } = await this.client
+      .from("recurring_bills")
+      .delete()
+      .eq("user_id", userId)
+      .eq("id", billId)
+      .select("id")
+      .maybeSingle();
+    if (error) throw new Error("Failed to delete the bill.");
+    if (!data) throw new BillNotFoundError();
   }
 }
