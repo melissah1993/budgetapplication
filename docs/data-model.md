@@ -139,6 +139,22 @@ Migration `20261021120000_pay_schedules.sql` (US-070, criterion 3.1):
 - Paydays are projected on read by `src/domain/paychecks/schedule.ts` and are never stored. The `paychecks` table (expected vs received instances) is still unwritten; it will hold a paycheck once one is marked received or skipped.
 - Safe to Spend's next paycheck is the earliest projected payday across active schedules.
 
+### Recurring bills
+
+Migration `20261022120000_recurring_bills.sql` (criteria 3.4–3.8):
+
+- `recurring_bills` holds what a user pays regularly: `name`, `amount_cents`, `amount_kind` (`fixed` or `variable`), `frequency`, `due_day_of_month`, `due_month`, `payment_account_id`, `is_essential`, `is_autopay`, `is_committed`, and `is_active` (false is paused). Rows are written directly under RLS; there is no write function.
+- `amount_cents` is what to plan for each time: a fixed bill's amount, or a variable bill's conservative estimate (rules.md Bills #5). `estimated_cents` is legacy and no longer written.
+- What each frequency stores (CHECK `recurring_bills_due_fits_frequency`, `NOT VALID` so rows from before it aren't rechecked):
+  - `monthly`: `due_day_of_month`; no month.
+  - `quarterly`: `due_day_of_month` and any month it falls due; it repeats every three months from there.
+  - `annual`: `due_day_of_month` and the month it falls due.
+  - A day past a month's end is that month's last day.
+- `payment_account_id` references `financial_accounts (user_id, id)`, so a bill can only be paid from the user's own account (F9). The app also requires an open account.
+- `is_autopay` records that the bill is paid automatically. It never means the cash is set aside (rules.md Bills #6); funding will come from paycheck allocations.
+- Due dates are projected on read by `src/domain/cash-flow/bills.ts` and never stored. Safe to Spend reserves committed, active bills due from today through the next payday.
+- `bucket_id`, `default_category_id`, and `assignment_strategy` are not used by the app yet.
+
 ### Imports
 
 Migration `20261015180000_canonical_transactions.sql` (ONB-1). Design: [statement-onboarding.md](statement-onboarding.md) §3.

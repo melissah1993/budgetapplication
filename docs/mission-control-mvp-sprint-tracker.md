@@ -211,9 +211,9 @@ before the next paycheck.
 | Recurring income and pay schedules | Tested end-to-end   | `/paychecks`: biweekly, semimonthly, and monthly schedules; add, edit, pause, delete. Paydays are projected on read (31st → a short month's last day; optional weekend move; holidays not modeled). Irregular and manual pay are not offered. `e2e/paychecks.spec.ts` covers criterion 3.1 and passes in CI; `scripts/paychecks.integration.sql` covers the checks and RLS. |
 | Three-paycheck months              | Persisted and wired | Shown on `/paychecks` from each biweekly schedule's actual dates; unit tested for several anchor dates (criterion 3.2).                                                                                                                                                                                                                                                     |
 | Paycheck allocation validation     | Domain logic only   | `allocate-paycheck.ts`.                                                                                                                                                                                                                                                                                                                                                     |
-| Recurring bills with due dates     | Not started         | No `/bills` route.                                                                                                                                                                                                                                                                                                                                                          |
-| Funding account per bill           | Not started         |                                                                                                                                                                                                                                                                                                                                                                             |
-| Upcoming obligations timeline      | Not started         |                                                                                                                                                                                                                                                                                                                                                                             |
+| Recurring bills with due dates     | Persisted and wired | `/bills`: monthly, quarterly, and annual bills; fixed or variable (planned at a conservative estimate); essential or optional; autopay; add, edit, pause, delete. Due dates are projected on read; the 31st falls on a short month's last day (criteria 3.4, 3.7, 3.8). `e2e/bills.spec.ts` and `scripts/bills.integration.sql` run in CI.                                  |
+| Funding account per bill           | Persisted and wired | Required, and only one of the user's open accounts; a composite key keeps it the user's own. Autopay and funding are shown as separate facts; funding reads "not planned yet" until bills can be assigned to paychecks (criterion 3.5).                                                                                                                                     |
+| Upcoming obligations timeline      | Not started         | `/bills` lists every bill due before the next payday with its date and amount (criterion 3.6); a combined paychecks-and-bills timeline is not built.                                                                                                                                                                                                                        |
 
 ---
 
@@ -222,16 +222,16 @@ before the next paycheck.
 **Goal:** answer "How much can I safely spend right now?" with a number that
 is traceable to real balances and obligations.
 
-| Item                                                 | Status              | Notes                                                                                                                         |
-| ---------------------------------------------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Calculation engine and line-item explanation         | Domain logic only   | Formula, negative results, assumptions — unit tested.                                                                         |
-| Missing-data safeguard                               | Persisted and wired | No amount is shown until a spendable account, an upcoming paycheck, and a recurring bill exist (`rules.md` Safe to spend #8). |
-| Real account balances, obligations, confirmed income | Blocked             | Balances and the next payday (from pay schedules) can be entered; bills and received paychecks cannot yet.                    |
-| Pending authorizations                               | Not started         | The service passes a fixed zero.                                                                                              |
-| Stale-data safeguard (balance age)                   | Not started         |                                                                                                                               |
-| Protected savings and required cash buffer           | Domain logic only   | Applied in the formula; no way to set the buffer in the UI.                                                                   |
-| Horizon in the user's timezone                       | Not started         | The horizon date is still derived from UTC.                                                                                   |
-| Dashboard integration                                | Persisted and wired | Renders the unavailable state today.                                                                                          |
+| Item                                                 | Status              | Notes                                                                                                                                                                                                           |
+| ---------------------------------------------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Calculation engine and line-item explanation         | Domain logic only   | Formula, negative results, assumptions — unit tested.                                                                                                                                                           |
+| Missing-data safeguard                               | Persisted and wired | No amount is shown until a spendable account, an upcoming paycheck, and a recurring bill exist (`rules.md` Safe to spend #8).                                                                                   |
+| Real account balances, obligations, confirmed income | Blocked             | Balances, the next payday, and bills can be entered; received paychecks cannot. Bills due from today through the next payday are reserved; one whose date has passed is not, since paying a bill isn't tracked. |
+| Pending authorizations                               | Not started         | The service passes a fixed zero.                                                                                                                                                                                |
+| Stale-data safeguard (balance age)                   | Not started         |                                                                                                                                                                                                                 |
+| Protected savings and required cash buffer           | Domain logic only   | Applied in the formula; no way to set the buffer in the UI.                                                                                                                                                     |
+| Horizon in the user's timezone                       | Not started         | The horizon date is still derived from UTC.                                                                                                                                                                     |
+| Dashboard integration                                | Persisted and wired | Shows what's missing, or "Inputs on file" once everything exists: the amount is withheld until Phase 4 (`SAFE_TO_SPEND_AMOUNT_RELEASED`, decided 2026-10-20).                                                   |
 
 ---
 
@@ -323,15 +323,17 @@ encryption, and statement handling is in
 
 ## Current focus
 
-**Active:** Phase 3. Pay schedules are in review. Phase 2's accounts,
+**Active:** Phase 3. Pay schedules are merged and recurring bills are in
+review. Phase 2's accounts,
 statement-first onboarding (ONB-0 to ONB-14, behind its flag), the
 transaction ledger, and corrections are merged. Phase 1's Playwright criteria have
 browser tests that pass locally and in CI (see Phase 1 browser evidence under
 Sprint 1B); Phase 1 is not yet marked Complete — each criterion still has to
 be checked off. Phase 2 work began at the user's request.
 
-**Next task:** Phase 3's recurring bills (`/bills`), then assigning bills to
-paychecks and the upcoming obligations timeline. Phase 0 still needs its
+**Next task:** assigning bills to paychecks (funding), marking paychecks
+received, and the upcoming obligations timeline. Safe to Spend's amount stays
+withheld until Phase 4 is done. Phase 0 still needs its
 accessibility and responsive pass. Turning on `NEXT_PUBLIC_STATEMENT_ONBOARDING` in production is
 scheduled last, just before the private alpha (Phase 6); until then
 `/imports` shows its placeholder in production.

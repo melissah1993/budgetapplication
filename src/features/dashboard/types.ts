@@ -12,6 +12,10 @@ export type SafeToSpendView =
       missing: string[];
     }
   | {
+      /** Every input is on file; the amount waits for Phase 4. */
+      status: "withheld";
+    }
+  | {
       status: "available";
       amount: string;
       nextPaycheckDate: string;

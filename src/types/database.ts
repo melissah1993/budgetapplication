@@ -1143,15 +1143,18 @@ export type Database = {
       recurring_bills: {
         Row: {
           amount_cents: number
+          amount_kind: string
           assignment_strategy: string
           bucket_id: string | null
           created_at: string
           default_category_id: string | null
           due_day_of_month: number | null
+          due_month: number | null
           estimated_cents: number | null
           frequency: string
           id: string
           is_active: boolean
+          is_autopay: boolean
           is_committed: boolean
           is_essential: boolean
           name: string
@@ -1161,15 +1164,18 @@ export type Database = {
         }
         Insert: {
           amount_cents: number
+          amount_kind?: string
           assignment_strategy?: string
           bucket_id?: string | null
           created_at?: string
           default_category_id?: string | null
           due_day_of_month?: number | null
+          due_month?: number | null
           estimated_cents?: number | null
           frequency?: string
           id?: string
           is_active?: boolean
+          is_autopay?: boolean
           is_committed?: boolean
           is_essential?: boolean
           name: string
@@ -1179,15 +1185,18 @@ export type Database = {
         }
         Update: {
           amount_cents?: number
+          amount_kind?: string
           assignment_strategy?: string
           bucket_id?: string | null
           created_at?: string
           default_category_id?: string | null
           due_day_of_month?: number | null
+          due_month?: number | null
           estimated_cents?: number | null
           frequency?: string
           id?: string
           is_active?: boolean
+          is_autopay?: boolean
           is_committed?: boolean
           is_essential?: boolean
           name?: string
@@ -1211,11 +1220,11 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "recurring_bills_payment_account_id_fkey"
-            columns: ["payment_account_id"]
+            foreignKeyName: "recurring_bills_payment_account_fkey"
+            columns: ["user_id", "payment_account_id"]
             isOneToOne: false
             referencedRelation: "financial_accounts"
-            referencedColumns: ["id"]
+            referencedColumns: ["user_id", "id"]
           },
         ]
       }

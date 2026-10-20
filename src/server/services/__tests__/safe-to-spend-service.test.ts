@@ -4,6 +4,7 @@ import type { AccountsRepository } from "@/server/repositories/accounts-reposito
 import type { ProfilesRepository } from "@/server/repositories/profiles-repository";
 import type { BillsRepository } from "@/server/repositories/bills-repository";
 import type { DebtsRepository } from "@/server/repositories/debts-repository";
+import type { BillRecord } from "@/domain/cash-flow/bills";
 import type {
   PayScheduleRecord,
   PaychecksRepository,
@@ -49,13 +50,41 @@ class FakeProfilesRepository implements ProfilesRepository {
 }
 
 class FakeBillsRepository implements BillsRepository {
-  constructor(private readonly bills: SafeToSpendObligation[]) {}
+  constructor(private readonly bills: BillRecord[]) {}
   async countActiveBills(): Promise<number> {
-    return this.bills.length;
+    return this.bills.filter((bill) => bill.isActive).length;
   }
-  async listCommittedDueBefore(): Promise<SafeToSpendObligation[]> {
+  async listBills(): Promise<BillRecord[]> {
     return this.bills;
   }
+  async saveBill(): Promise<string> {
+    throw new Error("unused");
+  }
+  async setBillActive(): Promise<void> {
+    throw new Error("unused");
+  }
+  async deleteBill(): Promise<void> {
+    throw new Error("unused");
+  }
+}
+
+/** A monthly bill; synthetic. */
+function monthlyBill(overrides: Partial<BillRecord>): BillRecord {
+  return {
+    id: "33333333-3333-3333-3333-333333333333",
+    name: "Rent",
+    frequency: "monthly",
+    dueDay: 10,
+    dueMonth: null,
+    amountCents: 40_000n,
+    amountKind: "fixed",
+    paymentAccountId: null,
+    isEssential: true,
+    isAutopay: false,
+    isCommitted: true,
+    isActive: true,
+    ...overrides,
+  };
 }
 
 class FakeDebtsRepository implements DebtsRepository {
@@ -183,12 +212,14 @@ describe("SafeToSpendService", () => {
       ]),
       new FakeProfilesRepository(10_000n),
       new FakeBillsRepository([
-        {
-          id: "33333333-3333-3333-3333-333333333333",
-          label: "Rent",
-          amountCents: 40_000n,
-          dueDate: "2026-08-10",
-        },
+        // Due Aug 10, inside Aug 2 – Aug 15.
+        monthlyBill({}),
+        // Due Aug 1, already past this month.
+        monthlyBill({ id: "past", name: "Phone", dueDay: 1 }),
+        // Due Aug 20, after the next payday.
+        monthlyBill({ id: "later", name: "Internet", dueDay: 20 }),
+        monthlyBill({ id: "paused", name: "Gym", isActive: false }),
+        monthlyBill({ id: "loose", name: "Streaming", isCommitted: false }),
       ]),
       new FakeDebtsRepository(),
       new FakePaychecksRepository(),
@@ -283,17 +314,13 @@ describe("SafeToSpendService.assess", () => {
     horizonStart: "2026-08-02T00:00:00.000Z",
     horizonEnd: "2026-08-02T00:00:00.000Z",
   };
-  const rent = {
-    id: "33333333-3333-3333-3333-333333333333",
-    label: "Rent",
-    amountCents: 40_000n,
-    dueDate: "2026-08-10",
-  };
+  const rent = monthlyBill({});
 
   function assessWith(opts: {
     accounts?: AccountBalance[];
-    bills?: SafeToSpendObligation[];
+    bills?: BillRecord[];
     hasUpcomingPaycheck?: boolean;
+    releaseAmount?: boolean;
   }) {
     return new SafeToSpendService(
       new FakeAccountsRepository(opts.accounts ?? [checking]),
@@ -305,6 +332,7 @@ describe("SafeToSpendService.assess", () => {
         opts.hasUpcomingPaycheck ?? true,
       ),
       new FakeGoalsRepository(),
+      { releaseAmount: opts.releaseAmount ?? true },
     ).assess("user-1", horizon);
   }
 
@@ -366,5 +394,21 @@ describe("SafeToSpendService.assess", () => {
     // 150,000 checking - 40,000 rent
     expect(assessment.result.amountCents).toBe(110_000n);
     expect(assessment.result.nextPaycheckDate).toBe("2026-08-15");
+  });
+
+  it("withholds the amount once every input exists until it is released", async () => {
+    expect(await assessWith({ releaseAmount: undefined })).toEqual({
+      status: "available",
+      result: expect.anything(),
+    });
+    const withheld = await new SafeToSpendService(
+      new FakeAccountsRepository([checking]),
+      new FakeProfilesRepository(0n),
+      new FakeBillsRepository([rent]),
+      new FakeDebtsRepository(),
+      new FakePaychecksRepository(),
+      new FakeGoalsRepository(),
+    ).assess("user-1", horizon);
+    expect(withheld).toEqual({ status: "withheld" });
   });
 });

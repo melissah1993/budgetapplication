@@ -19,6 +19,31 @@ import styles from "./dashboard.module.css";
 export type DashboardViewProps = DashboardViewModel;
 
 function SafeToSpendCard({ safeToSpend }: { safeToSpend: SafeToSpendView }) {
+  if (safeToSpend.status === "withheld") {
+    return (
+      <Card
+        as="section"
+        variant="emphasis"
+        padding="large"
+        className={styles.span2}
+        aria-labelledby="safe-to-spend-heading"
+      >
+        <h2 id="safe-to-spend-heading" className={styles.cardTitle}>
+          Safe to spend
+        </h2>
+        <div className={styles.badges}>
+          <StatusBadge status="info">Inputs on file</StatusBadge>
+        </div>
+        <p className={styles.caption}>
+          Your accounts, next payday, and bills are on file. No amount is shown
+          yet: it also needs paychecks marked as received and bills assigned to
+          the paychecks that cover them, and until then it could overstate what
+          is available.
+        </p>
+      </Card>
+    );
+  }
+
   if (safeToSpend.status === "unavailable") {
     return (
       <Card

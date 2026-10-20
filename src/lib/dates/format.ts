@@ -28,3 +28,17 @@ export function formatIsoMonth(isoDate: string): string {
     timeZone: "UTC",
   });
 }
+
+/** "Fri, Oct 30, 2026": a day someone acts on, such as a payday or due date. */
+export function formatIsoDateWithWeekday(isoDate: string): string {
+  const [year, month, day] = isoDate.split("-").map(Number);
+  if (!year || !month || !day) return isoDate;
+
+  return new Date(Date.UTC(year, month - 1, day)).toLocaleDateString("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}

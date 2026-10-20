@@ -11,9 +11,13 @@ export interface SafeToSpendReadiness {
   missing: SafeToSpendRequirement[];
 }
 
-/** Either a calculated result or the reason there is not one. */
+/**
+ * A calculated result, the inputs still missing, or — every input on file
+ * but the amount not yet released — withheld.
+ */
 export type SafeToSpendAssessment =
   | { status: "unavailable"; missing: SafeToSpendRequirement[] }
+  | { status: "withheld" }
   | { status: "available"; result: SafeToSpendResult };
 
 /**
