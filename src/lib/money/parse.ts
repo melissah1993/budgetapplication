@@ -85,3 +85,38 @@ export function parseStatementAmount(input: string): MoneyCents | null {
     BigInt(whole.replace(/,/g, "")) * 100n + BigInt(fraction.padEnd(2, "0"));
   return negative ? -cents : cents;
 }
+
+/**
+ * A typed amount that may be negative ("-1,234.56", "-$80"), for inputs
+ * that allow a shortfall. Exact, like `parseDollarsToCents`; null for
+ * anything else, including a minus sign when `allowNegative` is false.
+ */
+export function parseSignedDollarsToCents(
+  input: string,
+  allowNegative: boolean,
+): MoneyCents | null {
+  const text = input.trim();
+  if (text.startsWith("-")) {
+    if (!allowNegative) return null;
+    const cents = parseDollarsToCents(text.slice(1));
+    return cents === null ? null : -cents;
+  }
+  return parseDollarsToCents(text);
+}
+
+// A percentage with at most two decimals, optionally signed and with "%".
+const PERCENT = /^(-)?(\d{1,3}(?:,\d{3})+|\d+)?(?:\.(\d{1,2}))?\s*%?$/;
+
+/**
+ * Parses a typed percentage ("4.5", "4.50%", "-0.25") into basis points,
+ * exactly: "4.5" is 450. Null for anything that isn't a percentage with at
+ * most two decimal places — "4.555" is rejected, never rounded.
+ */
+export function parsePercentToBasisPoints(input: string): bigint | null {
+  const match = PERCENT.exec(input.trim());
+  if (!match || (match[2] === undefined && match[3] === undefined)) return null;
+  const whole = BigInt((match[2] ?? "0").replace(/,/g, ""));
+  const fraction = BigInt((match[3] ?? "").padEnd(2, "0"));
+  const bp = whole * 100n + fraction;
+  return match[1] ? -bp : bp;
+}

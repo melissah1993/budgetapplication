@@ -74,7 +74,7 @@ describe("AccountsView", () => {
     expect(html).toMatch(/<h2[^>]*>Spendable cash<\/h2>/);
     expect(html).toMatch(/<h2[^>]*>Protected savings<\/h2>/);
     expect(html).toMatch(/<h2[^>]*>Debts<\/h2>/);
-    expect(html).toContain("$3400.00 owed");
+    expect(html).toContain("$3,400.00 owed");
   });
 
   it("never shows a full account number or a grand total", () => {
@@ -83,8 +83,8 @@ describe("AccountsView", () => {
     expect(html).toContain("•••• 1234");
     expect(html).not.toMatch(/\d{5,}/);
     // 1500 + 9000 - 3400 would be a net-worth figure; it must not appear.
-    expect(html).not.toContain("$7100.00");
-    expect(html).not.toContain("$13900.00");
+    expect(html).not.toContain("$7,100.00");
+    expect(html).not.toContain("$13,900.00");
   });
 
   it("offers edit and close, and no delete", () => {

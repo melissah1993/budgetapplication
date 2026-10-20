@@ -1,6 +1,6 @@
 # Design Refresh — Overview & Sequencing
 
-> **Status:** Tickets 1–3 and 5–10 shipped together in a single change rather than one PR each. Ticket 4 (`CurrencyInput` / `PercentageInput`) is still open. Two decisions differ from the tickets as written: deep space (dark) is the default theme instead of light, and `MetricCard` is composed from `Card` + `FinancialMetric` rather than built as its own component. `docs/ui-tracking.md` records the current state; the ticket files below are kept as the original plan.
+> **Status:** Tickets 1–3 and 5–10 shipped together in a single change rather than one PR each. Ticket 4 (`CurrencyInput` / `PercentageInput`) shipped later on its own; no screen uses the inputs yet. Two decisions differ from the tickets as written: deep space (dark) is the default theme instead of light, and `MetricCard` is composed from `Card` + `FinancialMetric` rather than built as its own component. `docs/ui-tracking.md` records the current state; the ticket files below are kept as the original plan.
 
 ## Why
 

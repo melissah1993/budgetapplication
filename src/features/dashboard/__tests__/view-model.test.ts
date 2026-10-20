@@ -209,7 +209,7 @@ describe("buildDashboardViewModel — goals", () => {
     expect(model({ goals: [goal()] }).goals[0]).toEqual({
       id: "44444444-4444-4444-4444-444444444444",
       name: "Trip",
-      amountLabel: "$500.00 / $2000.00",
+      amountLabel: "$500.00 / $2,000.00",
       progress: 25,
       fundingLabel: "Funded by Travel",
       forecastLabel: "Projected Jun 13, 2027 · On track",
@@ -250,7 +250,7 @@ describe("buildDashboardViewModel — goals", () => {
     }).goals[0];
 
     expect(view).toMatchObject({
-      amountLabel: "Starting balance $3400.00",
+      amountLabel: "Starting balance $3,400.00",
       progress: null,
       forecastLabel: DEBT_FORECAST_UNAVAILABLE,
     });
@@ -274,7 +274,7 @@ describe("buildDashboardViewModel — goals", () => {
       ],
     }).goals[0];
 
-    expect(view?.amountLabel).toBe("$500.00 paid · Starting balance $3400.00");
+    expect(view?.amountLabel).toBe("$500.00 paid · Starting balance $3,400.00");
     expect(view?.progress).toBeNull();
   });
 });

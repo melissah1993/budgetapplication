@@ -16,7 +16,7 @@ import {
   type LedgerGroup,
 } from "@/domain/cash-flow/ledger";
 import { formatIsoDate, formatIsoMonth } from "@/lib/dates/format";
-import { formatCents } from "@/lib/money/format";
+import { formatCents, formatSignedCents } from "@/lib/money/format";
 import { ledgerHref, type LedgerFilter } from "@/lib/validation/ledger";
 import type {
   AccountType,
@@ -69,6 +69,8 @@ export interface LedgerRowView {
   bucket: string | null;
   flag: { label: string; status: "warning" | "neutral" | "info" } | null;
   amount: string;
+  /** The magnitude; `direction` says which way it moved. */
+  amountCents: bigint;
   direction: LedgerDirection | null;
   /** Lowercased merchant and bank text, for the in-browser search. */
   searchText: string;
@@ -168,13 +170,6 @@ function monthsBetween(first: string, last: string): string[] {
   return months;
 }
 
-function signed(amount: bigint, direction: LedgerDirection | null): string {
-  const text = formatCents(amount);
-  if (direction === "in") return `+${text}`;
-  if (direction === "out") return `−${text}`;
-  return text;
-}
-
 export function buildLedgerViewModel(source: LedgerSource): LedgerViewModel {
   const accounts = new Map(source.accounts.map((a) => [a.id.toLowerCase(), a]));
   const buckets = new Map(source.buckets.map((b) => [b.id.toLowerCase(), b]));
@@ -213,7 +208,8 @@ export function buildLedgerViewModel(source: LedgerSource): LedgerViewModel {
       type: TYPE_LABELS[record.transactionType],
       bucket,
       flag: flag ? FLAGS[flag] : null,
-      amount: signed(record.amountCents, direction),
+      amount: formatSignedCents(record.amountCents, direction),
+      amountCents: record.amountCents,
       direction,
       searchText: `${merchant} ${raw ?? ""}`.toLowerCase(),
       edit: {

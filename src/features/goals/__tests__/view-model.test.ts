@@ -104,7 +104,7 @@ describe("buildGoalsViewModel — a funded savings goal", () => {
       typeLabel: "Travel",
       kind: "savings",
       priorityLabel: "Medium priority",
-      amountLabel: "$500.00 / $2000.00",
+      amountLabel: "$500.00 / $2,000.00",
       progress: 25,
       fundingLabel: "Funded by Travel · $200.00 / mo",
       fundingBucketName: "Travel",
@@ -263,7 +263,7 @@ describe("buildGoalsViewModel — every state", () => {
       kind: "debt",
       typeLabel: "Debt payoff",
       priorityLabel: "High priority",
-      amountLabel: "Starting balance $3400.00",
+      amountLabel: "Starting balance $3,400.00",
       progress: null,
       fundingLabel: "Funded by Debt Payments · $250.00 / mo",
       forecastLabel: DEBT_FORECAST_UNAVAILABLE,
@@ -285,7 +285,7 @@ describe("buildGoalsViewModel — every state", () => {
       forecast: { status: "unavailable", reason: "debt_requires_rate_history" },
     });
 
-    expect(view.amountLabel).toBe("$500.00 paid · Starting balance $3400.00");
+    expect(view.amountLabel).toBe("$500.00 paid · Starting balance $3,400.00");
     expect(view.form.progressAmount).toBe("500");
   });
 });

@@ -26,21 +26,14 @@ import type {
 } from "@/domain/plan-suggestions/suggest";
 import { approvedBuckets } from "@/domain/plan-suggestions/suggest";
 import { formatIsoDate } from "@/lib/dates/format";
+import { formatCents } from "@/lib/money/format";
 import type { StatementAnalysis } from "./statement-review";
 
 // --- Formatting ------------------------------------------------------------------
 
 /** "$1,234" for whole dollars, "$1,234.56" otherwise; "-$150" below zero. */
 export function formatMoney(cents: bigint): string {
-  const negative = cents < 0n;
-  const abs = negative ? -cents : cents;
-  const dollars = (abs / 100n).toLocaleString("en-US");
-  const rest = abs % 100n;
-  const text =
-    rest === 0n
-      ? `$${dollars}`
-      : `$${dollars}.${rest.toString().padStart(2, "0")}`;
-  return negative ? `-${text}` : text;
+  return formatCents(cents, { trimWholeDollars: true });
 }
 
 const MONTH_NAMES = [

@@ -359,7 +359,7 @@ test("a plan suggested from statements is saved, and imports can be deleted and 
   ).toContainText("$445.49");
   await expect(
     totals.getByRole("listitem").filter({ hasText: /^Income/ }),
-  ).toContainText("$4000.00");
+  ).toContainText("$4,000.00");
   await expect(
     totals.getByRole("listitem").filter({ hasText: /^Moved between accounts/ }),
   ).toContainText("$300.00");

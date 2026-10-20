@@ -65,12 +65,12 @@ test("accounts feed Safe to Spend's checklist and keep only four digits", async 
 
   const checking = accountRow(page, "Everyday checking");
   await expect(checking).toContainText("•••• 1234");
-  await expect(checking).toContainText("$1500.00");
+  await expect(checking).toContainText("$1,500.00");
   await expect(checking).toContainText("Balance as of");
   await expect(
     page.getByRole("heading", { name: "Spendable cash" }),
   ).toBeVisible();
-  await expect(accountRow(page, "Travel card")).toContainText("$3400.00 owed");
+  await expect(accountRow(page, "Travel card")).toContainText("$3,400.00 owed");
 
   // The dashboard no longer lists an account as missing.
   await page.goto("/dashboard");

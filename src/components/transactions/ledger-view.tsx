@@ -22,6 +22,7 @@ import {
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FinancialMetric } from "@/components/ui/financial-metric";
+import { Money } from "@/components/ui/money";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatusBadge } from "@/components/ui/status-badge";
 import {
@@ -282,17 +283,7 @@ export function LedgerView(model: LedgerViewModel) {
                       .filter(Boolean)
                       .join(" ")}
                   >
-                    {row.direction ? (
-                      <>
-                        <span className={styles.visuallyHidden}>
-                          {row.direction === "in" ? "Money in " : "Money out "}
-                          {row.amount.replace(/^[+−]/, "")}
-                        </span>
-                        <span aria-hidden="true">{row.amount}</span>
-                      </>
-                    ) : (
-                      row.amount
-                    )}
+                    <Money cents={row.amountCents} direction={row.direction} />
                   </td>
                   <td role="cell" className={styles.editCell}>
                     <IconButton

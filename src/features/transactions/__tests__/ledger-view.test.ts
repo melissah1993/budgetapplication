@@ -112,7 +112,7 @@ describe("buildLedgerViewModel", () => {
       flag: null,
     });
     expect(byId.get("pay")!.raw).toBeNull();
-    expect(byId.get("pay")!.amount).toBe("+$2000.00");
+    expect(byId.get("pay")!.amount).toBe("+$2,000.00");
   });
 
   it("signs a card payment by the account it's on, and gives it no bucket", () => {
@@ -139,7 +139,7 @@ describe("buildLedgerViewModel", () => {
 
   it("totals the month with the shared definition of spending", () => {
     expect(model.summary.map((s) => [s.label, s.value])).toEqual([
-      ["Income", "$2000.00"],
+      ["Income", "$2,000.00"],
       // $120 grocery − $20 refund; card payments and transfers never count.
       ["Spending", "$100.00"],
       ["Moved between accounts", "$300.00"],

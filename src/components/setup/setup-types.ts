@@ -13,6 +13,7 @@ import {
 } from "@/domain/goals/bucket-goal-compatibility";
 import type { CategoryKey } from "@/domain/categorization/categories";
 import { formatIsoDate } from "@/lib/dates/format";
+import { formatDollars } from "@/lib/money/format";
 import {
   WIZARD_GOAL_TYPE_TO_CANONICAL,
   type WizardGoalType,
@@ -349,12 +350,7 @@ export function buildInitialState(): SetupState {
 
 /** USD formatter for the prototype (whole-dollar display). */
 export function formatUSD(amount: number, opts?: { cents?: boolean }): string {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-    minimumFractionDigits: opts?.cents ? 2 : 0,
-    maximumFractionDigits: opts?.cents ? 2 : 0,
-  }).format(Number.isFinite(amount) ? amount : 0);
+  return formatDollars(amount, opts);
 }
 
 export function formatTargetDate(iso: string): string {

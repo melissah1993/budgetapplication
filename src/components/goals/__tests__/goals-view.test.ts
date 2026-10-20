@@ -89,7 +89,7 @@ describe("GoalsView", () => {
     const html = render([trip]);
 
     expect(html).toContain("Trip");
-    expect(html).toContain("$500.00 / $2000.00");
+    expect(html).toContain("$500.00 / $2,000.00");
     expect(html).toContain("Funded by Travel · $200.00 / mo");
     expect(html).toContain("Projected completion Jun 13, 2027.");
     expect(html).toContain("On track");
@@ -104,7 +104,7 @@ describe("GoalsView", () => {
   it("shows a debt goal as a starting balance with no forecast or progress bar", () => {
     const html = render([card]);
 
-    expect(html).toContain("Starting balance $3400.00");
+    expect(html).toContain("Starting balance $3,400.00");
     expect(html).toContain(
       "Forecast unavailable — debt projections require APR history.",
     );
@@ -112,7 +112,7 @@ describe("GoalsView", () => {
     expect(html).not.toContain("Projected completion");
     expect(html).not.toContain('role="progressbar"');
     // "Target" is a savings word; a debt goal has a balance, not a target amount.
-    expect(html).not.toMatch(/\$[\d.]+ \/ \$3400\.00/);
+    expect(html).not.toMatch(/\$[\d,.]+ \/ \$3,400\.00/);
   });
 
   it("offers edit, pause, complete, and archive for an open goal, and no delete", () => {
