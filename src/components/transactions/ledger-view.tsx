@@ -3,11 +3,20 @@
 import { useState } from "react";
 import Form from "next/form";
 import NextLink from "next/link";
-import { Button, Flash, FormControl, Select, TextInput } from "@primer/react";
+import { useRouter } from "next/navigation";
+import {
+  Button,
+  Flash,
+  FormControl,
+  IconButton,
+  Select,
+  TextInput,
+} from "@primer/react";
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
   ListUnorderedIcon,
+  PencilIcon,
   SearchIcon,
 } from "@primer/octicons-react";
 import { Card } from "@/components/ui/card";
@@ -15,7 +24,12 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { FinancialMetric } from "@/components/ui/financial-metric";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatusBadge } from "@/components/ui/status-badge";
-import type { LedgerViewModel } from "@/features/transactions";
+import {
+  takesBucket,
+  type LedgerRowView,
+  type LedgerViewModel,
+} from "@/features/transactions";
+import { TransactionEditDialog } from "./transaction-edit-dialog";
 import styles from "./transactions.module.css";
 
 const PAGE = 50;
@@ -31,6 +45,8 @@ const DESCRIPTION =
 export function LedgerView(model: LedgerViewModel) {
   const [query, setQuery] = useState("");
   const [shown, setShown] = useState(PAGE);
+  const [editing, setEditing] = useState<LedgerRowView | null>(null);
+  const router = useRouter();
 
   if (!model.hasTransactions) {
     return (
@@ -223,6 +239,9 @@ export function LedgerView(model: LedgerViewModel) {
                 >
                   Amount
                 </th>
+                <th scope="col" role="columnheader">
+                  <span className={styles.visuallyHidden}>Edit</span>
+                </th>
               </tr>
             </thead>
             <tbody role="rowgroup">
@@ -275,12 +294,41 @@ export function LedgerView(model: LedgerViewModel) {
                       row.amount
                     )}
                   </td>
+                  <td role="cell" className={styles.editCell}>
+                    <IconButton
+                      icon={PencilIcon}
+                      variant="invisible"
+                      size="small"
+                      aria-label={`Edit ${row.merchant}, ${row.date}`}
+                      onClick={() => setEditing(row)}
+                    />
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       )}
+
+      {editing ? (
+        <TransactionEditDialog
+          row={editing}
+          siblings={model.rows.filter(
+            (other) =>
+              other.id !== editing.id &&
+              other.edit.merchantKey !== "" &&
+              other.edit.merchantKey === editing.edit.merchantKey &&
+              other.edit.typeOptions.length > 1 &&
+              takesBucket(other.edit.type),
+          )}
+          buckets={model.editBuckets}
+          onClose={() => setEditing(null)}
+          onSaved={() => {
+            setEditing(null);
+            router.refresh();
+          }}
+        />
+      ) : null}
 
       {matching.length > shown ? (
         <Button className={styles.more} onClick={() => setShown(shown + PAGE)}>

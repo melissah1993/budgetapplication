@@ -142,6 +142,21 @@ Writes (migration `20261018160000_import_commit_and_delete.sql`, ONB-9), all `SE
 - `complete_statement_onboarding(p_plan, p_batch, p_year, p_month) → jsonb` runs `save_setup_plan` and then `commit_import_batch` in one transaction: the plan and the rows are saved together or not at all, and the user is onboarded only if both succeed. A repeat submission returns `already_onboarded` and writes nothing. `p_batch` null saves the plan alone (D1).
 - `delete_import_batch(p_import_id) → integer` deletes the import and, by cascade, its transactions; a partner outside the import keeps its row and loses its pair link. Returns the number of transactions removed; another user's or an unknown import raises `P0002`.
 
+### Correcting transactions
+
+Migration `20261020120000_transaction_corrections.sql` (rules.md Transactions #11, #12; criterion 2.10):
+
+- **`guard_transaction_correction` (BEFORE UPDATE).** It keeps a row consistent whatever the path:
+  - An imported row (`source` other than `manual`) keeps its `raw_description`, amount, date, account, dedup hash, source, and import.
+  - A type change never turns money in into money out, or back; "other" counts as money in. A matched transfer (`transfer_pair_id` set) keeps its type.
+  - Only purchases, fees, interest, cash withdrawals, refunds, reimbursements, and loan payments take a bucket, and only an active bucket.
+  - A correction can set `status` only to `settled` or `pending_categorization`.
+- **`audit_transaction_correction` (AFTER UPDATE).** It writes a `transaction_corrected` audit row for every change to `bucket_id`, `transaction_type`, `status`, or `is_excluded_from_spending`, including direct updates under RLS. The row's metadata holds the changed field names and their old and new ids, type and status names, or booleans. It never holds an amount or a description.
+- **`correct_transactions(p_ids, p_changes, p_rule)` → integer.** `SECURITY INVOKER`. It applies one change to up to 500 of the caller's rows in one transaction: any of `bucket_id`, `transaction_type`, `status`, and `is_excluded_from_spending`, where an absent key leaves the field alone.
+  - Any id that isn't the caller's fails the whole call (`P0002`).
+  - An optional `p_rule` (`match_pattern`, `bucket_id`) remembers a merchant → bucket rule for future imports, kept to one rule per pattern.
+  - The app sends the normalized merchant key as the pattern.
+
 ### Bucket plan vs period instance
 
 - The recurring plan lives on the bucket: `default_monthly_target_cents` and `default_cap_type`.

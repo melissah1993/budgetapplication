@@ -7,6 +7,12 @@ import {
   type LedgerSource,
 } from "@/features/transactions";
 
+// The edit dialog imports a server action; rendering must not load the server.
+vi.mock("@/server/actions/transactions", () => ({
+  correctTransactionsAction: vi.fn(),
+}));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+
 // next/form needs the app router; a plain form is enough to render.
 vi.mock("next/form", () => ({
   default: ({
@@ -77,6 +83,7 @@ describe("LedgerView", () => {
     expect(html).toContain("Apply filters");
     expect(html).toContain("nothing you type is sent");
     expect(html).toContain("1 transaction");
+    expect(markup).toContain("Edit Acme Widgets, Sep 12, 2026");
     // Filters are a GET form: ids and fixed values only.
     expect(markup).toMatch(/<form[^>]*action="\/transactions"/);
     expect(markup).not.toContain('name="q"');

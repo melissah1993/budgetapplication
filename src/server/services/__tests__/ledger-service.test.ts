@@ -31,7 +31,10 @@ function record(n: number): LedgerRecord {
   };
 }
 
-class FakeTransactions implements TransactionsRepository {
+class FakeTransactions implements Pick<
+  TransactionsRepository,
+  "getLedgerSpan" | "listLedgerMonth"
+> {
   queries: LedgerQuery[] = [];
   constructor(
     private readonly span: { first: string; last: string } | null,

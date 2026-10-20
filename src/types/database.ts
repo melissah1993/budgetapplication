@@ -1469,6 +1469,10 @@ export type Database = {
         Args: { p_batch: Json; p_month: number; p_plan: Json; p_year: number }
         Returns: Json
       }
+      correct_transactions: {
+        Args: { p_changes: Json; p_ids: string[]; p_rule?: Json | null }
+        Returns: number
+      }
       delete_import_batch: {
         Args: { p_import_id: string }
         Returns: number

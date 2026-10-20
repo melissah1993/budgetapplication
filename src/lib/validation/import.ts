@@ -31,7 +31,7 @@ const MOVEMENTS = [
   "needs_review",
 ] as const;
 
-const TRANSACTION_TYPES = [
+export const TRANSACTION_TYPES = [
   "purchase",
   "income",
   "transfer_in",

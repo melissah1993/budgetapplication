@@ -195,6 +195,35 @@ describe("buildLedgerViewModel", () => {
     expect(moved([pair[1]!])).toBe("$300.00");
   });
 
+  it("gives each row what the edit dialog needs", () => {
+    const grocery = byId.get("grocery")!.edit;
+    expect(grocery.type).toBe("purchase");
+    expect(grocery.typeOptions[0]).toEqual({
+      value: "purchase",
+      label: "Purchase",
+    });
+    expect(grocery.typeOptions.map((o) => o.value)).not.toContain("income");
+    expect(grocery.typeLockedReason).toBeNull();
+    expect(grocery.merchantKey).toBe("CITY GROCERY");
+    expect(byId.get("zelle")!.edit.needsReview).toBe(true);
+
+    const paired = buildLedgerViewModel({
+      ...SOURCE,
+      records: [
+        row("out", { transactionType: "transfer_out", transferPairId: "in" }),
+      ],
+      buckets: [
+        { id: GROCERIES, name: "Groceries", archived: false },
+        { id: "old", name: "Old", archived: true },
+      ],
+    });
+    expect(paired.rows[0]!.edit.typeOptions).toHaveLength(1);
+    expect(paired.rows[0]!.edit.typeLockedReason).toMatch(/Matched/);
+    expect(paired.editBuckets).toEqual([
+      { value: GROCERIES, label: "Groceries" },
+    ]);
+  });
+
   it("knows when nothing has been imported", () => {
     const empty = buildLedgerViewModel({
       ...SOURCE,
