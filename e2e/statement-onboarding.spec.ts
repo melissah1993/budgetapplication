@@ -369,6 +369,44 @@ test("a plan suggested from statements is saved, and imports can be deleted and 
     page.getByRole("row").filter({ hasText: "ACME WIDGETS" }),
   ).toContainText("Money out $150.00");
 
+  // --- Correcting a transaction: totals follow, the bank's text stays ---
+  // The $100 cash withdrawal was a move to another account after all.
+  await page.getByLabel("Search this month").fill("");
+  await page
+    .getByRole("row")
+    .filter({ hasText: "ATM CASH WITHDRAWAL" })
+    .getByRole("button", { name: /^Edit / })
+    .click();
+  const edit = page.getByRole("dialog");
+  await expect(edit).toContainText("Description from your bank");
+  await edit
+    .getByLabel("Type", { exact: true })
+    .selectOption({ label: "Transfer out" });
+  await edit.getByRole("button", { name: "Save changes", exact: true }).click();
+  await expect(edit).toBeHidden();
+  await expect(
+    totals.getByRole("listitem").filter({ hasText: /^Spending/ }),
+  ).toContainText("$345.49");
+  await expect(
+    totals.getByRole("listitem").filter({ hasText: /^Moved between accounts/ }),
+  ).toContainText("$400.00");
+
+  // Acme Widgets moves bucket, and is remembered for future imports.
+  await page
+    .getByRole("row")
+    .filter({ hasText: "ACME WIDGETS" })
+    .getByRole("button", { name: /^Edit / })
+    .click();
+  await edit
+    .getByLabel("Bucket", { exact: true })
+    .selectOption({ label: "Dining & Coffee & Subscriptions" });
+  await edit.getByLabel(/on future imports/).check();
+  await edit.getByRole("button", { name: "Save changes", exact: true }).click();
+  await expect(edit).toBeHidden();
+  await expect(
+    page.getByRole("row").filter({ hasText: "ACME WIDGETS" }),
+  ).toContainText("Dining & Coffee & Subscriptions");
+
   // --- Imports: the setup import, once -------------------------------------
   await page.goto("/imports");
   const setupImport = importItem(page, /^Statements imported during setup/);

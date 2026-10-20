@@ -4,6 +4,8 @@
  * from the direction money moved on the row's account.
  */
 import { isLiabilityType } from "@/domain/accounts/account-roles";
+import { normalizeMerchant } from "@/domain/categorization/normalize-merchant";
+import { correctionTypes } from "@/domain/cash-flow/corrections";
 import { summarizeMonthlyCashFlow } from "@/domain/cash-flow/summarize-month";
 import {
   ledgerDirection,
@@ -70,6 +72,21 @@ export interface LedgerRowView {
   direction: LedgerDirection | null;
   /** Lowercased merchant and bank text, for the in-browser search. */
   searchText: string;
+  /** What the edit dialog starts from and may offer. */
+  edit: LedgerRowEdit;
+}
+
+export interface LedgerRowEdit {
+  type: TransactionType;
+  /** The row's own type first; one option means the type can't change. */
+  typeOptions: Array<{ value: TransactionType; label: string }>;
+  /** Why the type can't change, when it can't. */
+  typeLockedReason: string | null;
+  bucketId: string | null;
+  needsReview: boolean;
+  countsTowardSpending: boolean;
+  /** The normalized merchant, to offer the same change on its other rows. */
+  merchantKey: string;
 }
 
 export interface LedgerOption {
@@ -94,6 +111,8 @@ export interface LedgerViewModel {
     groups: LedgerOption[];
   };
   rows: LedgerRowView[];
+  /** Active buckets: the only ones a correction can move rows into. */
+  editBuckets: LedgerOption[];
   truncated: boolean;
   summary: Array<{ label: string; value: string; caption: string }>;
   previousMonthHref: string | null;
@@ -197,6 +216,24 @@ export function buildLedgerViewModel(source: LedgerSource): LedgerViewModel {
       amount: signed(record.amountCents, direction),
       direction,
       searchText: `${merchant} ${raw ?? ""}`.toLowerCase(),
+      edit: {
+        type: record.transactionType,
+        typeOptions: correctionTypes(
+          record.transactionType,
+          direction,
+          record.transferPairId !== null,
+        ).map((value) => ({ value, label: TYPE_LABELS[value] })),
+        typeLockedReason:
+          record.transferPairId !== null
+            ? "Matched with the other side of this transfer or payment, so its type stays."
+            : null,
+        bucketId: record.bucketId,
+        needsReview: record.status === "pending_categorization",
+        countsTowardSpending: !record.isExcludedFromSpending,
+        merchantKey: normalizeMerchant(
+          record.rawDescription ?? record.description ?? "",
+        ).key,
+      },
     };
   });
 
@@ -266,6 +303,9 @@ export function buildLedgerViewModel(source: LedgerSource): LedgerViewModel {
       ),
     },
     rows,
+    editBuckets: source.buckets
+      .filter((b) => !b.archived)
+      .map((b) => ({ value: b.id, label: b.name })),
     truncated: source.truncated,
     summary: source.span
       ? [

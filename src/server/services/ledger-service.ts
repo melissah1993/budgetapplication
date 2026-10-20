@@ -43,7 +43,10 @@ export interface LedgerData {
  */
 export class LedgerService {
   constructor(
-    private readonly transactions: TransactionsRepository,
+    private readonly transactions: Pick<
+      TransactionsRepository,
+      "getLedgerSpan" | "listLedgerMonth"
+    >,
     private readonly accounts: Pick<AccountsRepository, "listAccounts">,
     private readonly budgets: Pick<
       BudgetsRepository,

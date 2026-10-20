@@ -104,6 +104,14 @@ jobs:
             psql -U postgres -d postgres -v ON_ERROR_STOP=1 \
             < scripts/onboarding.integration.sql
 
+      # Corrections keep the bank's text, stay consistent with how money
+      # moved, are scoped to the owner, and are always audited (criterion 2.10).
+      - name: Transaction corrections integration tests
+        run: |
+          docker exec -i supabase_db_mission-control \
+            psql -U postgres -d postgres -v ON_ERROR_STOP=1 \
+            < scripts/transactions.integration.sql
+
       # Regenerates types from the freshly-migrated local schema and compares
       # them to the committed file. Drift here means src/types/database.ts was
       # generated from a database whose schema no migration reproduces.

@@ -3,6 +3,7 @@ import {
   type LedgerGroup,
 } from "@/domain/cash-flow/ledger";
 import type { AppSupabaseClient } from "@/server/supabase-client";
+import type { Json } from "@/types/database";
 import type {
   RecordSource,
   TransactionStatus,
@@ -46,6 +47,43 @@ export interface TransactionsRepository {
   ): Promise<{ first: string; last: string } | null>;
   /** One month's rows, newest first, at most `LEDGER_MONTH_LIMIT + 1`. */
   listLedgerMonth(userId: string, query: LedgerQuery): Promise<LedgerRecord[]>;
+  /** The user's rows with these ids, as a correction needs them. */
+  listForCorrection(
+    userId: string,
+    ids: readonly string[],
+  ): Promise<CorrectionTarget[]>;
+  /** Applies one change to every row, in one transaction; returns the count. */
+  correctTransactions(
+    ids: readonly string[],
+    changes: Json,
+    rule: Json | null,
+  ): Promise<number>;
+}
+
+export interface CorrectionTarget {
+  id: string;
+  accountId: string;
+  bucketId: string | null;
+  transactionType: TransactionType;
+  status: TransactionStatus;
+  transferPairId: string | null;
+  rawDescription: string | null;
+}
+
+/** A row in the correction is missing or is another user's. */
+export class TransactionNotFoundError extends Error {
+  constructor() {
+    super("Transaction not found.");
+    this.name = "TransactionNotFoundError";
+  }
+}
+
+/** The database refused the correction (guard_transaction_correction). */
+export class CorrectionRefusedError extends Error {
+  constructor() {
+    super("The correction was refused.");
+    this.name = "CorrectionRefusedError";
+  }
 }
 
 const COLUMNS =
@@ -81,6 +119,47 @@ export class SupabaseTransactionsRepository implements TransactionsRepository {
     };
     const [first, last] = await Promise.all([edge(true), edge(false)]);
     return first && last ? { first: dateOf(first), last: dateOf(last) } : null;
+  }
+
+  async listForCorrection(
+    userId: string,
+    ids: readonly string[],
+  ): Promise<CorrectionTarget[]> {
+    const { data, error } = await this.client
+      .from("transactions")
+      .select(
+        "id, account_id, bucket_id, transaction_type, status, transfer_pair_id, raw_description",
+      )
+      .eq("user_id", userId)
+      .in("id", [...ids]);
+    if (error) throw new Error("Failed to load transactions.");
+    return (data ?? []).map((row) => ({
+      id: row.id,
+      accountId: row.account_id,
+      bucketId: row.bucket_id,
+      transactionType: row.transaction_type,
+      status: row.status,
+      transferPairId: row.transfer_pair_id,
+      rawDescription: row.raw_description,
+    }));
+  }
+
+  async correctTransactions(
+    ids: readonly string[],
+    changes: Json,
+    rule: Json | null,
+  ): Promise<number> {
+    const { data, error } = await this.client.rpc("correct_transactions", {
+      p_ids: [...ids],
+      p_changes: changes,
+      p_rule: rule,
+    });
+    if (error?.code === "P0002") throw new TransactionNotFoundError();
+    if (error?.code === "23514") throw new CorrectionRefusedError();
+    if (error || typeof data !== "number") {
+      throw new Error("Failed to correct transactions.");
+    }
+    return data;
   }
 
   async listLedgerMonth(
