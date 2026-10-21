@@ -219,7 +219,7 @@ before the next paycheck.
 | Recurring bills with due dates                              | Tested end-to-end   | `/bills`: monthly, quarterly, and annual bills; fixed or variable (planned at a conservative estimate); essential or optional; autopay; add, edit, pause, delete. Due dates are projected on read; the 31st falls on a short month's last day (criteria 3.4, 3.7, 3.8). `e2e/bills.spec.ts` and `scripts/bills.integration.sql` pass in CI.                                                                                                     |
 | Funding account per bill                                    | Tested end-to-end   | Required, and only one of the user's open accounts; a composite key keeps it the user's own. Autopay and funding are shown as separate facts (criterion 3.5); funding now names the paycheck that covers each bill.                                                                                                                                                                                                                             |
 | Upcoming obligations timeline                               | Tested end-to-end   | `/paychecks` lists upcoming paydays in date order with the bills each covers and what's left; `/bills` lists every bill due before the next payday with its date, amount, and funding (criterion 3.6).                                                                                                                                                                                                                                          |
-| Onboarding income saved as a pay schedule (ONB-15)          | Not started         | Approved 2026-10-20 (`statement-onboarding.md` §11, D8).                                                                                                                                                                                                                                                                                                                                                                                        |
+| Onboarding income saved as a pay schedule (ONB-15)          | Tested end-to-end   | Take-home pay on the suggested plan becomes a pay schedule only when the user ticks "Save as my pay schedule" (off by default). Payday fields match Paychecks and use `payScheduleFormSchema`. Saved through `PaySchedulesService` after the plan commits; if that save fails, the plan stands and Completion says to add it on Paychecks. `e2e/statement-onboarding.spec.ts` saves one and checks its paydays on `/paychecks`.                 |
 | Recurring charges from statements offered as bills (ONB-16) | Not started         | Approved 2026-10-20 (D9).                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | Manual setup points to Paychecks and Bills (ONB-17)         | Not started         | Approved 2026-10-20.                                                                                                                                                                                                                                                                                                                                                                                                                            |
 
@@ -334,13 +334,14 @@ encryption, and statement handling is in
 ## Current focus
 
 **Active:** Phase 3 is built and tested end to end — pay schedules, paydays
-marked received or skipped, recurring bills, bills assigned to paychecks, and
-the obligations timeline — except ONB-15 to ONB-17. Phases 1 and 2 are built
-and tested end to end but not yet signed off: each criterion in
-`beta-release-criteria.md` still has to be checked off. Statement-first
-onboarding stays behind `NEXT_PUBLIC_STATEMENT_ONBOARDING`, off in production.
+marked received or skipped, recurring bills, bills assigned to paychecks, the
+obligations timeline, and onboarding income saved as a pay schedule (ONB-15) —
+except ONB-16 and ONB-17. Phases 1 and 2 are built and tested end to end but
+not yet signed off: each criterion in `beta-release-criteria.md` still has to
+be checked off. Statement-first onboarding stays behind
+`NEXT_PUBLIC_STATEMENT_ONBOARDING`, off in production.
 
-**Next task:** ONB-15 to ONB-17 (`statement-onboarding.md` §11; D8–D10
+**Next task:** ONB-16 and ONB-17 (`statement-onboarding.md` §11; D9 and D10
 approved 2026-10-20), then Phase 4: the horizon in the user's timezone, a
 stale-balance safeguard, card-paid bills (ONB-18), a cash-buffer setting, a
 decision on pending authorizations, and a calculation review before the

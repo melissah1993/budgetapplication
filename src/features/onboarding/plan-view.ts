@@ -397,11 +397,14 @@ export function acknowledgmentKey(validation: IncomeValidation): string | null {
   return `${validation.totalPlannedCents}:${validation.baselineCents}:${validation.requiredCostsCents}`;
 }
 
-export type PlanProblem = "no_buckets" | "missing_amounts" | "acknowledgment";
+export type PlanProblem =
+  "no_buckets" | "missing_amounts" | "acknowledgment" | "pay_schedule";
 
 export function planProblems(
   plan: PlanSuggestions,
   acknowledged: string | null,
+  /** The user asked to save a pay schedule, and its payday details are incomplete. */
+  payScheduleIncomplete = false,
 ): PlanProblem[] {
   const problems: PlanProblem[] = [];
   if (plan.buckets.length === 0) problems.push("no_buckets");
@@ -410,6 +413,7 @@ export function planProblems(
   }
   const key = acknowledgmentKey(plan.validation);
   if (key !== null && key !== acknowledged) problems.push("acknowledgment");
+  if (payScheduleIncomplete) problems.push("pay_schedule");
   return problems;
 }
 
@@ -417,6 +421,8 @@ export const PLAN_PROBLEM_MESSAGES: Record<PlanProblem, string> = {
   no_buckets: "Keep at least one bucket in the plan.",
   missing_amounts: "Enter an amount for every bucket in the plan.",
   acknowledgment: "Confirm you've seen how the plan compares with your income.",
+  pay_schedule:
+    "Finish the pay schedule details, or leave the pay schedule unsaved.",
 };
 
 /** A bucket the setup wizard takes over, in whole dollars as it expects. */

@@ -610,26 +610,26 @@ The transaction ledger, manual recategorization with audit, and the remaining Ph
 
 ## 11. Review against the updated brief (2026-10-20)
 
-**Status: D8–D10 approved 2026-10-20 as recommended.** Nothing in this section is implemented yet; ONB-15 to ONB-18 are scheduled in the tracker.
+**Status: D8–D10 approved 2026-10-20 as recommended.** ONB-15 is implemented. ONB-16 to ONB-18 are scheduled in the tracker.
 
 The updated brief asks for the design already approved on 2026-10-15 (§0–§10), and ONB-0 to ONB-14 have shipped and are tested end to end, behind `NEXT_PUBLIC_STATEMENT_ONBOARDING`. What changed since approval is Phase 3: pay schedules (`/paychecks`) and recurring bills (`/bills`) now exist. D2 deferred both to Phase 3 ("the same input creates the paycheck schedule"), so this review adds the hand-off and leaves the approved design as it is.
 
 ### 11.1 The brief, step by step
 
-| #   | Brief                                         | Where it lives                                                              | Status                                                                                      |
-| --- | --------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| 1   | Choose import-based or manual setup           | `path-choice-step.tsx` (ONB-10); manual setup unchanged                     | Tested end-to-end                                                                           |
-| 2   | Import transactions, CSV first                | `src/lib/csv`, `statement-draft.ts`, statements step (ONB-2, ONB-3, ONB-10) | Tested end-to-end                                                                           |
-| 3   | Normalize and deduplicate                     | `src/domain/ingestion` (ONB-4); ledger dedup index (ONB-1)                  | Tested end-to-end                                                                           |
-| 4   | Detect transfers and card payments            | `classify-movements.ts` (ONB-5)                                             | Tested end-to-end                                                                           |
-| 5   | Categorize; find recurring obligations        | `src/domain/categorization` (ONB-6); recurring detection §6.4 (ONB-7)       | Tested end-to-end                                                                           |
-| 6   | Observed monthly spending by category         | §6.5 (ONB-7); one definition shared with the ledger                         | Tested end-to-end                                                                           |
-| 7   | Explainable suggested buckets                 | `src/domain/plan-suggestions` (ONB-8): months used, rule, confidence        | Tested end-to-end                                                                           |
-| 8   | History shown apart from proposals            | Plan step: observed and suggested columns (ONB-12; criterion 2.21)          | Tested end-to-end                                                                           |
-| 9   | Edit, recategorize, merge, split, remove      | §6.8 overrides; `mergeSuggestions`, `splitSuggestion`, `removeSuggestion`   | Tested end-to-end                                                                           |
-| 10  | Validate against known income and obligations | §6.7 V1–V7; income panel (ONB-12)                                           | Income: entered, not saved (D2). Obligations: suggested essentials only. **ONB-15, ONB-16** |
-| 11  | Save through existing persistence services    | `complete_statement_onboarding` runs `save_setup_plan` (ONB-9)              | Tested end-to-end                                                                           |
-| 12  | Continue to goals and the dashboard           | Goals, Review, and Completion steps reused                                  | Tested end-to-end                                                                           |
+| #   | Brief                                         | Where it lives                                                              | Status                                                                                                                       |
+| --- | --------------------------------------------- | --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Choose import-based or manual setup           | `path-choice-step.tsx` (ONB-10); manual setup unchanged                     | Tested end-to-end                                                                                                            |
+| 2   | Import transactions, CSV first                | `src/lib/csv`, `statement-draft.ts`, statements step (ONB-2, ONB-3, ONB-10) | Tested end-to-end                                                                                                            |
+| 3   | Normalize and deduplicate                     | `src/domain/ingestion` (ONB-4); ledger dedup index (ONB-1)                  | Tested end-to-end                                                                                                            |
+| 4   | Detect transfers and card payments            | `classify-movements.ts` (ONB-5)                                             | Tested end-to-end                                                                                                            |
+| 5   | Categorize; find recurring obligations        | `src/domain/categorization` (ONB-6); recurring detection §6.4 (ONB-7)       | Tested end-to-end                                                                                                            |
+| 6   | Observed monthly spending by category         | §6.5 (ONB-7); one definition shared with the ledger                         | Tested end-to-end                                                                                                            |
+| 7   | Explainable suggested buckets                 | `src/domain/plan-suggestions` (ONB-8): months used, rule, confidence        | Tested end-to-end                                                                                                            |
+| 8   | History shown apart from proposals            | Plan step: observed and suggested columns (ONB-12; criterion 2.21)          | Tested end-to-end                                                                                                            |
+| 9   | Edit, recategorize, merge, split, remove      | §6.8 overrides; `mergeSuggestions`, `splitSuggestion`, `removeSuggestion`   | Tested end-to-end                                                                                                            |
+| 10  | Validate against known income and obligations | §6.7 V1–V7; income panel (ONB-12, ONB-15)                                   | Take-home pay can be saved as a pay schedule when the user asks (ONB-15). Obligations: suggested essentials only. **ONB-16** |
+| 11  | Save through existing persistence services    | `complete_statement_onboarding` runs `save_setup_plan` (ONB-9)              | Tested end-to-end                                                                                                            |
+| 12  | Continue to goals and the dashboard           | Goals, Review, and Completion steps reused                                  | Tested end-to-end                                                                                                            |
 
 Privacy, correctness, and architecture items in the brief:
 

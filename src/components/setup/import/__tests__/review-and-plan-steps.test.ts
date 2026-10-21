@@ -253,6 +253,52 @@ describe("PlanStep", () => {
     );
   });
 
+  it("offers to save take-home pay as a schedule, off until the details are filled", async () => {
+    const data = await setUp(BIWEEKLY);
+    const off = text(planStep(data, BIWEEKLY));
+    expect(off).toContain("Save as my pay schedule");
+    expect(off).not.toContain("Pay schedule name");
+    expect(off).not.toContain("Finish the pay schedule details");
+
+    const optedIn: IncomeDraft = {
+      ...BIWEEKLY,
+      saveAsSchedule: true,
+      scheduleName: "",
+      anchorDate: "",
+    };
+    let html = planStep(data, optedIn);
+    expect(text(html)).toContain("Pay schedule name");
+    expect(text(html)).toContain("A payday");
+    expect(text(html)).toContain(
+      "Finish the pay schedule details, or leave the pay schedule unsaved.",
+    );
+    expect(html).toMatch(
+      /<button[^>]*disabled[^>]*>(?:(?!<\/button>).)*Continue to goals/s,
+    );
+
+    html = planStep(data, {
+      ...optedIn,
+      scheduleName: "Main job",
+      anchorDate: "2026-10-31",
+    });
+    expect(html).not.toMatch(
+      /<button[^>]*disabled[^>]*>(?:(?!<\/button>).)*Continue to goals/s,
+    );
+  });
+
+  it("hides the pay schedule when income is estimated from the statements", async () => {
+    const estimate: IncomeDraft = {
+      mode: "estimate",
+      takeHome: "",
+      cadence: "biweekly",
+      saveAsSchedule: true,
+    };
+    const data = await setUp(estimate);
+    const html = text(planStep(data, estimate));
+    expect(html).not.toContain("Save as my pay schedule");
+    expect(html).not.toContain("Pay schedule name");
+  });
+
   it("lists removed buckets with their spending, and asks for missing amounts", async () => {
     const data = await setUp(BIWEEKLY, {
       removed: ["cat:dining_coffee"],

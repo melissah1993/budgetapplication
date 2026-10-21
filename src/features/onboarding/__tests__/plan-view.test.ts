@@ -176,6 +176,10 @@ describe("suggested plan", () => {
       names: { "added-1": "Pets" },
     });
     expect(planProblems(plan, null)).toEqual(["missing_amounts"]);
+    expect(planProblems(plan, null, true)).toEqual([
+      "missing_amounts",
+      "pay_schedule",
+    ]);
   });
 
   it("hands approved buckets to setup in whole dollars, with their categories", async () => {
