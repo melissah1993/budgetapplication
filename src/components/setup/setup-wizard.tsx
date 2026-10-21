@@ -7,6 +7,7 @@ import { SpaceBackdrop } from "@/components/shell/space-backdrop";
 import { saveSetupPlan, type SetupPlanInput } from "@/server/actions/setup";
 import { completeStatementOnboardingAction } from "@/server/actions/onboarding";
 import { savePayScheduleAction } from "@/server/actions/paychecks";
+import { saveBillAction } from "@/server/actions/bills";
 import { SetupStepper } from "./setup-stepper";
 import { WelcomeStep } from "./welcome-step";
 import { BucketsStep } from "./buckets-step";
@@ -18,6 +19,7 @@ import { PathChoiceStep } from "./import/path-choice-step";
 import {
   IMPORT_STAGES,
   IMPORT_STEP_LABELS,
+  billsToSaveFromSession,
   newImportSession,
   payScheduleOptIn,
   type ImportSession,
@@ -62,6 +64,11 @@ export function SetupWizard({
   const [launchError, setLaunchError] = useState<string | null>(null);
   /** The plan saved; the optional pay schedule did not (D8). */
   const [payScheduleFailed, setPayScheduleFailed] = useState(false);
+  /** The plan saved; one or more ticked bills did not (D9). */
+  const [billsFailed, setBillsFailed] = useState(false);
+  /** ONB-17: point at Paychecks or Bills when that setup was not saved. */
+  const [showPaychecksLink, setShowPaychecksLink] = useState(false);
+  const [showBillsLink, setShowBillsLink] = useState(false);
   const [hydrated, setHydrated] = useState(false);
   // Which way the user is starting; never persisted (statement data lives in
   // the import flow's memory only).
@@ -240,6 +247,7 @@ export function SetupWizard({
 
       // The pay schedule is independent of the plan (D8). A failure here
       // leaves the plan in place; Completion says to add it on Paychecks.
+      let scheduleSaved = false;
       let scheduleFailed = false;
       if (path === "import") {
         const optIn = payScheduleOptIn(importSession.income);
@@ -249,10 +257,31 @@ export function SetupWizard({
               scheduleFailed = true;
             } else {
               const saved = await savePayScheduleAction(optIn.input);
+              scheduleSaved = saved.ok;
               scheduleFailed = !saved.ok;
             }
           } catch {
             scheduleFailed = true;
+          }
+        }
+      }
+
+      let billsSaved = 0;
+      let billSaveFailed = false;
+      if (path === "import") {
+        let billInputs: ReturnType<typeof billsToSaveFromSession> = [];
+        try {
+          billInputs = billsToSaveFromSession(importSession, accounts);
+        } catch {
+          billSaveFailed = true;
+        }
+        for (const input of billInputs) {
+          try {
+            const saved = await saveBillAction(input);
+            if (saved.ok) billsSaved += 1;
+            else billSaveFailed = true;
+          } catch {
+            billSaveFailed = true;
           }
         }
       }
@@ -265,6 +294,9 @@ export function SetupWizard({
       setImportSession(newImportSession());
       setStatementImport(null);
       setPayScheduleFailed(scheduleFailed);
+      setBillsFailed(billSaveFailed);
+      setShowPaychecksLink(!scheduleSaved);
+      setShowBillsLink(billsSaved === 0);
       setLaunching(false);
       goTo(4);
     } catch {
@@ -280,7 +312,8 @@ export function SetupWizard({
     path,
     statementImport,
     keepTransactions,
-    importSession.income,
+    importSession,
+    accounts,
   ]);
 
   const selectedBuckets = state.buckets.filter((b) => b.selected);
@@ -424,6 +457,9 @@ export function SetupWizard({
             goalCount={state.goals.length}
             monthlyTotal={monthlyTotal}
             payScheduleFailed={payScheduleFailed}
+            billsFailed={billsFailed}
+            showPaychecksLink={showPaychecksLink}
+            showBillsLink={showBillsLink}
             onEnter={finishAndExit}
           />
         ) : null}

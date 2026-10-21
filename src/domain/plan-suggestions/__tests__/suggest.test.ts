@@ -269,6 +269,21 @@ describe("income validation (§6.7)", () => {
     });
   });
 
+  it("V2: an approved essential bill replaces that category's estimate", () => {
+    const rows = ["07", "08", "09"].map((month) =>
+      row(CHECKING, `2026-${month}-01`, "outflow", "1650", "MORTGAGE PMT"),
+    );
+    const result = plan(rows, {
+      income: { kind: "stated", takeHomeCents: 150000n, cadence: "monthly" },
+      approvedBillCosts: [{ categoryKey: "housing", monthlyCents: 140000n }],
+    });
+    expect(result.validation).toMatchObject({
+      totalPlannedCents: 165000n,
+      requiredCostsCents: 140000n,
+      requiredCostsExceedIncome: false,
+    });
+  });
+
   it("estimates from the lowest complete month of pay when none is stated", () => {
     const pay = (date: string) =>
       row(CHECKING, date, "inflow", "2000", "SYNTHETIC CO PAYROLL");

@@ -124,6 +124,13 @@ export function payScheduleOptIn(draft: IncomeDraft): PayScheduleOptIn {
   return { status: "ready", input };
 }
 
+/** A bill the user ticked, or the due day and essential flag they edited. */
+export interface BillChoice {
+  approved: boolean;
+  dueDay: number;
+  essential: boolean;
+}
+
 export interface ImportSession {
   stage: ImportStage;
   drafts: StatementDraft[];
@@ -134,6 +141,8 @@ export interface ImportSession {
   income: IncomeDraft;
   /** The shortfall the user acknowledged (`acknowledgmentKey`), if any. */
   acknowledged: string | null;
+  /** Bills the user ticked, by suggestion key. Missing means left off. */
+  billChoices: Record<string, BillChoice>;
 }
 
 export function newImportSession(): ImportSession {
@@ -156,6 +165,7 @@ export function newImportSession(): ImportSession {
       weekendRule: "previous_business_day",
     },
     acknowledged: null,
+    billChoices: {},
   };
 }
 

@@ -31,6 +31,7 @@ import {
   type PlanSuggestions,
   type SuggestionKey,
 } from "@/domain/plan-suggestions/suggest";
+import type { BillSuggestion } from "@/domain/plan-suggestions/suggest-bills";
 import {
   PLAN_BUCKET_TYPE_LABELS,
   PLAN_PROBLEM_MESSAGES,
@@ -41,8 +42,10 @@ import {
   payScheduleOptIn,
   planProblems,
   warningMessage,
+  type BillChoice,
   type IncomeDraft,
 } from "@/features/onboarding";
+import { BillsPanel } from "./bills-panel";
 import { IncomePanel } from "./income-panel";
 import { SuggestionCard } from "./suggestion-card";
 import styles from "./import.module.css";
@@ -65,6 +68,9 @@ interface PlanStepProps {
   acknowledged: string | null;
   onAcknowledge: (key: string | null) => void;
   accountName: (accountId: string) => string;
+  bills?: readonly BillSuggestion[];
+  billChoices?: Readonly<Record<string, BillChoice>>;
+  onBillChoicesChange?: (choices: Record<string, BillChoice>) => void;
   onBack: () => void;
   onContinue: () => void;
 }
@@ -96,6 +102,9 @@ export function PlanStep({
   acknowledged,
   onAcknowledge,
   accountName,
+  bills = [],
+  billChoices = {},
+  onBillChoicesChange = () => {},
   onBack,
   onContinue,
 }: PlanStepProps) {
@@ -299,6 +308,12 @@ export function PlanStep({
               </Card>
             </section>
           ) : null}
+
+          <BillsPanel
+            bills={bills}
+            choices={billChoices}
+            onChoicesChange={onBillChoicesChange}
+          />
         </div>
 
         <div className={styles.planSide}>

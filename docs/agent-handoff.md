@@ -11,7 +11,7 @@ What a coding agent needs to pick up Mission Control where the last session left
 3. [rules.md](rules.md) and [financial-domain.md](financial-domain.md). These are authoritative for every calculation. Don't change a rule silently: propose it, and update the doc in the same PR.
 4. [mission-control-mvp-sprint-tracker.md](mission-control-mvp-sprint-tracker.md) (status) and [beta-release-criteria.md](beta-release-criteria.md) (acceptance).
 5. [data-model.md](data-model.md) and [privacy-architecture.md](privacy-architecture.md), before touching the schema, imports, accounts, transactions, logging, or third parties.
-6. [statement-onboarding.md](statement-onboarding.md) §11, before the next tickets (ONB-16 to ONB-18).
+6. [statement-onboarding.md](statement-onboarding.md) §11, before ONB-18.
 
 ---
 
@@ -22,7 +22,7 @@ What a coding agent needs to pick up Mission Control where the last session left
 | 0 Design system           | Built: tokens, theme, primitives, shell, money inputs (`CurrencyInput`, `PercentageInput`), the shared `Money` display, grouped amounts. **Open:** the accessibility and responsive pass.                                                             |
 | 1 Financial plan          | Built and tested end to end (setup, Budgets, Goals, dashboard). **Not signed off:** each criterion still has to be checked off.                                                                                                                       |
 | 2 Accounts + transactions | Built and tested end to end: accounts, statement-first onboarding (ONB-0 to ONB-14, behind `NEXT_PUBLIC_STATEMENT_ONBOARDING`, **off in production**), `/imports`, the `/transactions` ledger, audited corrections. Not signed off.                   |
-| 3 Paychecks + bills       | Built and tested end to end: pay schedules, paydays marked received or skipped, recurring bills, bills assigned to paychecks, the obligations timeline, and onboarding income saved as a pay schedule (ONB-15). **Open:** ONB-16 and ONB-17.          |
+| 3 Paychecks + bills       | Built and tested end to end: pay schedules, paydays marked received or skipped, recurring bills, bills assigned to paychecks, the obligations timeline, and the onboarding hand-offs (ONB-15 to ONB-17).                                              |
 | 4 Safe to Spend           | Every input can be entered, but **the amount is withheld**: `SAFE_TO_SPEND_AMOUNT_RELEASED = false` in `src/server/services/safe-to-spend-service.ts`, decided 2026-10-20. The dashboard says "Inputs on file". Several items are still open (below). |
 | 5 Debts                   | Not started. `/debts` is a placeholder.                                                                                                                                                                                                               |
 | 6 Beta readiness          | Not started.                                                                                                                                                                                                                                          |
@@ -31,23 +31,9 @@ What a coding agent needs to pick up Mission Control where the last session left
 
 ## What to build next, in order
 
-### 1. ONB-16 and ONB-17: onboarding hand-offs (approved 2026-10-20)
+### 1. Phase 4: make Safe to Spend trustworthy, then release it
 
-ONB-15 (D8) is done. Take-home pay becomes a pay schedule only when the user ticks "Save as my pay schedule". `payScheduleOptIn` in `src/features/onboarding/import-session.ts` validates it with `payScheduleFormSchema`. The wizard saves it through `savePayScheduleAction` after the plan commits. `complete_statement_onboarding` is unchanged. If that save fails, Completion links to Paychecks.
-
-The spec is `statement-onboarding.md` §11: decisions D8–D10, the bill-suggestion algorithm in §11.3, and test cases B1–B10.
-
-- **ONB-16** (D9): recurring charges found in the statements are offered as bills.
-  - Every one is off until ticked, and they're saved through `BillsService` after the commit.
-  - A new pure `suggestBills` goes in `src/domain/plan-suggestions/`, building on the series from `recurring.ts` (§6.4). Variable bills use a wider ±40% tolerance, which applies only here.
-  - The largest observed amount is the estimate.
-  - A charge date is labeled as a guess at the due date.
-  - Card-paid bills are labeled "Paid by card".
-  - An approved bill also feeds validation V2.
-- **ONB-17**: Completion links to Paychecks and Bills when neither exists. This applies to the manual path too.
-- Criterion 3.9 covers these. User stories: US-075, US-076.
-
-### 2. Phase 4: make Safe to Spend trustworthy, then release it
+ONB-15 to ONB-17 are done. Take-home pay becomes a pay schedule only when the user ticks "Save as my pay schedule". Recurring statement charges are offered as bills, all off until ticked, and saved through `BillsService` after the plan commits. Completion links to Paychecks or Bills for anything setup did not save. `complete_statement_onboarding` is unchanged. ONB-18 is part of this phase, not another onboarding change: it changes what Safe to Spend reserves.
 
 Status and notes are in the tracker under Phase 4.
 
@@ -59,18 +45,18 @@ Status and notes are in the tracker under Phase 4.
 - **Release the amount.** Review the calculation (and Phase 6's "Financial calculation test review"), then flip `SAFE_TO_SPEND_AMOUNT_RELEASED`. The tests already pass `releaseAmount: true` where they need the amount.
 - **Confirmed income** is already defined and implemented (`rules.md` Safe to spend #9, `src/domain/paychecks/received.ts`). Received pay counts only after the latest balance confirmation, at the amount that arrived.
 
-### 3. Phase 5: basic debt tracking
+### 2. Phase 5: basic debt tracking
 
 The debts list (balances and minimum payments), a `debt_rate_history` table, an interest-aware payoff estimate (never treat the full payment as principal), and the link to debt-payoff goals. `src/domain/debt/` has tested logic for promotions and the optimizer. The optimizer UI is post-beta.
 
-### 4. Loose ends
+### 3. Loose ends
 
 - **SEC-2:** a CI check, with an allowlist that may only shrink, of the single-column foreign keys to user-owned rows that remain (`privacy-architecture.md` G17).
 - **Sign-offs:** check off the criteria for Phases 1–3 in `beta-release-criteria.md` and mark them Complete.
 - **The Phase 0 accessibility and responsive pass.**
 - **CSV formula-injection** limits are domain logic only. Wire them in when exports land (Phase 6).
 
-### 5. Phase 6: beta readiness
+### 4. Phase 6: beta readiness
 
 The tracker lists it all:
 
@@ -149,7 +135,7 @@ The tracker lists it all:
 
 ## Git, PRs, CI
 
-- **One PR per ticket,** branched from `main`. Update the tracker in the same PR.
+- **Pull requests.** Group related work in one PR. Split when a change can affect other modules (cash flow, bill funding, Safe to Spend, the schema), and say so before starting so it can be reviewed on its own. Update the tracker in the same PR. Branch from `main`, or stack on an open PR the work depends on and say the merge order.
 - **The user merges; agents don't.** After a merge, confirm `gh pr view <n> --json state` says `MERGED` before deleting the branch: deleting an open PR's branch closes it.
 - **Commit with the repository's configured `git config user.email`.** Commits from the user's other address are blocked by Vercel.
 - **Attribution:** commit messages end with the `Co-Authored-By` line, and PR descriptions end with the "Generated with Claude Code" line.
