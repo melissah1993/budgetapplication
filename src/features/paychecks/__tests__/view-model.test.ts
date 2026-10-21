@@ -257,3 +257,102 @@ describe("dayOfMonthLabel", () => {
     expect(dayOfMonthLabel(day)).toBe(label);
   });
 });
+
+describe("buildPaychecksViewModel: the bills each paycheck covers", () => {
+  const rent = {
+    id: "rent",
+    name: "Rent",
+    frequency: "monthly" as const,
+    dueDay: 1,
+    dueMonth: null,
+    amountCents: 150_000n,
+    amountKind: "fixed" as const,
+    paymentAccountId: null,
+    isEssential: true,
+    isAutopay: false,
+    isCommitted: true,
+    isActive: true,
+    strategy: "before_due" as const,
+    scheduleId: null,
+  };
+
+  it("lists a payday's bills and what's left after them", () => {
+    const model = buildPaychecksViewModel([biweekly], TODAY, [], [rent]);
+    const oct30 = model.months[0]!.paydays[0]!;
+    expect(oct30).toMatchObject({
+      dateLabel: "Fri, Oct 30, 2026",
+      covers: [
+        {
+          key: "rent:2026-11-01",
+          label: "Rent, due Sun, Nov 1, 2026",
+          amountLabel: "$1,500.00",
+        },
+      ],
+      leftLabel: "$350.75 left after bills",
+      overAssigned: false,
+    });
+    // Nov 13 covers nothing; Nov 27 covers December's rent.
+    expect(model.months[1]!.paydays.map((p) => p.covers.length)).toEqual([
+      0, 1,
+    ]);
+  });
+
+  it("warns when the bills exceed the paycheck", () => {
+    const model = buildPaychecksViewModel(
+      [biweekly],
+      TODAY,
+      [],
+      [{ ...rent, amountCents: 200_000n }],
+    );
+    expect(model.months[0]!.paydays[0]).toMatchObject({
+      leftLabel: "Bills exceed it by $149.25",
+      overAssigned: true,
+    });
+  });
+
+  it("counts what arrived on a received paycheck", () => {
+    const model = buildPaychecksViewModel(
+      [biweekly],
+      "2026-10-30",
+      [
+        {
+          id: "r",
+          scheduleId: "b",
+          expectedOn: "2026-10-30",
+          expectedAmountCents: 185_075n,
+          status: "received",
+          receivedOn: "2026-10-30",
+          actualAmountCents: 160_000n,
+        },
+      ],
+      [rent],
+    );
+    expect(model.months[0]!.paydays[0]!.leftLabel).toBe(
+      "$100.00 left after bills",
+    );
+  });
+
+  it("moves a skipped payday's bills to the one before it", () => {
+    const model = buildPaychecksViewModel(
+      [biweekly],
+      TODAY,
+      [
+        {
+          id: "k",
+          scheduleId: "b",
+          expectedOn: "2026-10-30",
+          expectedAmountCents: 185_075n,
+          status: "skipped",
+          receivedOn: null,
+          actualAmountCents: null,
+        },
+      ],
+      [rent],
+    );
+    expect(model.months[0]!.paydays[0]!.covers).toEqual([]);
+    expect(model.recent[0]).toMatchObject({
+      dateLabel: "Fri, Oct 16, 2026",
+      leftLabel: "$350.75 left after bills",
+    });
+  });
+});

@@ -52,6 +52,8 @@ const scheduleIdSchema = z.string().uuid();
 /** The next payday ends Safe to Spend's horizon, so the dashboard refreshes too. */
 function revalidatePaychecks() {
   revalidatePath("/paychecks");
+  // Bills show which paycheck funds them.
+  revalidatePath("/bills");
   revalidatePath("/dashboard");
 }
 

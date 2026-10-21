@@ -11,9 +11,11 @@ import {
 } from "@primer/react";
 import { CurrencyInput } from "@/components/ui/currency-input";
 import type { BillAmountKind, BillFrequency } from "@/domain/cash-flow/bills";
+import type { FundingStrategy } from "@/domain/cash-flow/bill-funding";
 import {
   FREQUENCY_OPTIONS,
   MONTH_OPTIONS,
+  STRATEGY_OPTIONS,
   type BillFormValues,
 } from "@/features/bills";
 import { dayOfMonthLabel } from "@/features/paychecks";
@@ -27,6 +29,8 @@ interface BillDialogProps {
   initial: BillFormValues;
   /** Open accounts a bill can be paid from. */
   accountOptions: { value: string; label: string }[];
+  /** Active pay schedules a bill can be funded from. */
+  scheduleOptions: { value: string; label: string }[];
   onClose: () => void;
   /** Called instead of `onClose` once the save succeeded. */
   onSaved: () => void;
@@ -44,6 +48,7 @@ function Validation({ message }: { message?: string }) {
 export function BillDialog({
   initial,
   accountOptions,
+  scheduleOptions,
   onClose,
   onSaved,
 }: BillDialogProps) {
@@ -64,6 +69,8 @@ export function BillDialog({
   );
   const [isEssential, setIsEssential] = useState(initial.isEssential);
   const [isAutopay, setIsAutopay] = useState(initial.isAutopay);
+  const [strategy, setStrategy] = useState<FundingStrategy>(initial.strategy);
+  const [scheduleId, setScheduleId] = useState(initial.scheduleId ?? "");
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<
     Partial<Record<BillFormField, string>>
@@ -90,6 +97,8 @@ export function BillDialog({
         paymentAccountId: paymentAccountId || null,
         isEssential,
         isAutopay,
+        strategy,
+        scheduleId: scheduleId || null,
       });
       if (result.ok) {
         onSaved();
@@ -269,6 +278,52 @@ export function BillDialog({
                 ? "Like housing, utilities, or insurance."
                 : "Like subscriptions or memberships."}
             </FormControl.Caption>
+          </FormControl>
+        </div>
+
+        <div className={styles.formRow}>
+          <FormControl required>
+            <FormControl.Label>Paid from which paydays</FormControl.Label>
+            <Select
+              block
+              value={strategy}
+              onChange={(e) => setStrategy(e.target.value as FundingStrategy)}
+            >
+              {STRATEGY_OPTIONS.map((option) => (
+                <Select.Option key={option.value} value={option.value}>
+                  {option.label}
+                </Select.Option>
+              ))}
+            </Select>
+            <FormControl.Caption>
+              {strategy === "split"
+                ? "Half from each, so one paycheck isn't stretched."
+                : "The paycheck that arrives closest before the due date."}
+            </FormControl.Caption>
+          </FormControl>
+
+          <FormControl>
+            <FormControl.Label>Pay schedule</FormControl.Label>
+            <Select
+              block
+              value={scheduleId}
+              validationStatus={fieldErrors.scheduleId ? "error" : undefined}
+              onChange={(e) => setScheduleId(e.target.value)}
+            >
+              <Select.Option value="">Any pay schedule</Select.Option>
+              {scheduleOptions.map((option) => (
+                <Select.Option key={option.value} value={option.value}>
+                  {option.label}
+                </Select.Option>
+              ))}
+            </Select>
+            {fieldErrors.scheduleId ? (
+              <Validation message={fieldErrors.scheduleId} />
+            ) : scheduleOptions.length === 0 ? (
+              <FormControl.Caption>
+                Add a pay schedule on Paychecks to plan how it&apos;s paid.
+              </FormControl.Caption>
+            ) : null}
           </FormControl>
         </div>
 

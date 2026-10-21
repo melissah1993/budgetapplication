@@ -14,7 +14,8 @@ import {
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
-import { StatusBadge } from "@/components/ui/status-badge";
+import { StatusBadge, type Status } from "@/components/ui/status-badge";
+import type { FundingStatus } from "@/domain/cash-flow/bill-funding";
 import {
   BILLS_DESCRIPTION,
   emptyBillForm,
@@ -32,7 +33,20 @@ type OpenDialog =
   | { kind: "delete"; bill: BillView }
   | null;
 
-export function BillsView({ bills, dueSoon, accountOptions }: BillsViewModel) {
+/** Funding as a status badge: never color alone (ui-tracking.md). */
+const FUNDING_BADGE: Record<FundingStatus, Status> = {
+  funded: "success",
+  partly_funded: "info",
+  planned: "neutral",
+  uncovered: "warning",
+};
+
+export function BillsView({
+  bills,
+  dueSoon,
+  accountOptions,
+  scheduleOptions,
+}: BillsViewModel) {
   const [dialog, setDialog] = useState<OpenDialog>(null);
   const [toggleError, setToggleError] = useState<string | null>(null);
   const [togglingId, setTogglingId] = useState<string | null>(null);
@@ -114,6 +128,9 @@ export function BillsView({ bills, dueSoon, accountOptions }: BillsViewModel) {
                             {item.dateLabel}
                           </span>
                           <span className={styles.dueName}>{item.name}</span>
+                          <span className={styles.dueName}>
+                            {item.fundingLabel}
+                          </span>
                         </span>
                         <span className={styles.dueAmount}>
                           {item.amountLabel}
@@ -154,6 +171,7 @@ export function BillsView({ bills, dueSoon, accountOptions }: BillsViewModel) {
                           <span>{bill.nextDueLabel}</span>
                         ) : null}
                         <span>{bill.accountLabel}</span>
+                        <span>{bill.fundingRuleLabel}</span>
                       </div>
                       <div className={styles.badges}>
                         {bill.isActive ? null : (
@@ -172,8 +190,14 @@ export function BillsView({ bills, dueSoon, accountOptions }: BillsViewModel) {
                         >
                           {bill.autopayLabel}
                         </StatusBadge>
-                        {bill.isActive ? (
-                          <StatusBadge status="neutral">
+                        {bill.fundingLabel ? (
+                          <StatusBadge
+                            status={
+                              bill.fundingStatus
+                                ? FUNDING_BADGE[bill.fundingStatus]
+                                : "neutral"
+                            }
+                          >
                             {bill.fundingLabel}
                           </StatusBadge>
                         ) : null}
@@ -243,6 +267,7 @@ export function BillsView({ bills, dueSoon, accountOptions }: BillsViewModel) {
         <BillDialog
           initial={dialog.initial}
           accountOptions={accountOptions}
+          scheduleOptions={scheduleOptions}
           onClose={closeDialog}
           onSaved={afterSave}
         />

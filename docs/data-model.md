@@ -164,7 +164,8 @@ Migration `20261022120000_recurring_bills.sql` (criteria 3.4–3.8):
 - `payment_account_id` references `financial_accounts (user_id, id)`, so a bill can only be paid from the user's own account (F9). The app also requires an open account.
 - `is_autopay` records that the bill is paid automatically. It never means the cash is set aside (rules.md Bills #6); funding will come from paycheck allocations.
 - Due dates are projected on read by `src/domain/cash-flow/bills.ts` and never stored. Safe to Spend reserves committed, active bills due from today through the next payday.
-- `bucket_id`, `default_category_id`, and `assignment_strategy` are not used by the app yet.
+- **Funding** (migration `20261025120000_bill_funding.sql`, US-072, US-073): `assignment_strategy` is `before_due` (the last payday on or before the due date; the default, and what the old `next_paycheck` meant) or `split` (the last two). `funding_schedule_id` names the pay schedule it's paid from, or null for any; it references `paycheck_schedules (user_id, id)` (G17) and is cleared if that schedule is deleted. Which paycheck covers each due date is derived on read by `src/domain/cash-flow/bill-funding.ts`; `paycheck_allocations` stays unwritten.
+- `bucket_id` and `default_category_id` are not used by the app yet.
 
 ### Imports
 

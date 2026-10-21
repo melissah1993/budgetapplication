@@ -1,5 +1,6 @@
 import { z } from "@/lib/validation/zod";
 import { BILL_AMOUNT_KINDS, BILL_FREQUENCIES } from "@/domain/cash-flow/bills";
+import { FUNDING_STRATEGIES } from "@/domain/cash-flow/bill-funding";
 import { parseDollarsToCents } from "@/lib/money/parse";
 
 /**
@@ -50,6 +51,10 @@ export const billFormSchema = z
     paymentAccountId: z.string().uuid().nullable(),
     isEssential: z.boolean(),
     isAutopay: z.boolean(),
+    /** Which paydays fund it: the last before it is due, or the last two. */
+    strategy: z.enum(FUNDING_STRATEGIES),
+    /** The pay schedule it is paid from; null means any. */
+    scheduleId: z.string().uuid().nullable(),
   })
   .superRefine((form, ctx) => {
     if (form.frequency !== "monthly" && form.dueMonth === null) {
@@ -83,7 +88,9 @@ export type BillFormField =
   | "frequency"
   | "dueDay"
   | "dueMonth"
-  | "paymentAccountId";
+  | "paymentAccountId"
+  | "strategy"
+  | "scheduleId";
 
 const FIELDS: readonly BillFormField[] = [
   "name",
@@ -93,6 +100,8 @@ const FIELDS: readonly BillFormField[] = [
   "dueDay",
   "dueMonth",
   "paymentAccountId",
+  "strategy",
+  "scheduleId",
 ];
 
 const FALLBACK_MESSAGES: Record<BillFormField, string> = {
@@ -103,6 +112,8 @@ const FALLBACK_MESSAGES: Record<BillFormField, string> = {
   dueDay: "Choose the day it's due.",
   dueMonth: "Choose a month it's due.",
   paymentAccountId: "Choose the account it's paid from.",
+  strategy: "Choose which paydays pay it.",
+  scheduleId: "Choose a pay schedule.",
 };
 
 /** The first message per field, ready to show beside that field. */

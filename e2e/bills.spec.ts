@@ -20,6 +20,14 @@ function utcDay(offsetDays: number): Date {
 
 const iso = (date: Date) => date.toISOString().slice(0, 10);
 
+/** As the app names a paycheck: "Oct 30". */
+const monthDay = (date: Date) =>
+  date.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+
 /** As the app shows a date: "Fri, Oct 30, 2026". */
 const shown = (date: Date) =>
   date.toLocaleDateString("en-US", {
@@ -61,7 +69,7 @@ test("bills record what's due, from which account, and feed Safe to Spend", asyn
 }) => {
   await signUp(page);
 
-  // --- An account to pay from, and a payday 20 days out ----------------------
+  // --- An account to pay from, and paydays two days ago and in 12 days ------
   await page.goto("/accounts");
   await page
     .getByRole("button", { name: "Add account", exact: true })
@@ -76,7 +84,8 @@ test("bills record what's due, from which account, and feed Safe to Spend", asyn
     .click();
   await expect(dialog).toBeHidden();
 
-  const payday = utcDay(20);
+  const payday = utcDay(-2);
+  const nextPayday = utcDay(12);
   await page.goto("/paychecks");
   await page
     .getByRole("button", { name: "Add pay schedule", exact: true })
@@ -125,13 +134,17 @@ test("bills record what's due, from which account, and feed Safe to Spend", asyn
   await expect(rent).toContainText(`Next due ${shown(rentDue)}`);
   // Autopay and funding are separate facts (3.5).
   await expect(rent).toContainText("Autopay on");
-  await expect(rent).toContainText("Funding not planned yet");
+  // Funded from the last payday before it's due (US-072).
+  await expect(rent).toContainText(
+    `Planned from the ${monthDay(payday)} paycheck`,
+  );
+  await expect(rent).toContainText("From the last payday before it's due");
 
   const dueSoon = page.getByRole("region", {
     name: "Due before your next payday",
   });
   await expect(dueSoon).toContainText(shown(rentDue));
-  await expect(dueSoon).toContainText(`$1,450.00 due by ${shown(payday)}`);
+  await expect(dueSoon).toContainText(`$1,450.00 due by ${shown(nextPayday)}`);
 
   // --- A yearly, optional bill that varies, due months from now -------------
   const later = utcDay(75);
@@ -196,4 +209,15 @@ test("bills record what's due, from which account, and feed Safe to Spend", asyn
     .click();
   await expect(dialog).toBeHidden();
   await expect(billRow(page, "Car registration")).toHaveCount(0);
+
+  // --- The paycheck shows the bill it covers and what's left ----------------
+  await page.goto("/paychecks");
+  const covered = page.getByRole("list", {
+    name: `Bills covered by Main job, ${shown(payday)}`,
+  });
+  await expect(covered).toContainText(`Rent, due ${shown(rentDue)}`);
+  await expect(covered).toContainText("$1,500.00");
+  await expect(
+    page.getByRole("region", { name: "Recent paydays" }),
+  ).toContainText("$500.00 left after bills");
 });

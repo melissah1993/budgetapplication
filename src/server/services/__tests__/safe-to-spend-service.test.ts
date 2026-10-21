@@ -4,7 +4,7 @@ import type { AccountsRepository } from "@/server/repositories/accounts-reposito
 import type { ProfilesRepository } from "@/server/repositories/profiles-repository";
 import type { BillsRepository } from "@/server/repositories/bills-repository";
 import type { DebtsRepository } from "@/server/repositories/debts-repository";
-import type { BillRecord } from "@/domain/cash-flow/bills";
+import type { FundedBill as BillRecord } from "@/domain/cash-flow/bill-funding";
 import type {
   PayScheduleRecord,
   PaychecksRepository,
@@ -88,6 +88,8 @@ function monthlyBill(overrides: Partial<BillRecord>): BillRecord {
     isAutopay: false,
     isCommitted: true,
     isActive: true,
+    strategy: "before_due",
+    scheduleId: null,
     ...overrides,
   };
 }

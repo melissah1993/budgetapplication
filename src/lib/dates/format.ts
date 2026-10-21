@@ -42,3 +42,15 @@ export function formatIsoDateWithWeekday(isoDate: string): string {
     timeZone: "UTC",
   });
 }
+
+/** "Oct 30": a nearby day, where the year goes without saying. */
+export function formatIsoMonthDay(isoDate: string): string {
+  const [year, month, day] = isoDate.split("-").map(Number);
+  if (!year || !month || !day) return isoDate;
+
+  return new Date(Date.UTC(year, month - 1, day)).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+}

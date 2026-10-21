@@ -22,6 +22,12 @@ import {
   type PaycheckRecord,
 } from "@/domain/paychecks/received";
 import { formatCents } from "@/lib/money/format";
+import {
+  LOOKBACK_DAYS,
+  fundBills,
+  type FundedBill,
+  type PaydayFunding,
+} from "@/domain/cash-flow/bill-funding";
 import type {
   PaydayView,
   PayScheduleFormValues,
@@ -134,6 +140,34 @@ export const MARK_AHEAD_DAYS = 7;
 const shift = (date: string, days: number) =>
   formatUtcDate(addDays(parseUtcDate(date), days));
 
+/** What a payday covers, and what's left of it (rules.md Paychecks #6, #7). */
+function coverage(
+  funding: PaydayFunding | undefined,
+  instance: PaycheckInstance,
+): Pick<PaydayView, "covers" | "leftLabel" | "overAssigned"> {
+  if (!funding || funding.bills.length === 0 || instance.status === "skipped") {
+    return { covers: [], leftLabel: null, overAssigned: false };
+  }
+  // What arrived, once it has; otherwise what's expected.
+  const pay =
+    instance.status === "received"
+      ? instance.actualAmountCents!
+      : instance.expectedAmountCents;
+  const left = pay - funding.assignedCents;
+  return {
+    covers: funding.bills.map((b) => ({
+      key: `${b.billId}:${b.dueOn}`,
+      label: `${b.name}, due ${formatPayday(b.dueOn)}`,
+      amountLabel: formatCents(b.amountCents),
+    })),
+    leftLabel:
+      left < 0n
+        ? `Bills exceed it by ${formatCents(-left)}`
+        : `${formatCents(left)} left after bills`,
+    overAssigned: left < 0n,
+  };
+}
+
 /** The paydays whose records the Paychecks screen reads. */
 export function paycheckRecordWindow(today: string): {
   from: string;
@@ -156,6 +190,7 @@ export function buildPaychecksViewModel(
   records: readonly PayScheduleRecord[],
   today: string,
   paychecks: readonly PaycheckRecord[] = [],
+  bills: readonly FundedBill[] = [],
 ): PaychecksViewModel {
   const active = records.filter((schedule) => schedule.isActive);
   const names = new Map(records.map((s) => [s.id, s.name]));
@@ -169,6 +204,16 @@ export function buildPaychecksViewModel(
   const instances = paycheckInstances(projected, paychecks);
   const markFrom = window.from;
   const markTo = shift(today, MARK_AHEAD_DAYS);
+  // Bills due up to five weeks past the window can fall on its paydays.
+  const funding = new Map(
+    fundBills({
+      bills: bills.filter((bill) => bill.isActive),
+      schedules: active,
+      records: paychecks,
+      fromDate: window.from,
+      toDate: shift(window.to, LOOKBACK_DAYS),
+    }).paydays.map((p) => [`${p.scheduleId}:${p.payday}`, p]),
+  );
 
   const toView = (i: PaycheckInstance): PaydayView => {
     const scheduleName = names.get(i.scheduleId) ?? "Removed schedule";
@@ -207,6 +252,7 @@ export function buildPaychecksViewModel(
         i.recordId !== null
           ? { scheduleId: i.scheduleId, expectedOn: i.expectedOn }
           : null,
+      ...coverage(funding.get(`${i.scheduleId}:${i.expectedOn}`), i),
     };
   };
 

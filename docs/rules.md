@@ -63,6 +63,8 @@
 7. Funded, scheduled, paid, and overdue are distinct states.
 8. A bill due on a day the month doesn't have (the 31st in April) falls on that month's last day, never in the following month.
 9. A bill is paid from one of the user's own open accounts.
+10. Each bill is funded by the last payday on or before its due date, or split across the last two (the earlier takes the larger half when the amount doesn't divide evenly). The user may limit it to one pay schedule. A skipped payday funds nothing, and a payday more than five weeks before the due date doesn't count; a bill with none is shown as uncovered. A bill is funded once every paycheck covering it has been received; until then it is planned.
+11. Each paycheck shows the bills it covers and what's left after them. Bills may exceed a paycheck: the excess is shown, never hidden or scaled away.
 
 ## Paychecks
 

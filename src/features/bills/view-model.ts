@@ -5,10 +5,20 @@ import {
   type BillRecord,
 } from "@/domain/cash-flow/bills";
 import {
+  fundBills,
+  type BillOccurrenceFunding,
+  type FundedBill,
+} from "@/domain/cash-flow/bill-funding";
+import type { PaycheckRecord } from "@/domain/paychecks/received";
+import {
   nextPaycheck,
   type PayScheduleRecord,
 } from "@/domain/paychecks/schedule";
-import { formatIsoDateWithWeekday } from "@/lib/dates/format";
+import {
+  formatIsoDateWithWeekday,
+  formatIsoMonthDay,
+} from "@/lib/dates/format";
+import { addDays, formatUtcDate, parseUtcDate } from "@/lib/dates/utc";
 import { formatCents } from "@/lib/money/format";
 import type { FinancialAccountRecord } from "@/types/finance";
 import { dayOfMonthLabel } from "@/features/paychecks/view-model";
@@ -37,8 +47,41 @@ const PERIOD_LABELS: Record<BillFrequency, string> = {
   annual: "/ year",
 };
 
-/** Not tracked until bills can be assigned to paychecks. */
-export const FUNDING_NOT_PLANNED = "Funding not planned yet";
+/** Shown when no pay schedule exists to fund bills from. */
+export const FUNDING_NEEDS_PAY = "Add a pay schedule to plan how it's paid";
+
+export const STRATEGY_OPTIONS = [
+  { value: "before_due", label: "The last payday before it's due" },
+  { value: "split", label: "Split across the last two paydays" },
+] as const;
+
+/** Bills are funded for this far ahead, so even a yearly one has a next date. */
+const FUNDING_HORIZON_DAYS = 400;
+
+function paychecksLabel(paydays: string[]): string {
+  const days = paydays.map(formatIsoMonthDay);
+  return days.length === 1
+    ? `the ${days[0]} paycheck`
+    : `the ${days.join(" and ")} paychecks`;
+}
+
+/** Which paycheck covers one due date, in words. */
+export function fundingLabelFor(o: BillOccurrenceFunding): string {
+  const paydays = o.shares.map((s) => s.payday);
+  switch (o.status) {
+    case "uncovered":
+      return "No payday in the five weeks before it's due";
+    case "funded":
+      return `Funded by ${paychecksLabel(paydays)}`;
+    case "partly_funded": {
+      const got = o.shares.filter((s) => s.received).map((s) => s.payday);
+      const waiting = o.shares.filter((s) => !s.received).map((s) => s.payday);
+      return `Partly funded: ${got.map(formatIsoMonthDay).join(", ")} received, ${waiting.map(formatIsoMonthDay).join(", ")} expected`;
+    }
+    case "planned":
+      return `Planned from ${paychecksLabel(paydays)}`;
+  }
+}
 
 const MONTHS = [
   "Jan",
@@ -95,6 +138,8 @@ export function emptyBillForm(): BillFormValues {
     paymentAccountId: null,
     isEssential: true,
     isAutopay: false,
+    strategy: "before_due",
+    scheduleId: null,
   };
 }
 
@@ -105,13 +150,31 @@ export function emptyBillForm(): BillFormValues {
  */
 export function buildBillsViewModel(
   input: {
-    bills: readonly BillRecord[];
+    bills: readonly FundedBill[];
     accounts: readonly FinancialAccountRecord[];
     schedules: readonly PayScheduleRecord[];
+    /** Recorded paydays, so a received paycheck reads as funding. */
+    paychecks?: readonly PaycheckRecord[];
   },
   today: string,
 ): BillsViewModel {
   const accounts = new Map(input.accounts.map((a) => [a.id, a]));
+  const activeSchedules = input.schedules.filter((s) => s.isActive);
+  const scheduleNames = new Map(input.schedules.map((s) => [s.id, s.name]));
+  const funding = fundBills({
+    bills: input.bills.filter((bill) => bill.isActive),
+    schedules: activeSchedules,
+    records: input.paychecks ?? [],
+    fromDate: today,
+    toDate: formatUtcDate(addDays(parseUtcDate(today), FUNDING_HORIZON_DAYS)),
+  });
+  const firstFunding = new Map<string, BillOccurrenceFunding>();
+  for (const o of funding.occurrences) {
+    if (!firstFunding.has(o.billId)) firstFunding.set(o.billId, o);
+  }
+  const byOccurrence = new Map(
+    funding.occurrences.map((o) => [`${o.billId}:${o.dueOn}`, o]),
+  );
 
   const bills: BillView[] = [...input.bills]
     .sort((a, b) => Number(b.isActive) - Number(a.isActive))
@@ -134,7 +197,24 @@ export function buildBillsViewModel(
           : "No account chosen",
         essentialLabel: bill.isEssential ? "Essential" : "Optional",
         autopayLabel: bill.isAutopay ? "Autopay on" : "Autopay off",
-        fundingLabel: FUNDING_NOT_PLANNED,
+        fundingRuleLabel: `${
+          bill.strategy === "split"
+            ? "Split across the last two paydays before it's due"
+            : "From the last payday before it's due"
+        }${
+          bill.scheduleId
+            ? ` · ${scheduleNames.get(bill.scheduleId) ?? "a removed schedule"}`
+            : ""
+        }`,
+        fundingLabel: !bill.isActive
+          ? null
+          : activeSchedules.length === 0
+            ? FUNDING_NEEDS_PAY
+            : fundingLabelFor(firstFunding.get(bill.id)!),
+        fundingStatus:
+          bill.isActive && activeSchedules.length > 0
+            ? firstFunding.get(bill.id)!.status
+            : null,
         isActive: bill.isActive,
         form: {
           id: bill.id,
@@ -147,6 +227,8 @@ export function buildBillsViewModel(
           paymentAccountId: bill.paymentAccountId,
           isEssential: bill.isEssential,
           isAutopay: bill.isAutopay,
+          strategy: bill.strategy,
+          scheduleId: bill.scheduleId,
         },
       };
     });
@@ -173,6 +255,9 @@ export function buildBillsViewModel(
         name: d.name,
         amountLabel: formatCents(d.amountCents),
         isEstimate: d.isEstimate,
+        fundingLabel: fundingLabelFor(
+          byOccurrence.get(`${d.billId}:${d.dueOn}`)!,
+        ),
       })),
       totalLabel: `${formatCents(total)} due by ${paydayLabel}`,
     };
@@ -184,5 +269,9 @@ export function buildBillsViewModel(
     accountOptions: input.accounts
       .filter((a) => a.closedAt === null)
       .map((a) => ({ value: a.id, label: accountLabel(a) })),
+    scheduleOptions: activeSchedules.map((s) => ({
+      value: s.id,
+      label: s.name,
+    })),
   };
 }
