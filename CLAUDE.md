@@ -1,6 +1,6 @@
 # CLAUDE.md — Mission Control
 
-Before planning or modifying code, read all files in `docs/`.
+Before planning or modifying code, read all files in `docs/`. Start with `docs/agent-handoff.md`: current state, the next tasks in order, and the traps that aren't obvious from the code.
 
 Treat `docs/rules.md` and `docs/financial-domain.md` as authoritative for financial calculations and product behavior.
 
