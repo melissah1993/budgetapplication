@@ -248,7 +248,9 @@ export function SetupWizard({
             if (optIn.status === "incomplete") {
               scheduleFailed = true;
             } else {
-              const saved = await savePayScheduleAction(optIn.input);
+              const saved = await savePayScheduleAction(optIn.input, {
+                revalidate: false,
+              });
               scheduleFailed = !saved.ok;
             }
           } catch {
