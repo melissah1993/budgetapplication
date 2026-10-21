@@ -283,7 +283,7 @@ export function BillDialog({
 
         <div className={styles.formRow}>
           <FormControl required>
-            <FormControl.Label>Paid from which paydays</FormControl.Label>
+            <FormControl.Label>Covered by which paydays</FormControl.Label>
             <Select
               block
               value={strategy}
