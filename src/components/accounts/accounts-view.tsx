@@ -40,9 +40,9 @@ export function AccountsView({ groups, closed }: AccountsViewModel) {
 
   /**
    * After a successful write, ask for the page again. The action already
-   * revalidates /accounts, but CI showed Next occasionally dropping that
-   * refreshed tree when saves came in quick succession: the row was saved and
-   * the screen did not show it.
+   * revalidates /accounts, so this is a second, harmless request. The stale
+   * screen it was added for came from a `loading.tsx` Suspense boundary
+   * (Next 15.4.2–16.1; see src/app/__tests__/no-suspense-boundaries.test.ts).
    */
   const afterSave = () => {
     setDialog(null);
