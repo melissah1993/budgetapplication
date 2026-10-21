@@ -69,9 +69,16 @@ function failure(error: unknown, fallback: string): PayScheduleActionResult {
   return { ok: false, error: fallback };
 }
 
-/** Creates a pay schedule or edits one. Authenticate, validate, delegate. */
+/**
+ * Creates a pay schedule or edits one. Authenticate, validate, delegate.
+ *
+ * `revalidate: false` is for the setup wizard. Revalidating from `/setup`
+ * re-renders that route, which redirects an onboarded user to the dashboard
+ * and skips the completion step. See `saveSetupPlan`.
+ */
 export async function savePayScheduleAction(
   input: PayScheduleFormInput,
+  options?: { revalidate?: boolean },
 ): Promise<PayScheduleActionResult> {
   const user = await getUser();
   if (!user) return NOT_SIGNED_IN;
@@ -100,7 +107,7 @@ export async function savePayScheduleAction(
     );
   }
 
-  revalidatePaychecks();
+  if (options?.revalidate !== false) revalidatePaychecks();
   return { ok: true };
 }
 

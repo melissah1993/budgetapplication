@@ -379,7 +379,9 @@ test("a plan suggested from statements is saved, and imports can be deleted and 
   ).toContainText(shownPayday(payday));
 
   await page.goto("/bills");
-  await expect(page.getByText("Streamflix Subscription")).toBeVisible();
+  await expect(
+    page.getByText("Streamflix Subscription", { exact: true }),
+  ).toBeVisible();
   await expect(page.getByText("City Grocery")).toHaveCount(0);
 
   // --- The approved plan is the plan everywhere ----------------------------

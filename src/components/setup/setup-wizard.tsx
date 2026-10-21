@@ -256,7 +256,9 @@ export function SetupWizard({
             if (optIn.status === "incomplete") {
               scheduleFailed = true;
             } else {
-              const saved = await savePayScheduleAction(optIn.input);
+              const saved = await savePayScheduleAction(optIn.input, {
+                revalidate: false,
+              });
               scheduleSaved = saved.ok;
               scheduleFailed = !saved.ok;
             }
@@ -277,7 +279,7 @@ export function SetupWizard({
         }
         for (const input of billInputs) {
           try {
-            const saved = await saveBillAction(input);
+            const saved = await saveBillAction(input, { revalidate: false });
             if (saved.ok) billsSaved += 1;
             else billSaveFailed = true;
           } catch {
