@@ -38,6 +38,7 @@ import {
   completeMonthsLabel,
   formatMoney,
   formatMonthRange,
+  payScheduleOptIn,
   planProblems,
   warningMessage,
   type IncomeDraft,
@@ -101,7 +102,11 @@ export function PlanStep({
   const [newName, setNewName] = useState("");
   const [newType, setNewType] = useState<PlanBucketType>("discretionary");
   const n = plan.completeMonths.length;
-  const problems = planProblems(plan, acknowledged);
+  const problems = planProblems(
+    plan,
+    acknowledged,
+    payScheduleOptIn(income).status === "incomplete",
+  );
   const ackKey = acknowledgmentKey(plan.validation);
   const set = (next: PlanOverrides) => onOverridesChange(next);
   const categoryByKey = new Map(plan.categories.map((c) => [c.categoryKey, c]));

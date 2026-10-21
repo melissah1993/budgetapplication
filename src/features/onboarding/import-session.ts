@@ -4,11 +4,21 @@
  * sessionStorage, localStorage, or IndexedDB — so statement data is gone
  * when the tab closes ("Leaving and resuming", §8).
  */
+import {
+  LAST_DAY_OF_MONTH,
+  type WeekendRule,
+} from "@/domain/paychecks/schedule";
 import type {
   IncomeInput,
   PlanOverrides,
 } from "@/domain/plan-suggestions/suggest";
 import { parseDollarsToCents } from "@/lib/money/parse";
+import {
+  payScheduleFieldErrors,
+  payScheduleFormSchema,
+  type PayScheduleFormField,
+  type PayScheduleFormInput,
+} from "@/lib/validation/pay-schedule";
 import type { StatementDraft } from "./statement-draft";
 import {
   NO_CHOICES,
@@ -46,6 +56,72 @@ export interface IncomeDraft {
   /** As typed, in dollars. */
   takeHome: string;
   cadence: PayCadence;
+  /**
+   * D8: save this take-home pay as a pay schedule after the plan commits.
+   * Off until the user ticks it. Ignored when income is estimated.
+   */
+  saveAsSchedule?: boolean;
+  /** Employer or other name. Required only when saving. */
+  scheduleName?: string;
+  /** Biweekly: a payday, YYYY-MM-DD. */
+  anchorDate?: string;
+  /** Monthly and semimonthly. The panel shows the 15th until one is chosen. */
+  payDay?: number | null;
+  /** Semimonthly. The panel shows the last day of the month until one is chosen. */
+  secondPayDay?: number | null;
+  weekendRule?: WeekendRule;
+}
+
+/** What the income panel shows for a payday that has not been chosen yet. */
+export const INCOME_PAY_DAY_DEFAULT = 15;
+
+export type PayScheduleOptIn =
+  | { status: "off" }
+  | { status: "ready"; input: PayScheduleFormInput }
+  | {
+      status: "incomplete";
+      errors: Partial<Record<PayScheduleFormField, string>>;
+    };
+
+/**
+ * The pay schedule the user asked to save (D8), or why it is not ready.
+ * Validated with the same schema as the Paychecks form. The plan check
+ * uses `incomeInput` either way; this never changes that figure.
+ */
+export function payScheduleOptIn(draft: IncomeDraft): PayScheduleOptIn {
+  if (draft.mode !== "stated" || !draft.saveAsSchedule)
+    return { status: "off" };
+
+  const input: PayScheduleFormInput = {
+    id: null,
+    name: draft.scheduleName ?? "",
+    cadence: draft.cadence,
+    amount: draft.takeHome,
+    anchorDate:
+      draft.cadence === "biweekly"
+        ? draft.anchorDate?.trim()
+          ? draft.anchorDate.trim()
+          : null
+        : null,
+    payDay:
+      draft.cadence === "biweekly"
+        ? null
+        : (draft.payDay ?? INCOME_PAY_DAY_DEFAULT),
+    secondPayDay:
+      draft.cadence === "semimonthly"
+        ? (draft.secondPayDay ?? LAST_DAY_OF_MONTH)
+        : null,
+    weekendRule: draft.weekendRule ?? "previous_business_day",
+  };
+
+  const parsed = payScheduleFormSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      status: "incomplete",
+      errors: payScheduleFieldErrors(parsed.error),
+    };
+  }
+  return { status: "ready", input };
 }
 
 export interface ImportSession {
@@ -68,7 +144,17 @@ export function newImportSession(): ImportSession {
     choices: NO_CHOICES,
     overrides: {},
     // Users are usually paid every two weeks (CLAUDE.md, Product purpose).
-    income: { mode: "stated", takeHome: "", cadence: "biweekly" },
+    income: {
+      mode: "stated",
+      takeHome: "",
+      cadence: "biweekly",
+      saveAsSchedule: false,
+      scheduleName: "",
+      anchorDate: "",
+      payDay: INCOME_PAY_DAY_DEFAULT,
+      secondPayDay: LAST_DAY_OF_MONTH,
+      weekendRule: "previous_business_day",
+    },
     acknowledged: null,
   };
 }

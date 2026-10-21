@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Heading, Text } from "@primer/react";
+import { Button, Flash, Heading, Text } from "@primer/react";
 import {
   ArrowRightIcon,
   CalendarIcon,
@@ -18,6 +18,8 @@ interface CompletionStepProps {
   bucketCount: number;
   goalCount: number;
   monthlyTotal: number;
+  /** The plan saved; the pay schedule the user asked for did not (ONB-15). */
+  payScheduleFailed?: boolean;
   onEnter: () => void;
 }
 
@@ -25,6 +27,7 @@ export function CompletionStep({
   bucketCount,
   goalCount,
   monthlyTotal,
+  payScheduleFailed = false,
   onEnter,
 }: CompletionStepProps) {
   const stats = [
@@ -53,6 +56,13 @@ export function CompletionStep({
         Mission Control will track your spending against these targets and help
         you stay on top of your goals.
       </Text>
+
+      {payScheduleFailed ? (
+        <Flash variant="warning">
+          Your plan is saved. Add your pay schedule on{" "}
+          <a href="/paychecks">Paychecks</a>.
+        </Flash>
+      ) : null}
 
       <div className={styles.completionStats}>
         {stats.map((s) => {

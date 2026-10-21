@@ -1,6 +1,25 @@
 import { test, expect, type Page } from "@playwright/test";
 import { signUp } from "./helpers";
 
+function utcDay(offsetDays: number): Date {
+  const date = new Date();
+  date.setUTCHours(0, 0, 0, 0);
+  date.setUTCDate(date.getUTCDate() + offsetDays);
+  return date;
+}
+
+const isoDate = (date: Date) => date.toISOString().slice(0, 10);
+
+/** As the app shows a payday: "Fri, Oct 30, 2026". */
+const shownPayday = (date: Date) =>
+  date.toLocaleDateString("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+
 /**
  * ONB-13 and ONB-14: statement-first onboarding and the Imports page,
  * signed in against local Supabase (statement-onboarding.md §7,
@@ -302,6 +321,15 @@ test("a plan suggested from statements is saved, and imports can be deleted and 
     .getByLabel(/I've seen that this plan is more than my income/)
     .check();
   await expect(continueToGoals).toBeEnabled();
+
+  // ONB-15: the take-home figure becomes a pay schedule only when asked.
+  // Incomplete payday details keep the plan from continuing.
+  const payday = utcDay(10);
+  await page.getByLabel("Save as my pay schedule").check();
+  await expect(continueToGoals).toBeDisabled();
+  await page.getByLabel("Pay schedule name").fill("Main job");
+  await page.getByLabel(/^A payday/).fill(isoDate(payday));
+  await expect(continueToGoals).toBeEnabled();
   await continueToGoals.click();
 
   // --- Goals and Review: the existing steps --------------------------------
@@ -317,6 +345,20 @@ test("a plan suggested from statements is saved, and imports can be deleted and 
   ).toBeVisible();
   await page.getByRole("button", { name: "Save plan", exact: true }).click();
   await expect(page.getByText("Setup complete")).toBeVisible();
+  await expect(page.getByText("Add your pay schedule on")).toHaveCount(0);
+
+  // --- The saved schedule projects its paydays (ONB-15) --------------------
+  await page.goto("/paychecks");
+  const schedule = page
+    .getByRole("region", { name: "Pay schedules" })
+    .getByRole("listitem")
+    .filter({ has: page.getByText("Main job", { exact: true }) });
+  await expect(schedule).toContainText("Every two weeks");
+  await expect(schedule).toContainText("$300.00");
+  await expect(schedule).toContainText(`Next payday ${shownPayday(payday)}`);
+  await expect(
+    page.getByRole("region", { name: "Upcoming paydays" }),
+  ).toContainText(shownPayday(payday));
 
   // --- The approved plan is the plan everywhere ----------------------------
   await page.goto("/budgets");

@@ -6,6 +6,7 @@ import { BrandLockup } from "@/components/brand/brand-mark";
 import { SpaceBackdrop } from "@/components/shell/space-backdrop";
 import { saveSetupPlan, type SetupPlanInput } from "@/server/actions/setup";
 import { completeStatementOnboardingAction } from "@/server/actions/onboarding";
+import { savePayScheduleAction } from "@/server/actions/paychecks";
 import { SetupStepper } from "./setup-stepper";
 import { WelcomeStep } from "./welcome-step";
 import { BucketsStep } from "./buckets-step";
@@ -18,6 +19,7 @@ import {
   IMPORT_STAGES,
   IMPORT_STEP_LABELS,
   newImportSession,
+  payScheduleOptIn,
   type ImportSession,
   type OnboardingAccount,
 } from "@/features/onboarding";
@@ -58,6 +60,8 @@ export function SetupWizard({
   const [step, setStep] = useState(0);
   const [launching, setLaunching] = useState(false);
   const [launchError, setLaunchError] = useState<string | null>(null);
+  /** The plan saved; the optional pay schedule did not (D8). */
+  const [payScheduleFailed, setPayScheduleFailed] = useState(false);
   const [hydrated, setHydrated] = useState(false);
   // Which way the user is starting; never persisted (statement data lives in
   // the import flow's memory only).
@@ -233,6 +237,28 @@ export function SetupWizard({
         setLaunching(false);
         return;
       }
+
+      // The pay schedule is independent of the plan (D8). A failure here
+      // leaves the plan in place; Completion says to add it on Paychecks.
+      let scheduleFailed = false;
+      if (path === "import") {
+        const optIn = payScheduleOptIn(importSession.income);
+        if (optIn.status !== "off") {
+          try {
+            if (optIn.status === "incomplete") {
+              scheduleFailed = true;
+            } else {
+              const saved = await savePayScheduleAction(optIn.input, {
+                revalidate: false,
+              });
+              scheduleFailed = !saved.ok;
+            }
+          } catch {
+            scheduleFailed = true;
+          }
+        }
+      }
+
       try {
         sessionStorage.removeItem(STORAGE_KEY);
       } catch {
@@ -240,6 +266,7 @@ export function SetupWizard({
       }
       setImportSession(newImportSession());
       setStatementImport(null);
+      setPayScheduleFailed(scheduleFailed);
       setLaunching(false);
       goTo(4);
     } catch {
@@ -255,6 +282,7 @@ export function SetupWizard({
     path,
     statementImport,
     keepTransactions,
+    importSession.income,
   ]);
 
   const selectedBuckets = state.buckets.filter((b) => b.selected);
@@ -397,6 +425,7 @@ export function SetupWizard({
             bucketCount={selectedBuckets.length}
             goalCount={state.goals.length}
             monthlyTotal={monthlyTotal}
+            payScheduleFailed={payScheduleFailed}
             onEnter={finishAndExit}
           />
         ) : null}
