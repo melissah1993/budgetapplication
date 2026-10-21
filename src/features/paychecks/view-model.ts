@@ -7,6 +7,7 @@ import {
 } from "@/domain/paychecks/schedule";
 import {
   formatIsoDateWithWeekday as formatPayday,
+  formatIsoMonthDay,
   formatIsoMonth,
 } from "@/lib/dates/format";
 import {
@@ -157,7 +158,7 @@ function coverage(
   return {
     covers: funding.bills.map((b) => ({
       key: `${b.billId}:${b.dueOn}`,
-      label: `${b.name}, due ${formatPayday(b.dueOn)}`,
+      label: `${b.name}, due ${formatIsoMonthDay(b.dueOn)}`,
       amountLabel: formatCents(b.amountCents),
     })),
     leftLabel:

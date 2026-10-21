@@ -284,7 +284,7 @@ describe("buildPaychecksViewModel: the bills each paycheck covers", () => {
       covers: [
         {
           key: "rent:2026-11-01",
-          label: "Rent, due Sun, Nov 1, 2026",
+          label: "Rent, due Nov 1",
           amountLabel: "$1,500.00",
         },
       ],

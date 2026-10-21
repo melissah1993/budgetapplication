@@ -143,7 +143,7 @@ describe("PaychecksView", () => {
     expect(html).toContain(
       'aria-label="Bills covered by Main job, Fri, Oct 30, 2026"',
     );
-    expect(html).toContain("Rent, due Sun, Nov 1, 2026");
+    expect(html).toContain("Rent, due Nov 1");
     expect(html).toContain("Bills exceed it by $149.25");
   });
 });

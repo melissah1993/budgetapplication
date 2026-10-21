@@ -38,28 +38,6 @@ export function PaydayItem({
             </StatusBadge>
           </span>
         ) : null}
-        {payday.covers.length > 0 ? (
-          <div className={styles.covers}>
-            <ul
-              className={styles.coverList}
-              aria-label={`Bills covered by ${label}`}
-            >
-              {payday.covers.map((cover) => (
-                <li key={cover.key} className={styles.cover}>
-                  <span>{cover.label}</span>
-                  <span className={styles.coverAmount}>
-                    {cover.amountLabel}
-                  </span>
-                </li>
-              ))}
-            </ul>
-            {payday.overAssigned ? (
-              <StatusBadge status="warning">{payday.leftLabel}</StatusBadge>
-            ) : (
-              <span className={styles.coverLeft}>{payday.leftLabel}</span>
-            )}
-          </div>
-        ) : null}
       </div>
       <span className={styles.paydayEnd}>
         <span className={styles.paydayAmount}>
@@ -99,6 +77,26 @@ export function PaydayItem({
           </Button>
         ) : null}
       </span>
+      {payday.covers.length > 0 ? (
+        <div className={styles.covers}>
+          <ul
+            className={styles.coverList}
+            aria-label={`Bills covered by ${label}`}
+          >
+            {payday.covers.map((cover) => (
+              <li key={cover.key} className={styles.cover}>
+                <span>{cover.label}</span>
+                <span className={styles.coverAmount}>{cover.amountLabel}</span>
+              </li>
+            ))}
+          </ul>
+          {payday.overAssigned ? (
+            <StatusBadge status="warning">{payday.leftLabel}</StatusBadge>
+          ) : (
+            <span className={styles.coverLeft}>{payday.leftLabel}</span>
+          )}
+        </div>
+      ) : null}
     </li>
   );
 }

@@ -215,7 +215,7 @@ test("bills record what's due, from which account, and feed Safe to Spend", asyn
   const covered = page.getByRole("list", {
     name: `Bills covered by Main job, ${shown(payday)}`,
   });
-  await expect(covered).toContainText(`Rent, due ${shown(rentDue)}`);
+  await expect(covered).toContainText(`Rent, due ${monthDay(rentDue)}`);
   await expect(covered).toContainText("$1,500.00");
   await expect(
     page.getByRole("region", { name: "Recent paydays" }),
