@@ -7,8 +7,8 @@ import {
 import {
   BillNotFoundError,
   SupabaseBillsRepository,
-  type BillRecord,
   type BillsRepository,
+  type FundedBill,
 } from "@/server/repositories/bills-repository";
 import { SupabasePaychecksRepository } from "@/server/repositories/paychecks-repository";
 import type { PayScheduleRecord } from "@/domain/paychecks/schedule";
@@ -22,8 +22,16 @@ export class BillAccountError extends Error {
   }
 }
 
+/** The pay schedule chosen to fund a bill is not one of the user's. */
+export class BillScheduleError extends Error {
+  constructor() {
+    super("Choose one of your pay schedules.");
+    this.name = "BillScheduleError";
+  }
+}
+
 export interface BillsOverview {
-  bills: BillRecord[];
+  bills: FundedBill[];
   /** Every account, so a bill paid from a closed one still names it. */
   accounts: FinancialAccountRecord[];
   /** Active schedules end the "due before your next payday" window. */
@@ -63,9 +71,12 @@ export class BillsService {
 
   /** The payment account must be the user's and open. */
   async save(userId: string, input: ValidatedBillForm): Promise<string> {
-    const [accounts, bills] = await Promise.all([
+    const [accounts, bills, schedules] = await Promise.all([
       this.accounts.listAccounts(userId),
       input.id === null ? Promise.resolve([]) : this.bills.listBills(userId),
+      input.scheduleId === null
+        ? Promise.resolve([])
+        : this.schedules.listSchedules(userId),
     ]);
     if (input.id !== null && !bills.some((bill) => bill.id === input.id)) {
       throw new BillNotFoundError();
@@ -73,6 +84,12 @@ export class BillsService {
     const account = accounts.find((a) => a.id === input.paymentAccountId);
     if (!account || account.closedAt !== null) {
       throw new BillAccountError();
+    }
+    if (
+      input.scheduleId !== null &&
+      !schedules.some((schedule) => schedule.id === input.scheduleId)
+    ) {
+      throw new BillScheduleError();
     }
 
     return this.bills.saveBill(userId, {
@@ -86,6 +103,8 @@ export class BillsService {
       paymentAccountId: input.paymentAccountId,
       isEssential: input.isEssential,
       isAutopay: input.isAutopay,
+      strategy: input.strategy,
+      scheduleId: input.scheduleId,
     });
   }
 

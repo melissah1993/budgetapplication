@@ -132,6 +132,7 @@
 
 .payday {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: var(--mc-space-3);
   padding: var(--mc-space-2) 0;
@@ -264,4 +265,37 @@
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--mc-space-1);
+}
+
+/* A full-width row under the payday, so narrow month cards stay readable. */
+.covers {
+  flex-basis: 100%;
+  margin-top: var(--mc-space-1);
+  padding-left: var(--mc-space-3);
+  border-left: 2px solid var(--borderColor-muted);
+}
+
+.coverList {
+  margin: 0 0 var(--mc-space-1);
+  padding: 0;
+  list-style: none;
+}
+
+.cover {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--mc-space-3);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--fgColor-muted);
+}
+
+.coverAmount {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.coverLeft {
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
 }

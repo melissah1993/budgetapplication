@@ -63,6 +63,12 @@ export interface PaydayView {
   mark: PaycheckMarkValues | null;
   /** Set when the payday has a record that can be undone. */
   undo: { scheduleId: string; expectedOn: string } | null;
+  /** The bills this paycheck covers (US-072): "Rent, due Sun, Nov 1". */
+  covers: { key: string; label: string; amountLabel: string }[];
+  /** "$420.00 left after bills", or what the bills exceed it by; null with no bills. */
+  leftLabel: string | null;
+  /** The bills assigned exceed the paycheck (rules.md Paychecks #6). */
+  overAssigned: boolean;
 }
 
 export interface UpcomingMonthView {

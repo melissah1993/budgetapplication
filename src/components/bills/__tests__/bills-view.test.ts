@@ -2,7 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { BillsView } from "@/components/bills/bills-view";
-import type { BillRecord } from "@/domain/cash-flow/bills";
+import type { FundedBill as BillRecord } from "@/domain/cash-flow/bill-funding";
 import type { PayScheduleRecord } from "@/domain/paychecks/schedule";
 import { buildBillsViewModel } from "@/features/bills";
 import type { FinancialAccountRecord } from "@/types/finance";
@@ -42,6 +42,8 @@ const electric: BillRecord = {
   isAutopay: true,
   isCommitted: true,
   isActive: true,
+  strategy: "before_due",
+  scheduleId: null,
 };
 
 const schedule: PayScheduleRecord = {
@@ -95,7 +97,9 @@ describe("BillsView", () => {
   it("shows autopay and funding as separate badges, with labeled actions", () => {
     const html = render([electric]);
     expect(html).toContain("Autopay on");
-    expect(html).toContain("Funding not planned yet");
+    // The first payday is Oct 30, after Oct 28: nothing covers it.
+    expect(html).toContain("No payday in the five weeks before it&#x27;s due");
+    expect(html).toContain("From the last payday before it&#x27;s due");
     expect(html).toContain("Estimate");
     expect(html).toContain("Paid from Everyday checking •••• 1234");
     expect(html).toContain(">Edit Electric</span>");

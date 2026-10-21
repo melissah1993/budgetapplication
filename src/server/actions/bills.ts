@@ -13,6 +13,7 @@ import {
 import { BillNotFoundError } from "@/server/repositories/bills-repository";
 import {
   BillAccountError,
+  BillScheduleError,
   BillsService,
 } from "@/server/services/bills-service";
 import type { AppSupabaseClient } from "@/server/supabase-client";
@@ -40,6 +41,8 @@ const billIdSchema = z.string().uuid();
 /** Bills feed Safe to Spend on the dashboard, so both are refreshed. */
 function revalidateBills() {
   revalidatePath("/bills");
+  // Paydays list the bills they cover.
+  revalidatePath("/paychecks");
   revalidatePath("/dashboard");
 }
 
@@ -49,6 +52,13 @@ function failure(error: unknown, fallback: string): BillActionResult {
       ok: false,
       error: error.message,
       fieldErrors: { paymentAccountId: error.message },
+    };
+  }
+  if (error instanceof BillScheduleError) {
+    return {
+      ok: false,
+      error: error.message,
+      fieldErrors: { scheduleId: error.message },
     };
   }
   if (error instanceof BillNotFoundError) return GONE;

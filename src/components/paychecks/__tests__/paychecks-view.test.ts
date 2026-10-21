@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { PaychecksView } from "@/components/paychecks/paychecks-view";
 import type { PayScheduleRecord } from "@/domain/paychecks/schedule";
+import type { FundedBill } from "@/domain/cash-flow/bill-funding";
 import type { PaycheckRecord } from "@/domain/paychecks/received";
 import { buildPaychecksViewModel } from "@/features/paychecks";
 
@@ -32,11 +33,12 @@ const schedule: PayScheduleRecord = {
 const render = (
   records: PayScheduleRecord[],
   paychecks: PaycheckRecord[] = [],
+  bills: FundedBill[] = [],
 ) =>
   renderToStaticMarkup(
     createElement(
       PaychecksView,
-      buildPaychecksViewModel(records, "2026-10-19", paychecks),
+      buildPaychecksViewModel(records, "2026-10-19", paychecks, bills),
     ),
   );
 
@@ -118,5 +120,30 @@ describe("PaychecksView", () => {
     expect(html).not.toContain(
       'aria-label="Mark received: Main job, Fri, Oct 16, 2026"',
     );
+  });
+
+  it("lists the bills a payday covers and warns when they exceed it", () => {
+    const rent: FundedBill = {
+      id: "rent",
+      name: "Rent",
+      frequency: "monthly",
+      dueDay: 1,
+      dueMonth: null,
+      amountCents: 200_000n,
+      amountKind: "fixed",
+      paymentAccountId: null,
+      isEssential: true,
+      isAutopay: false,
+      isCommitted: true,
+      isActive: true,
+      strategy: "before_due",
+      scheduleId: null,
+    };
+    const html = render([schedule], [], [rent]);
+    expect(html).toContain(
+      'aria-label="Bills covered by Main job, Fri, Oct 30, 2026"',
+    );
+    expect(html).toContain("Rent, due Nov 1");
+    expect(html).toContain("Bills exceed it by $149.25");
   });
 });

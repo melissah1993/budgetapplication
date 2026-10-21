@@ -1152,6 +1152,7 @@ export type Database = {
           due_month: number | null
           estimated_cents: number | null
           frequency: string
+          funding_schedule_id: string | null
           id: string
           is_active: boolean
           is_autopay: boolean
@@ -1173,6 +1174,7 @@ export type Database = {
           due_month?: number | null
           estimated_cents?: number | null
           frequency?: string
+          funding_schedule_id?: string | null
           id?: string
           is_active?: boolean
           is_autopay?: boolean
@@ -1194,6 +1196,7 @@ export type Database = {
           due_month?: number | null
           estimated_cents?: number | null
           frequency?: string
+          funding_schedule_id?: string | null
           id?: string
           is_active?: boolean
           is_autopay?: boolean
@@ -1218,6 +1221,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "transaction_categories"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recurring_bills_funding_schedule_fkey"
+            columns: ["user_id", "funding_schedule_id"]
+            isOneToOne: false
+            referencedRelation: "paycheck_schedules"
+            referencedColumns: ["user_id", "id"]
           },
           {
             foreignKeyName: "recurring_bills_payment_account_fkey"

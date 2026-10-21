@@ -18,6 +18,8 @@ const base: BillFormInput = {
   paymentAccountId: ACCOUNT,
   isEssential: true,
   isAutopay: true,
+  strategy: "before_due",
+  scheduleId: null,
 };
 
 function errors(input: Partial<BillFormInput>) {
@@ -38,6 +40,8 @@ describe("billFormSchema", () => {
       paymentAccountId: ACCOUNT,
       isEssential: true,
       isAutopay: true,
+      strategy: "before_due",
+      scheduleId: null,
     });
   });
 

@@ -210,4 +210,68 @@ SELECT pg_temp.expect_true(
   'the owner paused one bill and deleted another'
 );
 
+-- ---------------------------------------------------------------------------
+-- Funding (US-072, US-073): a strategy the app knows, and a pay schedule that
+-- is the user's own; deleting the schedule leaves the bill funded from any.
+-- ---------------------------------------------------------------------------
+INSERT INTO public.paycheck_schedules (user_id, name, cadence, anchor_date, amount_cents)
+VALUES (:'user_a', 'Main job', 'biweekly', '2026-10-02', 200000)
+RETURNING id AS schedule_a \gset
+INSERT INTO public.paycheck_schedules (user_id, name, cadence, anchor_date, amount_cents)
+VALUES (:'user_b', 'Other job', 'biweekly', '2026-10-02', 100000)
+RETURNING id AS schedule_b \gset
+SELECT set_config('test.schedule_b', :'schedule_b', false);
+
+SELECT pg_temp.expect_true(
+  (SELECT assignment_strategy = 'before_due' AND funding_schedule_id IS NULL
+   FROM public.recurring_bills WHERE id = :'rent'),
+  'a bill is funded from the last payday before it is due, from any schedule, by default'
+);
+
+BEGIN;
+SELECT set_config(
+  'request.jwt.claims',
+  json_build_object('sub', :'user_a', 'role', 'authenticated')::text,
+  true
+);
+SET LOCAL ROLE authenticated;
+UPDATE public.recurring_bills
+SET assignment_strategy = 'split', funding_schedule_id = :'schedule_a'
+WHERE id = :'rent';
+DO $$
+BEGIN
+  BEGIN
+    UPDATE public.recurring_bills SET assignment_strategy = 'next_paycheck'
+    WHERE user_id = current_setting('test.user_a')::uuid;
+    RAISE EXCEPTION 'expected an unknown funding strategy to be refused';
+  EXCEPTION
+    WHEN check_violation THEN
+      NULL;
+  END;
+  BEGIN
+    UPDATE public.recurring_bills
+    SET funding_schedule_id = current_setting('test.schedule_b')::uuid
+    WHERE user_id = current_setting('test.user_a')::uuid;
+    RAISE EXCEPTION 'expected funding from another user''s schedule to be refused';
+  EXCEPTION
+    WHEN foreign_key_violation THEN
+      NULL;
+  END;
+END $$;
+RESET ROLE;
+COMMIT;
+
+SELECT pg_temp.expect_true(
+  (SELECT assignment_strategy = 'split' AND funding_schedule_id = :'schedule_a'
+   FROM public.recurring_bills WHERE id = :'rent'),
+  'the owner set a split from their own schedule; refused changes left it alone'
+);
+
+DELETE FROM public.paycheck_schedules WHERE id = :'schedule_a';
+SELECT pg_temp.expect_true(
+  (SELECT funding_schedule_id IS NULL AND assignment_strategy = 'split'
+   FROM public.recurring_bills WHERE id = :'rent'),
+  'deleting the schedule keeps the bill, now funded from any schedule'
+);
+
 DELETE FROM auth.users WHERE email LIKE 'bills.it.%@example.test';

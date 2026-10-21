@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { BillRecord } from "@/domain/cash-flow/bills";
+import type { FundedBill as BillRecord } from "@/domain/cash-flow/bill-funding";
 import { billFormSchema } from "@/lib/validation/bill";
 import {
   BillNotFoundError,
@@ -8,6 +8,7 @@ import {
 } from "@/server/repositories/bills-repository";
 import {
   BillAccountError,
+  BillScheduleError,
   BillsService,
 } from "@/server/services/bills-service";
 import type { FinancialAccountRecord } from "@/types/finance";
@@ -15,6 +16,7 @@ import type { FinancialAccountRecord } from "@/types/finance";
 const OPEN = "11111111-1111-4111-8111-111111111111";
 const CLOSED = "22222222-2222-4222-8222-222222222222";
 const BILL = "33333333-3333-4333-8333-333333333333";
+const SCHEDULE = "44444444-4444-4444-8444-444444444444";
 
 function account(id: string, closedAt: string | null): FinancialAccountRecord {
   return {
@@ -59,7 +61,21 @@ function service(bills = new FakeBills()) {
           account(CLOSED, "2026-09-01T00:00:00Z"),
         ],
       },
-      { listSchedules: async () => [] },
+      {
+        listSchedules: async () => [
+          {
+            id: SCHEDULE,
+            name: "Main job",
+            cadence: "biweekly",
+            anchorDate: "2026-10-02",
+            payDay: null,
+            secondPayDay: null,
+            weekendRule: "none",
+            amountCents: 200_000n,
+            isActive: true,
+          },
+        ],
+      },
     ),
   };
 }
@@ -76,6 +92,8 @@ const form = (input: Record<string, unknown>) =>
     paymentAccountId: OPEN,
     isEssential: true,
     isAutopay: false,
+    strategy: "before_due",
+    scheduleId: null,
     ...input,
   });
 
@@ -98,6 +116,22 @@ describe("BillsService.save", () => {
     await expect(
       s.save("u", form({ paymentAccountId: BILL })),
     ).rejects.toBeInstanceOf(BillAccountError);
+  });
+
+  it("saves the funding rule and a pay schedule that is the user's", async () => {
+    const { bills, service: s } = service();
+    await s.save("u", form({ strategy: "split", scheduleId: SCHEDULE }));
+    expect(bills.saved[0]).toMatchObject({
+      strategy: "split",
+      scheduleId: SCHEDULE,
+    });
+  });
+
+  it("refuses a pay schedule that isn't the user's", async () => {
+    const { service: s } = service();
+    await expect(
+      s.save("u", form({ scheduleId: BILL })),
+    ).rejects.toBeInstanceOf(BillScheduleError);
   });
 
   it("refuses to edit a bill that isn't there", async () => {

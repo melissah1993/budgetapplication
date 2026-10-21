@@ -1,4 +1,8 @@
 import type { BillAmountKind, BillFrequency } from "@/domain/cash-flow/bills";
+import type {
+  FundingStatus,
+  FundingStrategy,
+} from "@/domain/cash-flow/bill-funding";
 
 export const feature = "bills" as const;
 
@@ -16,6 +20,9 @@ export interface BillFormValues {
   paymentAccountId: string | null;
   isEssential: boolean;
   isAutopay: boolean;
+  strategy: FundingStrategy;
+  /** The pay schedule it's paid from; null means any. */
+  scheduleId: string | null;
 }
 
 export interface BillView {
@@ -35,7 +42,16 @@ export interface BillView {
   essentialLabel: "Essential" | "Optional";
   /** Autopay and funding are separate facts (rules.md Bills #6). */
   autopayLabel: "Autopay on" | "Autopay off";
-  fundingLabel: string;
+  /** "From the last payday before it's due · Main job". */
+  fundingRuleLabel: string;
+  /**
+   * Which paycheck covers the next due date: "Planned from the Oct 30
+   * paycheck", "Funded by …", "No payday in the five weeks before it's due".
+   * Null when paused.
+   */
+  fundingLabel: string | null;
+  /** Null when paused or when there's no pay schedule. */
+  fundingStatus: FundingStatus | null;
   isActive: boolean;
   form: BillFormValues;
 }
@@ -46,6 +62,8 @@ export interface DueBillView {
   name: string;
   amountLabel: string;
   isEstimate: boolean;
+  /** Which paycheck covers it, as on the bill. */
+  fundingLabel: string;
 }
 
 export type DueSoonView =
@@ -62,4 +80,6 @@ export interface BillsViewModel {
   dueSoon: DueSoonView;
   /** Open accounts a bill can be paid from. */
   accountOptions: { value: string; label: string }[];
+  /** Active pay schedules a bill can be paid from. */
+  scheduleOptions: { value: string; label: string }[];
 }

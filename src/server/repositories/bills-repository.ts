@@ -5,11 +5,16 @@ import {
   type BillFrequency,
   type BillRecord,
 } from "@/domain/cash-flow/bills";
+import {
+  FUNDING_STRATEGIES,
+  type FundedBill,
+  type FundingStrategy,
+} from "@/domain/cash-flow/bill-funding";
 import { toDbCents } from "@/lib/money/serialize";
 import type { MoneyCents } from "@/types/finance";
 import type { AppSupabaseClient } from "@/server/supabase-client";
 
-export type { BillRecord };
+export type { BillRecord, FundedBill };
 
 /** No such bill for this user. */
 export class BillNotFoundError extends Error {
@@ -31,10 +36,13 @@ export interface BillWrite {
   paymentAccountId: string;
   isEssential: boolean;
   isAutopay: boolean;
+  strategy: FundingStrategy;
+  /** The pay schedule it's paid from; null means any. */
+  scheduleId: string | null;
 }
 
 const BILL_COLUMNS =
-  "id, name, amount_cents, amount_kind, frequency, due_day_of_month, due_month, payment_account_id, is_essential, is_autopay, is_committed, is_active";
+  "id, name, amount_cents, amount_kind, frequency, due_day_of_month, due_month, payment_account_id, is_essential, is_autopay, is_committed, is_active, assignment_strategy, funding_schedule_id";
 
 export interface BillsRepository {
   /** Active recurring bills on file, committed or not. */
@@ -43,7 +51,7 @@ export interface BillsRepository {
    * Every bill with a due date the app can project. Rows from before due
    * dates were required, with no due day, are left out.
    */
-  listBills(userId: string): Promise<BillRecord[]>;
+  listBills(userId: string): Promise<FundedBill[]>;
   saveBill(userId: string, input: BillWrite): Promise<string>;
   setBillActive(userId: string, billId: string, active: boolean): Promise<void>;
   deleteBill(userId: string, billId: string): Promise<void>;
@@ -66,7 +74,7 @@ export class SupabaseBillsRepository implements BillsRepository {
     return count ?? 0;
   }
 
-  async listBills(userId: string): Promise<BillRecord[]> {
+  async listBills(userId: string): Promise<FundedBill[]> {
     const { data, error } = await this.client
       .from("recurring_bills")
       .select(BILL_COLUMNS)
@@ -97,6 +105,12 @@ export class SupabaseBillsRepository implements BillsRepository {
       isAutopay: row.is_autopay,
       isCommitted: row.is_committed,
       isActive: row.is_active,
+      strategy: (FUNDING_STRATEGIES as readonly string[]).includes(
+        row.assignment_strategy,
+      )
+        ? (row.assignment_strategy as FundingStrategy)
+        : "before_due",
+      scheduleId: row.funding_schedule_id,
     }));
   }
 
@@ -111,6 +125,8 @@ export class SupabaseBillsRepository implements BillsRepository {
       payment_account_id: input.paymentAccountId,
       is_essential: input.isEssential,
       is_autopay: input.isAutopay,
+      assignment_strategy: input.strategy,
+      funding_schedule_id: input.scheduleId,
     };
 
     if (input.id === null) {

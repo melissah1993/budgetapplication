@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { BillRecord } from "@/domain/cash-flow/bills";
+import type { FundedBill as BillRecord } from "@/domain/cash-flow/bill-funding";
 import type { PayScheduleRecord } from "@/domain/paychecks/schedule";
-import { buildBillsViewModel, FUNDING_NOT_PLANNED } from "@/features/bills";
+import { buildBillsViewModel, FUNDING_NEEDS_PAY } from "@/features/bills";
 import type { FinancialAccountRecord } from "@/types/finance";
 
 // Synthetic data. 2026-10-20 is a Tuesday.
@@ -42,6 +42,8 @@ function bill(overrides: Partial<BillRecord>): BillRecord {
     isAutopay: true,
     isCommitted: true,
     isActive: true,
+    strategy: "before_due",
+    scheduleId: null,
     ...overrides,
   };
 }
@@ -133,11 +135,15 @@ describe("buildBillsViewModel", () => {
     const [rent, electric] = model().bills;
     expect(rent).toMatchObject({
       autopayLabel: "Autopay on",
-      fundingLabel: FUNDING_NOT_PLANNED,
+      // Due Nov 1: the 31st is a Saturday, so Fri, Oct 30 is the last payday.
+      fundingLabel: "Planned from the Oct 30 paycheck",
+      fundingStatus: "planned",
+      fundingRuleLabel: "From the last payday before it's due",
     });
     expect(electric).toMatchObject({
       autopayLabel: "Autopay off",
-      fundingLabel: FUNDING_NOT_PLANNED,
+      // Due Oct 28: the last payday before it is Oct 15.
+      fundingLabel: "Planned from the Oct 15 paycheck",
     });
   });
 
@@ -152,6 +158,7 @@ describe("buildBillsViewModel", () => {
           name: "Electric",
           amountLabel: "$120.00",
           isEstimate: true,
+          fundingLabel: "Planned from the Oct 15 paycheck",
         },
       ],
       totalLabel: "$120.00 due by Fri, Oct 30, 2026",
@@ -201,6 +208,81 @@ describe("buildBillsViewModel", () => {
       paymentAccountId: null,
       isEssential: true,
       isAutopay: true,
+      strategy: "before_due",
+      scheduleId: null,
+    });
+  });
+});
+
+describe("buildBillsViewModel: funding (US-072, US-073)", () => {
+  const rent = bill({});
+
+  it("calls a bill funded once the covering paycheck is received", () => {
+    const view = buildBillsViewModel(
+      {
+        bills: [rent],
+        accounts: [checking],
+        schedules: [schedule],
+        paychecks: [
+          {
+            id: "p",
+            scheduleId: "s",
+            expectedOn: "2026-10-30",
+            expectedAmountCents: 200_000n,
+            status: "received",
+            receivedOn: "2026-10-30",
+            actualAmountCents: 200_000n,
+          },
+        ],
+      },
+      "2026-10-30",
+    );
+    expect(view.bills[0]).toMatchObject({
+      fundingLabel: "Funded by the Oct 30 paycheck",
+      fundingStatus: "funded",
+    });
+  });
+
+  it("names both paychecks of a split, and the schedule it's paid from", () => {
+    const view = buildBillsViewModel(
+      {
+        bills: [bill({ strategy: "split", scheduleId: "s" })],
+        accounts: [checking],
+        schedules: [schedule],
+      },
+      TODAY,
+    );
+    expect(view.bills[0]).toMatchObject({
+      fundingLabel: "Planned from the Oct 15 and Oct 30 paychecks",
+      fundingRuleLabel:
+        "Split across the last two paydays before it's due · Main job",
+    });
+    expect(view.scheduleOptions).toEqual([{ value: "s", label: "Main job" }]);
+  });
+
+  it("asks for a pay schedule when there is none", () => {
+    const view = buildBillsViewModel(
+      { bills: [rent], accounts: [checking], schedules: [] },
+      TODAY,
+    );
+    expect(view.bills[0]).toMatchObject({
+      fundingLabel: FUNDING_NEEDS_PAY,
+      fundingStatus: null,
+    });
+  });
+
+  it("shows no funding for a paused bill", () => {
+    const view = buildBillsViewModel(
+      {
+        bills: [bill({ isActive: false })],
+        accounts: [checking],
+        schedules: [schedule],
+      },
+      TODAY,
+    );
+    expect(view.bills[0]).toMatchObject({
+      fundingLabel: null,
+      fundingStatus: null,
     });
   });
 });

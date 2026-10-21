@@ -26,7 +26,7 @@ export function PaydayItem({
   const label = `${payday.scheduleName}, ${payday.dateLabel}`;
   return (
     <li className={styles.payday}>
-      <span className={styles.paydayMain}>
+      <div className={styles.paydayMain}>
         <span className={styles.paydayDate}>{payday.dateLabel}</span>
         <span className={styles.paydayName}>{payday.scheduleName}</span>
         {payday.status !== "expected" ? (
@@ -38,7 +38,7 @@ export function PaydayItem({
             </StatusBadge>
           </span>
         ) : null}
-      </span>
+      </div>
       <span className={styles.paydayEnd}>
         <span className={styles.paydayAmount}>
           {payday.amountLabel}
@@ -77,6 +77,26 @@ export function PaydayItem({
           </Button>
         ) : null}
       </span>
+      {payday.covers.length > 0 ? (
+        <div className={styles.covers}>
+          <ul
+            className={styles.coverList}
+            aria-label={`Bills covered by ${label}`}
+          >
+            {payday.covers.map((cover) => (
+              <li key={cover.key} className={styles.cover}>
+                <span>{cover.label}</span>
+                <span className={styles.coverAmount}>{cover.amountLabel}</span>
+              </li>
+            ))}
+          </ul>
+          {payday.overAssigned ? (
+            <StatusBadge status="warning">{payday.leftLabel}</StatusBadge>
+          ) : (
+            <span className={styles.coverLeft}>{payday.leftLabel}</span>
+          )}
+        </div>
+      ) : null}
     </li>
   );
 }
