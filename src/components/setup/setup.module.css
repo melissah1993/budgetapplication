@@ -634,6 +634,12 @@
   text-align: center;
 }
 
+.nextSteps {
+  display: grid;
+  gap: var(--mc-space-2);
+  justify-items: center;
+}
+
 .completeBadge {
   display: inline-flex;
   align-items: center;

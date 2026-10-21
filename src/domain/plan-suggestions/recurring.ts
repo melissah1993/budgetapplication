@@ -2,8 +2,9 @@
  * Recurring detection (ONB-7; statement-onboarding.md §6.4). Finds charges
  * that repeat from one merchant at a steady amount and cadence — rent, a
  * streaming plan, an annual fee — so their suggestion can use the charge
- * itself instead of an average. Series are derived, never stored; Phase 3
- * will offer them as recurring bills.
+ * itself instead of an average. Series are derived, never stored. Bill
+ * suggestions use a wider amount tolerance (`suggest-bills.ts`); that
+ * wider pass never feeds §6.6.
  */
 import type { CategorizedTransaction } from "@/domain/categorization/categorize";
 import { daysBetweenIsoDates } from "@/lib/dates/utc";
@@ -55,11 +56,18 @@ function median(values: readonly bigint[]): bigint {
     : (sorted[mid - 1]! + sorted[mid]!) / 2n;
 }
 
-function steadyAmounts(amounts: readonly bigint[]): boolean {
+/** Steady series use ±5% or $2. Bill suggestions also accept ±40%. */
+export type RecurringAmountTolerance = "steady" | "variable";
+
+function withinAmountTolerance(
+  amounts: readonly bigint[],
+  mode: RecurringAmountTolerance,
+): boolean {
   const middle = median(amounts);
-  // ±5% of the median or ±$2, whichever is larger.
-  const fivePercent = (middle * 5n) / 100n;
-  const tolerance = fivePercent > 200n ? fivePercent : 200n;
+  const percent = mode === "variable" ? 40n : 5n;
+  const share = (middle * percent) / 100n;
+  // ±5% or ±$2, whichever is larger. The wider pass is ±40% only.
+  const tolerance = mode === "steady" && share < 200n ? 200n : share;
   return amounts.every((amount) => {
     const diff = amount > middle ? amount - middle : middle - amount;
     return diff <= tolerance;
@@ -147,6 +155,7 @@ export function monthlyEquivalent(
 export function detectRecurring(
   rows: readonly CategorizedTransaction[],
   coverageMonths: number,
+  tolerance: RecurringAmountTolerance = "steady",
 ): RecurringSeries[] {
   const groups = new Map<string, CategorizedTransaction[]>();
   for (const row of rows) {
@@ -171,7 +180,13 @@ export function detectRecurring(
           ? -1
           : 1,
     );
-    if (!steadyAmounts(ordered.map((row) => row.amountCents))) continue;
+    if (
+      !withinAmountTolerance(
+        ordered.map((row) => row.amountCents),
+        tolerance,
+      )
+    )
+      continue;
     const cadence = cadenceOf(ordered.map((row) => row.occurredOn));
     if (!cadence) continue;
     const needed =

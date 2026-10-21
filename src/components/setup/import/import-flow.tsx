@@ -1,13 +1,16 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
+import { coverageSpanMonths } from "@/domain/plan-suggestions/coverage";
 import { suggestPlan } from "@/domain/plan-suggestions/suggest";
+import { suggestBills } from "@/domain/plan-suggestions/suggest-bills";
 import {
   analyzeStatements,
   categorizeUncategorized,
   classifierAccounts,
   commitBatch,
   decide,
+  essentialBillCosts,
   importedBuckets,
   importSummary,
   incomeInput,
@@ -67,6 +70,17 @@ export function ImportFlow({
     () => (prepared ? analyzeStatements(prepared, classifier, choices) : null),
     [prepared, classifier, choices],
   );
+  const billSuggestions = useMemo(
+    () =>
+      prepared && analysis
+        ? suggestBills({
+            rows: analysis.rows,
+            accounts: classifier,
+            coverageMonths: coverageSpanMonths(prepared.coverage),
+          })
+        : [],
+    [prepared, analysis, classifier],
+  );
   const plan = useMemo(
     () =>
       prepared && analysis
@@ -76,9 +90,21 @@ export function ImportFlow({
             coverage: prepared.coverage,
             overrides,
             income: incomeInput(income),
+            approvedBillCosts: essentialBillCosts(
+              billSuggestions,
+              session.billChoices,
+            ),
           })
         : null,
-    [prepared, analysis, classifier, overrides, income],
+    [
+      prepared,
+      analysis,
+      classifier,
+      overrides,
+      income,
+      billSuggestions,
+      session.billChoices,
+    ],
   );
 
   const names = new Map(accounts.map((a) => [a.id.toLowerCase(), a.name]));
@@ -210,6 +236,11 @@ export function ImportFlow({
       acknowledged={session.acknowledged}
       onAcknowledge={(key) => update((s) => ({ ...s, acknowledged: key }))}
       accountName={accountName}
+      bills={billSuggestions}
+      billChoices={session.billChoices}
+      onBillChoicesChange={(billChoices) =>
+        update((s) => ({ ...s, billChoices }))
+      }
       onBack={() => go("spending")}
       onContinue={() =>
         onApprove({

@@ -311,6 +311,50 @@ describe("PlanStep", () => {
     expect(html).toContain("Add back");
     expect(html).toContain("Enter an amount for every bucket in the plan.");
   });
+
+  it("lists found bills off until ticked, and an unticked bill does not block the plan", async () => {
+    const data = await setUp(BIWEEKLY);
+    const html = renderToStaticMarkup(
+      createElement(PlanStep, {
+        plan: data.plan,
+        overrides: {},
+        onOverridesChange: noop,
+        rows: data.analysis.rows,
+        remember: {},
+        onMoveMerchant: noop,
+        income: BIWEEKLY,
+        onIncomeChange: noop,
+        acknowledged: null,
+        onAcknowledge: noop,
+        accountName: () => "Everyday checking",
+        bills: [
+          {
+            key: "oak rent:monthly",
+            name: "Oak Rent",
+            cadence: "monthly",
+            amountKind: "fixed",
+            amountCents: 145000n,
+            rangeCents: null,
+            dueDay: 1,
+            dueMonth: null,
+            categoryKey: "housing",
+            essential: true,
+            accountId: "account-1",
+            paidByCard: false,
+            monthlyCents: 145000n,
+          },
+        ],
+        onBack: noop,
+        onContinue: noop,
+      }),
+    );
+    expect(text(html)).toContain("Bills we found");
+    expect(text(html)).toContain("Oak Rent");
+    expect(text(html)).toContain("Charged around the 1st");
+    expect(html).not.toMatch(
+      /<button[^>]*disabled[^>]*>(?:(?!<\/button>).)*Continue to goals/s,
+    );
+  });
 });
 
 describe("ReviewStep for the import path", () => {

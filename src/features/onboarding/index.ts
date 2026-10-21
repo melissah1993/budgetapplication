@@ -4,6 +4,7 @@ export * from "./statement-draft";
 export * from "./statement-review";
 export * from "./plan-view";
 export * from "./import-session";
+export * from "./bill-suggestions";
 export * from "./accounts";
 
 /**

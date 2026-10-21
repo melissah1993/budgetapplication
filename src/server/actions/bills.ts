@@ -65,9 +65,16 @@ function failure(error: unknown, fallback: string): BillActionResult {
   return { ok: false, error: fallback };
 }
 
-/** Creates a bill or edits one. Authenticate, validate, delegate. */
+/**
+ * Creates a bill or edits one. Authenticate, validate, delegate.
+ *
+ * `revalidate: false` is for the setup wizard. Revalidating from `/setup`
+ * re-renders that route, which redirects an onboarded user to the dashboard
+ * and skips the completion step. See `saveSetupPlan`.
+ */
 export async function saveBillAction(
   input: BillFormInput,
+  options?: { revalidate?: boolean },
 ): Promise<BillActionResult> {
   const user = await getUser();
   if (!user) return NOT_SIGNED_IN;
@@ -91,7 +98,7 @@ export async function saveBillAction(
     );
   }
 
-  revalidateBills();
+  if (options?.revalidate !== false) revalidateBills();
   return { ok: true };
 }
 

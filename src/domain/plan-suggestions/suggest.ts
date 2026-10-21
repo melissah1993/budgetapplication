@@ -168,6 +168,14 @@ export interface SuggestPlanInput {
   coverage: readonly AccountCoverage[];
   overrides?: PlanOverrides;
   income?: IncomeInput;
+  /**
+   * Essential bills the user approved (ONB-16). Each replaces its
+   * category's essentials estimate in V2. Amounts are monthly.
+   */
+  approvedBillCosts?: readonly {
+    categoryKey: CategoryKey;
+    monthlyCents: bigint;
+  }[];
 }
 
 export const UNCATEGORIZED_LIMIT_BP = 1000;
@@ -374,7 +382,7 @@ export function suggestPlan(input: SuggestPlanInput): PlanSuggestions {
     oneTimeItems: observed.oneTimeItems,
     series,
     warnings,
-    validation: validateIncome(input, buckets, months.complete),
+    validation: validateIncome(input, buckets, categories, months.complete),
   };
 }
 
@@ -594,9 +602,48 @@ function assembleBuckets(
   return { buckets: sort(buckets), notInPlan: sort(notInPlan) };
 }
 
+function requiredCosts(
+  buckets: readonly SuggestedBucket[],
+  categories: readonly CategorySuggestion[],
+  approvedBillCosts: SuggestPlanInput["approvedBillCosts"],
+): bigint {
+  const byCategory = new Map<CategoryKey, bigint>();
+  for (const bill of approvedBillCosts ?? []) {
+    byCategory.set(
+      bill.categoryKey,
+      (byCategory.get(bill.categoryKey) ?? 0n) + bill.monthlyCents,
+    );
+  }
+  let total = 0n;
+  for (const bucket of buckets) {
+    if (bucket.bucketType !== "essential" && bucket.bucketType !== "debt") {
+      continue;
+    }
+    const replaced = bucket.categoryKeys.filter((key) => byCategory.has(key));
+    if (replaced.length === 0) {
+      total += bucket.amountCents ?? 0n;
+      continue;
+    }
+    const bills = replaced.reduce((sum, key) => sum + byCategory.get(key)!, 0n);
+    if (replaced.length === bucket.categoryKeys.length) {
+      total += bills;
+      continue;
+    }
+    const kept = bucket.categoryKeys
+      .filter((key) => !byCategory.has(key))
+      .reduce((sum, key) => {
+        const category = categories.find((item) => item.categoryKey === key);
+        return sum + (category?.suggestedCents ?? 0n);
+      }, 0n);
+    total += kept + bills;
+  }
+  return total;
+}
+
 function validateIncome(
   input: SuggestPlanInput,
   buckets: readonly SuggestedBucket[],
+  categories: readonly CategorySuggestion[],
   completeMonths: readonly string[],
 ): IncomeValidation {
   let baselineCents: bigint | null = null;
@@ -646,9 +693,11 @@ function validateIncome(
     (sum, b) => sum + (b.amountCents ?? 0n),
     0n,
   );
-  const requiredCostsCents = buckets
-    .filter((b) => b.bucketType === "essential" || b.bucketType === "debt")
-    .reduce((sum, b) => sum + (b.amountCents ?? 0n), 0n);
+  const requiredCostsCents = requiredCosts(
+    buckets,
+    categories,
+    input.approvedBillCosts,
+  );
   const shortfall = totalPlannedCents - baselineCents;
   const requiredCostsExceedIncome = requiredCostsCents > baselineCents;
 
