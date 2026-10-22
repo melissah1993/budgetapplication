@@ -1,8 +1,11 @@
 import type { SafeToSpendObligation, SafeToSpendResult } from "@/types/finance";
 import { billsDueBetween } from "@/domain/cash-flow/bills";
 import {
+  billsReservedFromCash,
   calculateSafeToSpend,
   isSpendableAccount,
+  staleBalanceWarning,
+  staleSpendableBalances,
 } from "@/domain/cash-flow/safe-to-spend";
 import { addDays, formatUtcDate, parseUtcDate } from "@/lib/dates/utc";
 import {
@@ -52,10 +55,10 @@ export interface SafeToSpendHorizon {
 
 /**
  * Whether the dashboard may show a Safe to Spend amount once every input
- * exists. Off until Phase 4: paychecks can't be marked received, bills
- * can't be assigned to paychecks, and the horizon is still in UTC, so an
- * amount now would be rougher than the product promises (decided
- * 2026-10-20). Phase 4 turns it on.
+ * exists. Still off: pending card charges are passed as zero until there
+ * is a product decision for them, and the Phase 6 calculation review has
+ * not been done. Showing a number before that would overstate what is
+ * available (decided 2026-10-20; reviewed again 2026-10-21).
  */
 export const SAFE_TO_SPEND_AMOUNT_RELEASED = false;
 
@@ -205,21 +208,28 @@ export class SafeToSpendService {
 
   /**
    * Committed, active bills due from today through the end of the horizon,
-   * both inclusive, once per due date (rules.md Bills #3). A bill whose date
-   * has already passed this month is not counted: paying it is not tracked
-   * yet, so an overdue bill is not reserved either.
+   * both inclusive, once per due date, and only when they are paid from
+   * checking or cash (rules.md Bills #3). A bill whose date has already
+   * passed this month is not counted: paying it is not tracked yet, so an
+   * overdue bill is not reserved either.
    */
   private async committedBillsDue(
     userId: string,
     asOfDate: string,
     horizonEndDate: string,
   ): Promise<SafeToSpendObligation[]> {
-    const bills = await this.bills.listBills(userId);
-    return billsDueBetween(
+    const [bills, accounts] = await Promise.all([
+      this.bills.listBills(userId),
+      this.accounts.listAccounts(userId),
+    ]);
+    const accountTypeById = new Map(
+      accounts.map((account) => [account.id, account.accountType]),
+    );
+    const reserved = billsReservedFromCash(
       bills.filter((bill) => bill.isActive && bill.isCommitted),
-      asOfDate,
-      horizonEndDate,
-    ).map((due) => ({
+      accountTypeById,
+    );
+    return billsDueBetween(reserved, asOfDate, horizonEndDate).map((due) => ({
       id: due.billId,
       label: due.name,
       amountCents: due.amountCents,
@@ -270,7 +280,7 @@ export class SafeToSpendService {
       oneOffGoalAllocations: allocationBundle.goals,
     });
 
-    return calculateSafeToSpend({
+    const result = calculateSafeToSpend({
       horizonStart: horizon.horizonStart,
       horizonEnd: `${effectiveHorizonEnd}T23:59:59.000Z`,
       accounts,
@@ -283,5 +293,12 @@ export class SafeToSpendService {
       requiredCashBufferCents,
       pendingAuthorizationsCents: 0n,
     });
+
+    const stale = staleSpendableBalances(accounts, asOfDate);
+    if (stale.length === 0) return result;
+    return {
+      ...result,
+      warnings: [...result.warnings, staleBalanceWarning(stale)],
+    };
   }
 }

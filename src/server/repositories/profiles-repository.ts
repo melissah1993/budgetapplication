@@ -10,6 +10,7 @@ export interface ProfileSettings {
 
 export interface ProfilesRepository {
   getRequiredCashBufferCents(userId: string): Promise<MoneyCents>;
+  setRequiredCashBufferCents(userId: string, cents: MoneyCents): Promise<void>;
   getSettings(userId: string): Promise<ProfileSettings>;
 }
 
@@ -28,6 +29,20 @@ export class SupabaseProfilesRepository implements ProfilesRepository {
     }
 
     return BigInt(data?.required_cash_buffer_cents ?? 0);
+  }
+
+  async setRequiredCashBufferCents(
+    userId: string,
+    cents: MoneyCents,
+  ): Promise<void> {
+    const { error } = await this.client
+      .from("profiles")
+      .update({ required_cash_buffer_cents: Number(cents) })
+      .eq("id", userId);
+
+    if (error) {
+      throw new Error("Failed to save the cash buffer.");
+    }
   }
 
   async getSettings(userId: string): Promise<ProfileSettings> {

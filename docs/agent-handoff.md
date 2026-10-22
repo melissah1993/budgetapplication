@@ -2,7 +2,7 @@
 
 What a coding agent needs to pick up Mission Control where the last session left off: where things stand, what to build next, and the conventions and traps that aren't obvious from the code.
 
-**As of 2026-10-21, `main` at `d08f099`** (after PR #52). Status per item lives in [mission-control-mvp-sprint-tracker.md](mission-control-mvp-sprint-tracker.md); this file explains it and says how to work.
+**As of 2026-10-21, after the Phase 4 inputs** (horizon, stale balances, card-paid bills, cash buffer). `main` before this change was `c28a921` (PR #56). Status per item lives in [mission-control-mvp-sprint-tracker.md](mission-control-mvp-sprint-tracker.md); this file explains it and says how to work.
 
 ## Read first
 
@@ -11,21 +11,21 @@ What a coding agent needs to pick up Mission Control where the last session left
 3. [rules.md](rules.md) and [financial-domain.md](financial-domain.md). These are authoritative for every calculation. Don't change a rule silently: propose it, and update the doc in the same PR.
 4. [mission-control-mvp-sprint-tracker.md](mission-control-mvp-sprint-tracker.md) (status) and [beta-release-criteria.md](beta-release-criteria.md) (acceptance).
 5. [data-model.md](data-model.md) and [privacy-architecture.md](privacy-architecture.md), before touching the schema, imports, accounts, transactions, logging, or third parties.
-6. [statement-onboarding.md](statement-onboarding.md) §11, before ONB-18.
+6. [statement-onboarding.md](statement-onboarding.md) §11. ONB-15 to ONB-18 are implemented.
 
 ---
 
 ## Where things stand
 
-| Phase                     | State                                                                                                                                                                                                                                                 |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0 Design system           | Built: tokens, theme, primitives, shell, money inputs (`CurrencyInput`, `PercentageInput`), the shared `Money` display, grouped amounts. **Open:** the accessibility and responsive pass.                                                             |
-| 1 Financial plan          | Built and tested end to end (setup, Budgets, Goals, dashboard). **Not signed off:** each criterion still has to be checked off.                                                                                                                       |
-| 2 Accounts + transactions | Built and tested end to end: accounts, statement-first onboarding (ONB-0 to ONB-14, behind `NEXT_PUBLIC_STATEMENT_ONBOARDING`, **off in production**), `/imports`, the `/transactions` ledger, audited corrections. Not signed off.                   |
-| 3 Paychecks + bills       | Built and tested end to end: pay schedules, paydays marked received or skipped, recurring bills, bills assigned to paychecks, the obligations timeline, and the onboarding hand-offs (ONB-15 to ONB-17).                                              |
-| 4 Safe to Spend           | Every input can be entered, but **the amount is withheld**: `SAFE_TO_SPEND_AMOUNT_RELEASED = false` in `src/server/services/safe-to-spend-service.ts`, decided 2026-10-20. The dashboard says "Inputs on file". Several items are still open (below). |
-| 5 Debts                   | Not started. `/debts` is a placeholder.                                                                                                                                                                                                               |
-| 6 Beta readiness          | Not started.                                                                                                                                                                                                                                          |
+| Phase                     | State                                                                                                                                                                                                                                                                                  |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0 Design system           | Built: tokens, theme, primitives, shell, money inputs (`CurrencyInput`, `PercentageInput`), the shared `Money` display, grouped amounts. **Open:** the accessibility and responsive pass.                                                                                              |
+| 1 Financial plan          | Built and tested end to end (setup, Budgets, Goals, dashboard). **Not signed off:** each criterion still has to be checked off.                                                                                                                                                        |
+| 2 Accounts + transactions | Built and tested end to end: accounts, statement-first onboarding (ONB-0 to ONB-14, behind `NEXT_PUBLIC_STATEMENT_ONBOARDING`, **off in production**), `/imports`, the `/transactions` ledger, audited corrections. Not signed off.                                                    |
+| 3 Paychecks + bills       | Built and tested end to end: pay schedules, paydays marked received or skipped, recurring bills, bills assigned to paychecks, the obligations timeline, and the onboarding hand-offs (ONB-15 to ONB-17).                                                                               |
+| 4 Safe to Spend           | Horizon, stale balances, card-paid bills, and the cash buffer are in. **The amount is still withheld**: `SAFE_TO_SPEND_AMOUNT_RELEASED = false` in `src/server/services/safe-to-spend-service.ts`. The dashboard says "Inputs on file". Pending authorizations are still a fixed zero. |
+| 5 Debts                   | Not started. `/debts` is a placeholder.                                                                                                                                                                                                                                                |
+| 6 Beta readiness          | Not started.                                                                                                                                                                                                                                                                           |
 
 ---
 
@@ -33,17 +33,14 @@ What a coding agent needs to pick up Mission Control where the last session left
 
 ### 1. Phase 4: make Safe to Spend trustworthy, then release it
 
-ONB-15 to ONB-17 are done. Take-home pay becomes a pay schedule only when the user ticks "Save as my pay schedule". Recurring statement charges are offered as bills, all off until ticked, and saved through `BillsService` after the plan commits. Completion links to Paychecks or Bills for anything setup did not save. `complete_statement_onboarding` is unchanged. ONB-18 is part of this phase, not another onboarding change: it changes what Safe to Spend reserves.
+ONB-15 to ONB-18 are done. Take-home pay becomes a pay schedule only when the user ticks "Save as my pay schedule". Recurring statement charges are offered as bills, all off until ticked, and saved through `BillsService` after the plan commits. Completion links to Paychecks or Bills for anything setup did not save. `complete_statement_onboarding` is unchanged. Safe to Spend reserves a bill only when it is paid from checking or cash.
+
+The horizon uses today in the user's timezone. A spendable balance older than 7 days, or never confirmed, is still used and flagged (`rules.md` Safe to spend #11). Settings saves the cash buffer. Confirmed income is already defined (`rules.md` Safe to spend #9).
 
 Status and notes are in the tracker under Phase 4.
 
-- **The horizon in the user's timezone.** The dashboard still passes a UTC horizon. Use `resolveUserToday` (`src/server/services/user-today.ts`) as the pages do.
-- **A stale-balance safeguard:** `balance_as_of` exists on accounts.
-- **Card-paid bills (ONB-18, D10).** Reserve only bills paid from cash accounts. The card's payment is already an obligation.
-- **A screen to set the required cash buffer.** The formula already uses it: `profiles.required_cash_buffer_cents`.
-- **Pending authorizations:** currently a fixed zero. Needs a product decision.
-- **Release the amount.** Review the calculation (and Phase 6's "Financial calculation test review"), then flip `SAFE_TO_SPEND_AMOUNT_RELEASED`. The tests already pass `releaseAmount: true` where they need the amount.
-- **Confirmed income** is already defined and implemented (`rules.md` Safe to spend #9, `src/domain/paychecks/received.ts`). Received pay counts only after the latest balance confirmation, at the amount that arrived.
+- **Pending authorizations:** currently a fixed zero. Needs a product decision before a number can be shown.
+- **Release the amount.** After that decision, review the calculation (and Phase 6's "Financial calculation test review"), then flip `SAFE_TO_SPEND_AMOUNT_RELEASED`. The tests already pass `releaseAmount: true` where they need the amount. Do not flip it while pending charges are zero: the number would overstate what is available.
 
 ### 2. Phase 5: basic debt tracking
 

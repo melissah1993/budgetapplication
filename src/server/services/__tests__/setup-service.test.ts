@@ -102,6 +102,9 @@ class FixedProfilesRepository implements ProfilesRepository {
   async getRequiredCashBufferCents(): Promise<bigint> {
     return 0n;
   }
+  async setRequiredCashBufferCents(): Promise<void> {
+    throw new Error("unused");
+  }
   async getSettings(): Promise<ProfileSettings> {
     return { timeZone: this.timeZone, onboardedAt: null };
   }

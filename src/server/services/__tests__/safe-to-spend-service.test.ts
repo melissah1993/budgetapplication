@@ -49,6 +49,9 @@ class FakeProfilesRepository implements ProfilesRepository {
   async getRequiredCashBufferCents(): Promise<MoneyCents> {
     return this.buffer;
   }
+  async setRequiredCashBufferCents(): Promise<void> {
+    throw new Error("unused");
+  }
   async getSettings() {
     return { timeZone: "UTC", onboardedAt: null };
   }
@@ -508,5 +511,108 @@ describe("SafeToSpendService: paychecks marked received (3.3)", () => {
       paycheck({ expectedOn: "2026-08-15", receivedOn: "2026-08-01" }),
     ]);
     expect(result.nextPaycheckDate).toBe("2026-09-15");
+  });
+});
+
+describe("phase 4 inputs", () => {
+  const horizon = {
+    horizonStart: "2026-08-01T00:00:00.000Z",
+    horizonEnd: "2026-08-15T00:00:00.000Z",
+  };
+  const checkingAccount: FinancialAccountRecord = {
+    id: checking.accountId,
+    name: "Everyday checking",
+    accountType: "checking",
+    role: "spending",
+    institutionName: null,
+    maskedIdentifier: null,
+    balanceCents: checking.balanceCents,
+    balanceAsOf: "2026-07-31T18:00:00.000Z",
+    closedAt: null,
+    source: "manual",
+  };
+
+  function phase4Service(
+    accounts: FakeAccountsRepository,
+    bills: BillRecord[],
+    buffer: MoneyCents,
+  ) {
+    return new SafeToSpendService(
+      accounts,
+      new FakeProfilesRepository(buffer),
+      new FakeBillsRepository(bills),
+      new FakeDebtsRepository(),
+      new FakePaychecksRepository(),
+      new FakeGoalsRepository(),
+    );
+  }
+
+  it("does not reserve a card-paid bill, and still reserves the card payment from checking", async () => {
+    const cardId = "44444444-4444-4444-4444-444444444444";
+    const result = await phase4Service(
+      new FakeAccountsRepository(
+        [checking],
+        [
+          checkingAccount,
+          {
+            ...checkingAccount,
+            id: cardId,
+            name: "Rewards card",
+            accountType: "credit_card",
+          },
+        ],
+      ),
+      [
+        monthlyBill({
+          id: "55555555-5555-4555-8555-555555555555",
+          name: "Stream",
+          amountCents: 2_000n,
+          paymentAccountId: cardId,
+        }),
+        monthlyBill({
+          id: "66666666-6666-4666-8666-666666666666",
+          name: "Card payment",
+          amountCents: 5_000n,
+          paymentAccountId: checking.accountId,
+        }),
+      ],
+      0n,
+    ).calculate("user-1", horizon);
+
+    const labels = result.lineItems.map((item) => item.label);
+    expect(labels).not.toContain("Stream");
+    expect(labels).toContain("Card payment");
+    expect(result.amountCents).toBe(145_000n);
+  });
+
+  it("keeps using a stale balance and says the amount is based on stale data", async () => {
+    const result = await phase4Service(
+      new FakeAccountsRepository([
+        {
+          ...checking,
+          name: "Everyday checking",
+          balanceAsOf: "2026-07-01T00:00:00.000Z",
+        },
+      ]),
+      [],
+      0n,
+    ).calculate("user-1", horizon);
+
+    expect(result.amountCents).toBe(150_000n);
+    expect(result.warnings.join(" ")).toContain("based on stale data");
+    expect(result.warnings.join(" ")).toContain("Everyday checking");
+  });
+
+  it("changes the amount when the cash buffer changes (4.9)", async () => {
+    const withBuffer = (buffer: bigint) =>
+      phase4Service(
+        new FakeAccountsRepository([checking]),
+        [],
+        buffer,
+      ).calculate("user-1", horizon);
+
+    const low = await withBuffer(1_000n);
+    const high = await withBuffer(6_000n);
+    expect(low.amountCents - high.amountCents).toBe(5_000n);
   });
 });

@@ -37,6 +37,10 @@ export interface AccountBalance {
   balanceCents: MoneyCents;
   isEmergencySavings: boolean;
   accountType: AccountType;
+  /** Present when the caller is checking how old the balance is. */
+  name?: string;
+  /** When the balance was confirmed. Null means never. Omit to skip the check. */
+  balanceAsOf?: string | null;
 }
 
 /** What an account is used for. Which roles fit which type: domain/accounts. */

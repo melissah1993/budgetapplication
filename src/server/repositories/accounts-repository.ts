@@ -105,7 +105,9 @@ export class SupabaseAccountsRepository implements AccountsRepository {
   async listSpendableBalances(userId: string): Promise<AccountBalance[]> {
     const { data, error } = await this.client
       .from("financial_accounts")
-      .select("id, account_type, current_balance_cents, is_emergency_savings")
+      .select(
+        "id, name, account_type, current_balance_cents, balance_as_of, is_emergency_savings",
+      )
       .eq("user_id", userId)
       .eq("is_active", true);
 
@@ -118,7 +120,9 @@ export class SupabaseAccountsRepository implements AccountsRepository {
     // and domain code never has to think about the DB's numeric type.
     return (data ?? []).map((row) => ({
       accountId: row.id,
+      name: row.name,
       balanceCents: BigInt(row.current_balance_cents),
+      balanceAsOf: row.balance_as_of,
       isEmergencySavings: row.is_emergency_savings,
       accountType: row.account_type,
     }));

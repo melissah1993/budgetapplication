@@ -36,9 +36,8 @@ function SafeToSpendCard({ safeToSpend }: { safeToSpend: SafeToSpendView }) {
         </div>
         <p className={styles.caption}>
           Your accounts, next payday, and bills are on file. No amount is shown
-          yet: it also needs paychecks marked as received and bills assigned to
-          the paychecks that cover them, and until then it could overstate what
-          is available.
+          yet. Pending card charges are not counted, and a number before they
+          are would overstate what is available.
         </p>
       </Card>
     );
