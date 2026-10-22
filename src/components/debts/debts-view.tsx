@@ -95,6 +95,17 @@ export function DebtsView({ debts, accountOptions, today }: DebtsViewModel) {
                           .join("; ")}
                       </p>
                     ) : null}
+                    {debt.scheduledRates.length > 0 ? (
+                      <p className={styles.meta}>
+                        Scheduled rates:{" "}
+                        {debt.scheduledRates
+                          .map(
+                            (rate) =>
+                              `${rate.aprLabel} from ${rate.effectiveOn}`,
+                          )
+                          .join("; ")}
+                      </p>
+                    ) : null}
                     <div className={styles.actions}>
                       {debt.paid ? (
                         <StatusBadge status="success">Paid</StatusBadge>
