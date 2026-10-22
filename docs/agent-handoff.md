@@ -2,7 +2,7 @@
 
 What a coding agent needs to pick up Mission Control where the last session left off: where things stand, what to build next, and the conventions and traps that aren't obvious from the code.
 
-**As of 2026-10-22, after pending authorizations.** `main` before this change was `f5cdfce` (PR #57). Status per item lives in [mission-control-mvp-sprint-tracker.md](mission-control-mvp-sprint-tracker.md); this file explains it and says how to work.
+**As of 2026-10-22, Phase 5 debts are being recorded.** `main` before this change was `a7fc49d` (PR #59). Status per item lives in [mission-control-mvp-sprint-tracker.md](mission-control-mvp-sprint-tracker.md); this file explains it and says how to work.
 
 ## Read first
 
@@ -24,12 +24,14 @@ What a coding agent needs to pick up Mission Control where the last session left
 | 2 Accounts + transactions | Built and tested end to end: accounts, statement-first onboarding (ONB-0 to ONB-14, behind `NEXT_PUBLIC_STATEMENT_ONBOARDING`, **off in production**), `/imports`, the `/transactions` ledger, audited corrections. Not signed off.                                                          |
 | 3 Paychecks + bills       | Built and tested end to end: pay schedules, paydays marked received or skipped, recurring bills, bills assigned to paychecks, the obligations timeline, and the onboarding hand-offs (ONB-15 to ONB-17).                                                                                     |
 | 4 Safe to Spend           | Horizon, stale balances, card-paid bills, the cash buffer, and pending authorizations are in. **The amount is still withheld**: `SAFE_TO_SPEND_AMOUNT_RELEASED = false` in `src/server/services/safe-to-spend-service.ts`. The dashboard says "Inputs on file" until the calculation review. |
-| 5 Debts                   | Not started. `/debts` is a placeholder.                                                                                                                                                                                                                                                      |
+| 5 Debts                   | `/debts` records a balance, minimum, and APR history, and can link a card or loan. Payoff estimates, promo warnings, and the goal link are still open. The Safe to Spend amount is still withheld.                                                                                           |
 | 6 Beta readiness          | Not started.                                                                                                                                                                                                                                                                                 |
 
 ---
 
 ## What to build next, in order
+
+The current work is the rest of Phase 5. The Safe to Spend amount stays withheld until the calculation review.
 
 ### 1. Phase 4: make Safe to Spend trustworthy, then release it
 
@@ -43,7 +45,15 @@ Status and notes are in the tracker under Phase 4.
 
 ### 2. Phase 5: basic debt tracking
 
-The debts list (balances and minimum payments, with `debts.account_id` set to the card), a `debt_rate_history` table, an interest-aware payoff estimate (never treat the full payment as principal), and the link to debt-payoff goals. Linking a debt to its card changes Safe to Spend: that card's bills stop being reserved, because its minimum payment is (`rules.md` Bills #3). Decide then whether a minimum payment is enough to cover the card's bills. `src/domain/debt/` has tested logic for promotions and the optimizer. The optimizer UI is post-beta.
+`/debts` records a balance, a minimum, and an APR with history, and can link a credit card, loan, or mortgage. An active minimum is reserved from Safe to Spend. Linking the account stops that account's bills from being reserved as well, because the minimum covers them (`rules.md` Bills #3).
+
+Still open, in order:
+
+- **Interest-aware payoff estimate.** Never treat the full payment as principal. A payment that does not cover interest does not get a payoff date.
+- **Promotional deadlines** on the debt screen (the warning function exists; it does not yet flag 90, 60, 30, 14, and 7 days).
+- **Debt-payoff goals** read the linked debt's balance, and the funding bucket's monthly amount feeds the estimate.
+
+`src/domain/debt/` has tested logic for promotions and the optimizer. The optimizer UI is post-beta.
 
 ### 3. Loose ends
 

@@ -1,15 +1,27 @@
-import { PlannedFeature } from "@/components/ui/planned-feature";
+import { getUser } from "@/lib/supabase/get-user";
+import { createClient } from "@/lib/supabase/server";
+import { buildDebtsViewModel } from "@/features/debts";
+import { SupabaseAccountsRepository } from "@/server/repositories/accounts-repository";
+import { DebtsService } from "@/server/services/debts-service";
+import { resolveUserToday } from "@/server/services/user-today";
+import type { AppSupabaseClient } from "@/server/supabase-client";
+import { DebtsView } from "@/components/debts/debts-view";
 
-export default function DebtsPage() {
+export default async function DebtsPage() {
+  const user = await getUser();
+  if (!user) return null;
+
+  const supabase = (await createClient()) as unknown as AppSupabaseClient;
+  const today = await resolveUserToday(supabase, user.id, new Date());
+  const accounts = new SupabaseAccountsRepository(supabase);
+  const [debts, accountRows] = await Promise.all([
+    DebtsService.withSupabaseClient(supabase).list(user.id),
+    accounts.listAccounts(user.id),
+  ]);
+
   return (
-    <PlannedFeature
-      title="Debts"
-      description="Track every balance and compare payoff strategies to see a projected debt-free date."
-      items={[
-        "Track balances, rates, and minimums",
-        "Compare avalanche and snowball payoff plans",
-        "Project your debt-free date",
-      ]}
+    <DebtsView
+      {...buildDebtsViewModel({ debts, accounts: accountRows, today })}
     />
   );
 }

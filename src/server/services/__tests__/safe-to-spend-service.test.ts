@@ -111,6 +111,15 @@ class FakeDebtsRepository implements DebtsRepository {
   async listAccountsWithReservedPayment(): Promise<Set<string>> {
     return new Set(this.debts.map((debt) => debt.accountId));
   }
+  async listDebts() {
+    return [];
+  }
+  async saveDebt(): Promise<string> {
+    throw new Error("unused");
+  }
+  async setDebtActive(): Promise<void> {
+    throw new Error("unused");
+  }
 }
 
 class FakePaychecksRepository implements PaychecksRepository {
