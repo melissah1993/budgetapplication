@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { currentAprBasisPoints, resolvePaidOn } from "@/domain/debt/record";
+import {
+  aprInForce,
+  currentAprBasisPoints,
+  resolvePaidOn,
+} from "@/domain/debt/record";
 
 describe("currentAprBasisPoints", () => {
   const rates = [
@@ -15,6 +19,22 @@ describe("currentAprBasisPoints", () => {
 
   it("uses the earliest rate when every rate is still ahead", () => {
     expect(currentAprBasisPoints(rates, "2025-12-01")).toBe(1999);
+  });
+});
+
+describe("aprInForce", () => {
+  it("reads a future-dated rate from history once its date arrives", () => {
+    const rates = [
+      { effectiveOn: "2026-10-01", aprBasisPoints: 0 },
+      { effectiveOn: "2027-01-01", aprBasisPoints: 2999 },
+    ];
+    // The row was saved in October, when 0% was in force.
+    expect(aprInForce(rates, 0, "2026-12-31")).toBe(0);
+    expect(aprInForce(rates, 0, "2027-02-01")).toBe(2999);
+  });
+
+  it("uses the stored rate only when there is no history", () => {
+    expect(aprInForce([], 1999, "2026-10-22")).toBe(1999);
   });
 });
 

@@ -15,8 +15,11 @@ export interface DebtRecord {
   debtType: DebtType;
   balanceCents: bigint;
   minimumPaymentCents: bigint;
-  /** The rate column. The service treats history as the source. */
-  aprBasisPoints: number;
+  /**
+   * The rate column: the rate in force when the debt was last saved. Read
+   * the current rate with `aprInForce`, never from this field.
+   */
+  storedAprBasisPoints: number;
   isActive: boolean;
   paidOn: string | null;
   accountId: string | null;
@@ -124,7 +127,7 @@ export class SupabaseDebtsRepository implements DebtsRepository {
       debtType: debtTypeOf(debt.debt_type),
       balanceCents: BigInt(debt.balance_cents),
       minimumPaymentCents: BigInt(debt.minimum_payment_cents),
-      aprBasisPoints: debt.apr_basis_points,
+      storedAprBasisPoints: debt.apr_basis_points,
       isActive: debt.is_active,
       paidOn: debt.paid_on,
       accountId: debt.account_id,
