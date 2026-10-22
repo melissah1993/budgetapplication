@@ -265,11 +265,16 @@ describe("GoalsService forecasts", () => {
       debtType: "revolving",
       balanceCents: 240_000n,
       minimumPaymentCents: 7_500n,
-      aprBasisPoints: 1999,
+      // Saved at 0% before the 19.99% rate took effect. At 0% the same
+      // bucket would pay it off in 10 months, not 11.
+      storedAprBasisPoints: 0,
       isActive: true,
       paidOn: null,
       accountId: null,
-      rates: [{ effectiveOn: "2026-01-01", aprBasisPoints: 1999 }],
+      rates: [
+        { effectiveOn: "2026-01-01", aprBasisPoints: 0 },
+        { effectiveOn: "2026-09-01", aprBasisPoints: 1999 },
+      ],
     };
     const { service: goals } = service(
       [{ ...DEBT_GOAL, linkedDebtId: debtId }],
