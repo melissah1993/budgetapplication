@@ -10,7 +10,7 @@ function debt(overrides: Partial<DebtRecord> = {}): DebtRecord {
     debtType: "revolving",
     balanceCents: 240_000n,
     minimumPaymentCents: 7_500n,
-    aprBasisPoints: 1999,
+    storedAprBasisPoints: 1999,
     isActive: true,
     paidOn: null,
     accountId: null,
@@ -36,7 +36,8 @@ describe("buildDebtsViewModel payoff", () => {
       debts: [
         debt({
           balanceCents: 1_000_000n,
-          aprBasisPoints: 2499,
+          storedAprBasisPoints: 2499,
+          rates: [{ effectiveOn: "2026-01-01", aprBasisPoints: 2499 }],
           minimumPaymentCents: 2_500n,
         }),
       ],

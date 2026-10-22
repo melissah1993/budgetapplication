@@ -2,6 +2,7 @@ import {
   bucketGoalCompatibilityError,
   isDebtPurposeGoalType,
 } from "@/domain/goals/bucket-goal-compatibility";
+import { aprInForce } from "@/domain/debt/record";
 import { projectLinkedDebtPayoff } from "@/domain/goals/debt-goal-payoff";
 import { projectNonDebtGoalTrajectory } from "@/domain/goals/goal-trajectory";
 import { calculateRequiredMonthlyAllocation } from "@/domain/goals/required-monthly-allocation";
@@ -302,7 +303,11 @@ function forecastFor(
       status: "available",
       trajectory: projectLinkedDebtPayoff({
         balanceCents: linked.balanceCents,
-        aprBasisPoints: linked.aprBasisPoints,
+        aprBasisPoints: aprInForce(
+          linked.rates,
+          linked.storedAprBasisPoints,
+          asOfDate,
+        ),
         monthlyPaymentCents,
         asOfDate,
         targetDate: goal.targetDate,

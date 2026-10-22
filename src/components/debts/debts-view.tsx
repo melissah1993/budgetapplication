@@ -103,6 +103,17 @@ export function DebtsView({ debts, accountOptions, today }: DebtsViewModel) {
                           .join("; ")}
                       </p>
                     ) : null}
+                    {debt.scheduledRates.length > 0 ? (
+                      <p className={styles.meta}>
+                        Scheduled rates:{" "}
+                        {debt.scheduledRates
+                          .map(
+                            (rate) =>
+                              `${rate.aprLabel} from ${rate.effectiveOn}`,
+                          )
+                          .join("; ")}
+                      </p>
+                    ) : null}
                     {debt.promotions.map((promo) => (
                       <div key={promo.id} className={styles.promo}>
                         <p className={styles.meta}>

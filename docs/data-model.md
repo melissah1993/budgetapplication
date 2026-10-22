@@ -323,7 +323,7 @@ Goal-Safe Spend (spending guidance that accounts for goal delay) is a future con
 
 ## Deferred (not in Sprint 1 schema)
 
-- A linked debt-payoff goal reads its balance and payoff projection from the debt and its funding bucket. `debt_promotions` stores the remaining balance, expiration, and deferred-interest flag; the debt screen flags deferred interest at 90, 60, 30, 14, and 7 days. Original amount, start date, estimated retroactive interest, and payment allocation rules are not stored yet (`rules.md` Promotional financing #1, #4, and #5). `debt_rate_history` stores every APR with its effective date (`rules.md` Debt #3); `debts.apr_basis_points` is the rate in force today.
+- A linked debt-payoff goal reads its balance and payoff projection from the debt and its funding bucket. `debt_promotions` stores the remaining balance, expiration, and deferred-interest flag; the debt screen flags deferred interest at 90, 60, 30, 14, and 7 days. Original amount, start date, estimated retroactive interest, and payment allocation rules are not stored yet (`rules.md` Promotional financing #1, #4, and #5). `debt_rate_history` stores every APR with its effective date (`rules.md` Debt #3); `debts.apr_basis_points` is the rate in force when the debt was last saved; the app reads the rate in force from the history, so a future-dated rate takes effect on its date.
 - `scenarios` / `scenario_results` persistence
 - Canonical-source fields (`source`, `external_id`, `institution_name`, `balance_as_of`), `bank_connections`, and the non-exposed `private.plaid_items` — designed in `privacy-architecture.md` §5, added in Phase 2 (fields) and with the Plaid proof of concept (tables)
 - Multi-currency columns

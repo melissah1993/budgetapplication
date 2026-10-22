@@ -1,6 +1,11 @@
 import { estimatePayoff } from "@/domain/debt/payoff";
 import { getPromotionalBalanceWarnings } from "@/domain/debt/promotions";
-import { isLinkableDebtAccount, type DebtType } from "@/domain/debt/record";
+import {
+  aprInForce,
+  isLinkableDebtAccount,
+  type AprRate,
+  type DebtType,
+} from "@/domain/debt/record";
 import type { DebtRecord } from "@/server/repositories/debts-repository";
 import type { PromotionRecord } from "@/server/repositories/debt-promotions-repository";
 import type {
@@ -45,10 +50,14 @@ function monthYear(isoDate: string): string {
   return `${MONTHS[Number(month) - 1]} ${year}`;
 }
 
-function payoffLabel(debt: DebtRecord, today: string): string | null {
+function payoffLabel(
+  debt: DebtRecord,
+  aprBasisPoints: number,
+  today: string,
+): string | null {
   const estimate = estimatePayoff({
     balanceCents: debt.balanceCents,
-    aprBasisPoints: debt.aprBasisPoints,
+    aprBasisPoints,
     paymentCents: debt.minimumPaymentCents,
     asOfDate: today,
   });
@@ -146,16 +155,29 @@ function debtView(
   promotions: PromotionRecord[],
   today: string,
 ): DebtView {
-  const inForce = [...debt.rates]
-    .filter((rate) => rate.effectiveOn <= today)
-    .sort((a, b) => (a.effectiveOn < b.effectiveOn ? 1 : -1))[0];
-  const earlierRates = [...debt.rates]
-    .filter((rate) => rate !== inForce)
-    .sort((a, b) => (a.effectiveOn < b.effectiveOn ? 1 : -1))
-    .map((rate) => ({
-      effectiveOn: rate.effectiveOn,
-      aprLabel: formatBasisPoints(rate.aprBasisPoints),
-    }));
+  const aprBasisPoints = aprInForce(
+    debt.rates,
+    debt.storedAprBasisPoints,
+    today,
+  );
+  const newestFirst = [...debt.rates].sort((a, b) =>
+    a.effectiveOn < b.effectiveOn ? 1 : -1,
+  );
+  // When every rate is still ahead, the earliest one stands in for today.
+  const inForce =
+    newestFirst.find((rate) => rate.effectiveOn <= today) ??
+    newestFirst[newestFirst.length - 1];
+  const rateView = (rate: AprRate) => ({
+    effectiveOn: rate.effectiveOn,
+    aprLabel: formatBasisPoints(rate.aprBasisPoints),
+  });
+  const earlierRates = newestFirst
+    .filter((rate) => rate !== inForce && rate.effectiveOn <= today)
+    .map(rateView);
+  const scheduledRates = newestFirst
+    .filter((rate) => rate !== inForce && rate.effectiveOn > today)
+    .reverse()
+    .map(rateView);
 
   return {
     id: debt.id,
@@ -163,12 +185,13 @@ function debtView(
     typeLabel: typeLabel(debt.debtType),
     balanceLabel: formatCents(debt.balanceCents),
     minimumLabel: formatCents(debt.minimumPaymentCents),
-    aprLabel: formatBasisPoints(debt.aprBasisPoints),
+    aprLabel: formatBasisPoints(aprBasisPoints),
     accountLabel: accountName,
     paid: debt.paidOn !== null,
     active: debt.isActive,
     earlierRates,
-    payoffLabel: payoffLabel(debt, today),
+    scheduledRates,
+    payoffLabel: payoffLabel(debt, aprBasisPoints, today),
     promotions: promotions.map((promotion) =>
       promotionView(promotion, debt.name, today),
     ),
@@ -178,7 +201,7 @@ function debtView(
       debtType: debt.debtType,
       balance: centsToDollarInput(debt.balanceCents),
       minimumPayment: centsToDollarInput(debt.minimumPaymentCents),
-      apr: formatBasisPointsForInput(debt.aprBasisPoints),
+      apr: formatBasisPointsForInput(aprBasisPoints),
       effectiveOn: today,
       accountId: debt.accountId,
       markPaid: debt.paidOn !== null,
