@@ -249,13 +249,13 @@ is traceable to real balances and obligations.
 **Goal:** accurate balances and interest-aware payoff estimates. The advanced
 optimizer UI is not part of the beta.
 
-| Item                                  | Status              | Notes                                                                                                                                                                                                                                                             |
-| ------------------------------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Debt balances, minimum payments       | Persisted and wired | `/debts`: add and edit a balance, minimum, and APR. An active minimum is reserved from Safe to Spend. Linking a card or loan stops that account's bills being reserved as well (`rules.md` Bills #3). A debt is paid only at a zero balance. `e2e/debts.spec.ts`. |
-| APR with effective-dated rate changes | Persisted and wired | `debt_rate_history` keeps every rate. The debt row stores the rate in force today. `scripts/debts.integration.sql`.                                                                                                                                               |
-| Interest-aware payoff estimate        | Persisted and wired | `/debts` projects a payoff from the minimum payment. Interest is charged first (`rules.md` Debt #15). A payment that does not cover the month's interest has no payoff date. Five synthetic debts match an independent schedule to the cent and the month.        |
-| Funding bucket integration            | Persisted and wired | A linked debt-payoff goal shows that debt's balance. The funding bucket's monthly amount is the payment in the payoff projection. `e2e/financial-plan.spec.ts`.                                                                                                   |
-| Promotional balance deadlines         | Domain logic only   | `promotions.ts`.                                                                                                                                                                                                                                                  |
+| Item                                  | Status              | Notes                                                                                                                                                                                                                                                                              |
+| ------------------------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Debt balances, minimum payments       | Persisted and wired | `/debts`: add and edit a balance, minimum, and APR. An active minimum is reserved from Safe to Spend. Linking a card or loan stops that account's bills being reserved as well (`rules.md` Bills #3). A debt is paid only at a zero balance. `e2e/debts.spec.ts`.                  |
+| APR with effective-dated rate changes | Persisted and wired | `debt_rate_history` keeps every rate. The debt row stores the rate in force today. `scripts/debts.integration.sql`.                                                                                                                                                                |
+| Interest-aware payoff estimate        | Persisted and wired | `/debts` projects a payoff from the minimum payment. Interest is charged first (`rules.md` Debt #15). A payment that does not cover the month's interest has no payoff date. Five synthetic debts match an independent schedule to the cent and the month.                         |
+| Funding bucket integration            | Persisted and wired | A linked debt-payoff goal shows that debt's balance. The funding bucket's monthly amount is the payment in the payoff projection. `e2e/financial-plan.spec.ts`.                                                                                                                    |
+| Promotional balance deadlines         | Persisted and wired | `/debts` records a remaining balance and expiration on a debt. Deferred interest is flagged at 90, 60, 30, 14, and 7 days, and the flag stays up between those marks. Original amount, start date, retroactive interest, and allocation rules are not stored. `e2e/debts.spec.ts`. |
 
 ---
 
@@ -340,9 +340,9 @@ obligations timeline, and the onboarding hand-offs (ONB-15 to ONB-17). Phases
 in `beta-release-criteria.md` still has to be checked off. Statement-first
 onboarding stays behind `NEXT_PUBLIC_STATEMENT_ONBOARDING`, off in production.
 
-**Next task:** promotional deadlines at 90, 60, 30, 14, and 7 days. Safe to
-Spend's amount stays withheld until the calculation review. Then SEC-2, phase
-sign-offs, and the rest of Phase 6.
+**Next task:** the Phase 6 calculation review, then release the Safe to Spend
+amount. Do not start it until asked. SEC-2, phase sign-offs, and the rest of
+Phase 6 come after that. Safe to Spend's amount stays withheld until the review.
 The ordered list with file pointers is in [agent-handoff.md](agent-handoff.md). Safe to Spend's amount stays
 withheld until the calculation review is done. Phase 0 still needs its
 accessibility and responsive pass. Turning on `NEXT_PUBLIC_STATEMENT_ONBOARDING` in production is

@@ -1,14 +1,26 @@
 import { estimatePayoff } from "@/domain/debt/payoff";
+import { getPromotionalBalanceWarnings } from "@/domain/debt/promotions";
 import { isLinkableDebtAccount, type DebtType } from "@/domain/debt/record";
 import type { DebtRecord } from "@/server/repositories/debts-repository";
-import type { FinancialAccountRecord } from "@/types/finance";
+import type { PromotionRecord } from "@/server/repositories/debt-promotions-repository";
+import type {
+  FinancialAccountRecord,
+  PromotionalBalanceWarning,
+} from "@/types/finance";
+import { formatIsoMonthDay } from "@/lib/dates/format";
 import {
   formatBasisPoints,
   formatBasisPointsForInput,
   formatCents,
 } from "@/lib/money/format";
 import { centsToDollarInput } from "@/lib/money/parse";
-import { DEBT_TYPE_OPTIONS, type DebtView, type DebtsViewModel } from "./types";
+import {
+  DEBT_TYPE_OPTIONS,
+  type DebtView,
+  type DebtsViewModel,
+  type PromotionFormValues,
+  type PromotionView,
+} from "./types";
 
 const MONTHS = [
   "January",
@@ -51,9 +63,87 @@ function payoffLabel(debt: DebtRecord, today: string): string | null {
   return `Estimated payoff in ${estimate.months} ${monthWord} (${monthYear(estimate.payoffDate)}), about ${formatCents(estimate.totalInterestCents)} in interest, if the ${formatCents(debt.minimumPaymentCents)} payment and today's rate stay the same and there are no new charges.`;
 }
 
+function warningCopy(warning: PromotionalBalanceWarning): {
+  warningLabel: string;
+  warningStatus: PromotionView["warningStatus"];
+  warningBadge: string;
+} {
+  const amount = formatCents(warning.balanceCents);
+  const date = formatIsoMonthDay(warning.expiresOn);
+  const warningStatus =
+    warning.severity === "critical"
+      ? "danger"
+      : warning.severity === "warning"
+        ? "warning"
+        : "info";
+  if (warning.daysUntilExpiration < 0) {
+    const days = Math.abs(warning.daysUntilExpiration);
+    const word = days === 1 ? "day" : "days";
+    return {
+      warningLabel: `Deferred interest on ${amount} ended ${days} ${word} ago (${date}).`,
+      warningStatus,
+      warningBadge: "Deferred interest ended",
+    };
+  }
+  if (warning.daysUntilExpiration === 0) {
+    return {
+      warningLabel: `Deferred interest on ${amount} ends today (${date}).`,
+      warningStatus,
+      warningBadge: "7-day warning",
+    };
+  }
+  const word = warning.daysUntilExpiration === 1 ? "day" : "days";
+  return {
+    warningLabel: `Deferred interest on ${amount} ends in ${warning.daysUntilExpiration} ${word}, inside the ${warning.thresholdDays}-day warning, on ${date}.`,
+    warningStatus,
+    warningBadge: `${warning.thresholdDays}-day warning`,
+  };
+}
+
+function promotionView(
+  promotion: PromotionRecord,
+  debtName: string,
+  today: string,
+): PromotionView {
+  const throughLabel = formatIsoMonthDay(promotion.expiresOn);
+  const kind = promotion.isDeferredInterest
+    ? "Deferred-interest balance"
+    : "Promotional balance";
+  const warning = getPromotionalBalanceWarnings(
+    [
+      {
+        id: promotion.id,
+        debtId: promotion.debtId,
+        debtName,
+        balanceCents: promotion.balanceCents,
+        expiresOn: promotion.expiresOn,
+        isDeferredInterest: promotion.isDeferredInterest,
+      },
+    ],
+    today,
+  )[0];
+  const copy = warning ? warningCopy(warning) : null;
+  return {
+    id: promotion.id,
+    balanceLabel: `${kind} ${formatCents(promotion.balanceCents)} through ${throughLabel}`,
+    warningLabel: copy?.warningLabel ?? null,
+    warningStatus: copy?.warningStatus ?? "info",
+    warningBadge: copy?.warningBadge ?? "",
+    throughLabel,
+    form: {
+      id: promotion.id,
+      debtId: promotion.debtId,
+      balance: centsToDollarInput(promotion.balanceCents),
+      expiresOn: promotion.expiresOn,
+      isDeferredInterest: promotion.isDeferredInterest,
+    },
+  };
+}
+
 function debtView(
   debt: DebtRecord,
   accountName: string | null,
+  promotions: PromotionRecord[],
   today: string,
 ): DebtView {
   const inForce = [...debt.rates]
@@ -79,6 +169,9 @@ function debtView(
     active: debt.isActive,
     earlierRates,
     payoffLabel: payoffLabel(debt, today),
+    promotions: promotions.map((promotion) =>
+      promotionView(promotion, debt.name, today),
+    ),
     form: {
       id: debt.id,
       name: debt.name,
@@ -107,14 +200,26 @@ export function emptyDebtForm(today: string) {
   };
 }
 
+export function emptyPromotionForm(debtId: string): PromotionFormValues {
+  return {
+    id: null,
+    debtId,
+    balance: "",
+    expiresOn: "",
+    isDeferredInterest: true,
+  };
+}
+
 export function buildDebtsViewModel(input: {
   debts: DebtRecord[];
   accounts: FinancialAccountRecord[];
+  promotions?: PromotionRecord[];
   today: string;
 }): DebtsViewModel {
   const names = new Map(
     input.accounts.map((account) => [account.id, account.name]),
   );
+  const promotions = input.promotions ?? [];
   return {
     today: input.today,
     accountOptions: input.accounts
@@ -128,6 +233,7 @@ export function buildDebtsViewModel(input: {
       debtView(
         debt,
         debt.accountId ? (names.get(debt.accountId) ?? null) : null,
+        promotions.filter((promotion) => promotion.debtId === debt.id),
         input.today,
       ),
     ),

@@ -4,5 +4,11 @@ export {
   type DebtFormValues,
   type DebtView,
   type DebtsViewModel,
+  type PromotionFormValues,
+  type PromotionView,
 } from "./types";
-export { buildDebtsViewModel, emptyDebtForm } from "./view-model";
+export {
+  buildDebtsViewModel,
+  emptyDebtForm,
+  emptyPromotionForm,
+} from "./view-model";

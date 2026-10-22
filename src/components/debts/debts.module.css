@@ -50,3 +50,11 @@
   color: var(--fgColor-muted);
   font-size: 0.875rem;
 }
+
+.promo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mc-space-2);
+  margin-top: var(--mc-space-2);
+}

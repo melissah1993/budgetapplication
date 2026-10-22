@@ -134,6 +134,8 @@ export interface PromotionalBalance {
 
 export interface PromotionalBalanceWarning extends PromotionalBalance {
   daysUntilExpiration: number;
+  /** The 90, 60, 30, 14, or 7 day mark this balance has reached. */
+  thresholdDays: number;
   severity: "info" | "warning" | "critical";
 }
 

@@ -11,16 +11,23 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import {
   DEBTS_DESCRIPTION,
   emptyDebtForm,
+  emptyPromotionForm,
   type DebtFormValues,
   type DebtView,
   type DebtsViewModel,
+  type PromotionFormValues,
 } from "@/features/debts";
 import { setDebtActiveAction } from "@/server/actions/debts";
 import { DebtDialog } from "./debt-dialog";
+import { PromotionDialog } from "./promotion-dialog";
 import styles from "./debts.module.css";
 
 export function DebtsView({ debts, accountOptions, today }: DebtsViewModel) {
   const [editing, setEditing] = useState<DebtFormValues | null>(null);
+  const [promotion, setPromotion] = useState<{
+    debtName: string;
+    form: PromotionFormValues;
+  } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [, startTransition] = useTransition();
@@ -57,7 +64,8 @@ export function DebtsView({ debts, accountOptions, today }: DebtsViewModel) {
       <p className={styles.caption}>
         An active minimum payment is reserved from Safe to Spend. Linking a card
         or loan means that account&apos;s bills are covered by the minimum, so
-        they are not reserved as well.
+        they are not reserved as well. A deferred-interest balance is flagged at
+        90, 60, 30, 14, and 7 days before it expires.
       </p>
       {error ? <Flash variant="danger">{error}</Flash> : null}
       {debts.length === 0 ? (
@@ -95,6 +103,28 @@ export function DebtsView({ debts, accountOptions, today }: DebtsViewModel) {
                           .join("; ")}
                       </p>
                     ) : null}
+                    {debt.promotions.map((promo) => (
+                      <div key={promo.id} className={styles.promo}>
+                        <p className={styles.meta}>
+                          {promo.warningLabel ?? promo.balanceLabel}
+                        </p>
+                        {promo.warningLabel ? (
+                          <StatusBadge status={promo.warningStatus}>
+                            {promo.warningBadge}
+                          </StatusBadge>
+                        ) : null}
+                        <Button
+                          onClick={() =>
+                            setPromotion({
+                              debtName: debt.name,
+                              form: promo.form,
+                            })
+                          }
+                        >
+                          Edit {debt.name} balance through {promo.throughLabel}
+                        </Button>
+                      </div>
+                    ))}
                     <div className={styles.actions}>
                       {debt.paid ? (
                         <StatusBadge status="success">Paid</StatusBadge>
@@ -119,6 +149,17 @@ export function DebtsView({ debts, accountOptions, today }: DebtsViewModel) {
                         ? `Pause ${debt.name}`
                         : `Resume ${debt.name}`}
                     </Button>
+                    <Button
+                      leadingVisual={PlusIcon}
+                      onClick={() =>
+                        setPromotion({
+                          debtName: debt.name,
+                          form: emptyPromotionForm(debt.id),
+                        })
+                      }
+                    >
+                      Add promotional balance to {debt.name}
+                    </Button>
                   </div>
                 </div>
               </Card>
@@ -133,6 +174,17 @@ export function DebtsView({ debts, accountOptions, today }: DebtsViewModel) {
           onClose={() => setEditing(null)}
           onSaved={() => {
             setEditing(null);
+            router.refresh();
+          }}
+        />
+      ) : null}
+      {promotion ? (
+        <PromotionDialog
+          initial={promotion.form}
+          debtName={promotion.debtName}
+          onClose={() => setPromotion(null)}
+          onSaved={() => {
+            setPromotion(null);
             router.refresh();
           }}
         />

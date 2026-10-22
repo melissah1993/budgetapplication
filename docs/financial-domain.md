@@ -151,6 +151,8 @@ Each debt should include:
 
 A single-debt payoff estimate charges that month's interest before the payment reduces the balance (`rules.md` Debt #15). Monthly interest is `balance × APR ÷ 12`, rounded to the nearest cent, with half a cent rounding up. The rate is the one in force on the as-of date. A payment that does not exceed that interest does not produce a payoff date. The result is a projection and is not stored.
 
+A deferred-interest promotional balance is flagged when 90 or fewer days remain before expiration, and the flag names the mark it has reached: 90, 60, 30, 14, or 7 days (`rules.md` Promotional financing #3). A balance that is not deferred interest is not flagged. Estimated retroactive interest and the issuer's payment allocation are not calculated.
+
 ### Debt priority
 
 Debt prioritization should consider:

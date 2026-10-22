@@ -1,7 +1,7 @@
 import type { DebtType } from "@/domain/debt/record";
 
 export const DEBTS_DESCRIPTION =
-  "Balances, minimum payments, and the rate in force today.";
+  "Balances, minimum payments, the rate in force today, and promotional deadlines.";
 
 export const DEBT_TYPE_OPTIONS: { value: DebtType; label: string }[] = [
   { value: "revolving", label: "Credit card" },
@@ -32,6 +32,26 @@ export interface DebtRateView {
   aprLabel: string;
 }
 
+export interface PromotionFormValues {
+  id: string | null;
+  debtId: string;
+  balance: string;
+  expiresOn: string;
+  isDeferredInterest: boolean;
+}
+
+export interface PromotionView {
+  id: string;
+  /** Shown when the balance is not inside a deferred-interest warning window. */
+  balanceLabel: string;
+  /** Set only for a deferred-interest balance inside 90 days, including one already expired. */
+  warningLabel: string | null;
+  warningStatus: "info" | "warning" | "danger";
+  warningBadge: string;
+  throughLabel: string;
+  form: PromotionFormValues;
+}
+
 export interface DebtView {
   id: string;
   name: string;
@@ -46,6 +66,7 @@ export interface DebtView {
   earlierRates: DebtRateView[];
   /** A projection from the minimum payment. Absent when the balance is zero. */
   payoffLabel: string | null;
+  promotions: PromotionView[];
   form: DebtFormValues;
 }
 

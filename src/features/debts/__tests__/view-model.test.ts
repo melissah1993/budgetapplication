@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildDebtsViewModel } from "@/features/debts";
+import type { PromotionRecord } from "@/server/repositories/debt-promotions-repository";
 import type { DebtRecord } from "@/server/repositories/debts-repository";
 
 function debt(overrides: Partial<DebtRecord> = {}): DebtRecord {
@@ -61,5 +62,44 @@ describe("buildDebtsViewModel payoff", () => {
     });
     expect(view.debts[0]?.payoffLabel).toBeNull();
     expect(view.debts[0]?.paid).toBe(true);
+  });
+});
+
+describe("buildDebtsViewModel promotions", () => {
+  const promotion: PromotionRecord = {
+    id: "22222222-2222-4222-8222-222222222222",
+    debtId: "11111111-1111-4111-8111-111111111111",
+    balanceCents: 30_000n,
+    expiresOn: "2026-12-06",
+    isDeferredInterest: true,
+  };
+
+  it("flags a deferred-interest balance inside the 60-day mark", () => {
+    const view = buildDebtsViewModel({
+      debts: [debt()],
+      accounts: [],
+      promotions: [promotion],
+      today: "2026-10-22",
+    });
+    const promo = view.debts[0]?.promotions[0];
+    expect(promo?.warningLabel).toBe(
+      "Deferred interest on $300.00 ends in 45 days, inside the 60-day warning, on Dec 6.",
+    );
+    expect(promo?.warningBadge).toBe("60-day warning");
+    expect(promo?.warningStatus).toBe("info");
+  });
+
+  it("shows a non-deferred balance without a deadline warning", () => {
+    const view = buildDebtsViewModel({
+      debts: [debt()],
+      accounts: [],
+      promotions: [{ ...promotion, isDeferredInterest: false }],
+      today: "2026-10-22",
+    });
+    const promo = view.debts[0]?.promotions[0];
+    expect(promo?.warningLabel).toBeNull();
+    expect(promo?.balanceLabel).toBe(
+      "Promotional balance $300.00 through Dec 6",
+    );
   });
 });
