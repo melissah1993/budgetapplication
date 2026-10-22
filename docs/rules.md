@@ -56,7 +56,7 @@
 
 1. Every recurring bill must have amount or amount rule, frequency, due date, account, essential/discretionary classification, and paycheck assignment strategy.
 2. A bill may be split across multiple paychecks.
-3. Bills due before the next paycheck are reserved when they are paid from checking or cash. A bill paid from a credit card is not reserved; the card's payment is reserved when that payment is made from checking or cash. A bill with no payment account, or one whose account cannot be found, is reserved.
+3. Bills due before the next paycheck are reserved when they are paid from checking or cash. A bill paid from a credit card or another debt is reserved too, until an active debt on that account reserves its minimum payment. From then on the card's payment covers the bill, and reserving both would count the money twice. Until debts are tracked, no card's payment is reserved, so every card-paid bill is. A bill with no payment account, or one whose account cannot be found, is reserved.
 4. Annual and irregular bills must support sinking-fund allocation.
 5. Estimated variable bills must use a conservative estimate.
 6. Autopay status does not mean funded status.

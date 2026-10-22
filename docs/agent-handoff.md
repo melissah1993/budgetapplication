@@ -43,7 +43,7 @@ Status and notes are in the tracker under Phase 4.
 
 ### 2. Phase 5: basic debt tracking
 
-The debts list (balances and minimum payments), a `debt_rate_history` table, an interest-aware payoff estimate (never treat the full payment as principal), and the link to debt-payoff goals. `src/domain/debt/` has tested logic for promotions and the optimizer. The optimizer UI is post-beta.
+The debts list (balances and minimum payments, with `debts.account_id` set to the card), a `debt_rate_history` table, an interest-aware payoff estimate (never treat the full payment as principal), and the link to debt-payoff goals. Linking a debt to its card changes Safe to Spend: that card's bills stop being reserved, because its minimum payment is (`rules.md` Bills #3). Decide then whether a minimum payment is enough to cover the card's bills. `src/domain/debt/` has tested logic for promotions and the optimizer. The optimizer UI is post-beta.
 
 ### 3. Loose ends
 

@@ -98,8 +98,18 @@ function monthlyBill(overrides: Partial<BillRecord>): BillRecord {
 }
 
 class FakeDebtsRepository implements DebtsRepository {
+  constructor(
+    private readonly debts: { accountId: string; minimumCents: bigint }[] = [],
+  ) {}
   async listMinimumPaymentsDue(): Promise<SafeToSpendObligation[]> {
-    return [];
+    return this.debts.map((debt, index) => ({
+      id: `77777777-7777-4777-8777-${String(index).padStart(12, "0")}`,
+      label: "Card minimum payment",
+      amountCents: debt.minimumCents,
+    }));
+  }
+  async listAccountsWithReservedPayment(): Promise<Set<string>> {
+    return new Set(this.debts.map((debt) => debt.accountId));
   }
 }
 
@@ -536,20 +546,21 @@ describe("phase 4 inputs", () => {
     accounts: FakeAccountsRepository,
     bills: BillRecord[],
     buffer: MoneyCents,
+    debts = new FakeDebtsRepository(),
   ) {
     return new SafeToSpendService(
       accounts,
       new FakeProfilesRepository(buffer),
       new FakeBillsRepository(bills),
-      new FakeDebtsRepository(),
+      debts,
       new FakePaychecksRepository(),
       new FakeGoalsRepository(),
     );
   }
 
-  it("does not reserve a card-paid bill, and still reserves the card payment from checking", async () => {
+  describe("a bill paid from a card", () => {
     const cardId = "44444444-4444-4444-4444-444444444444";
-    const result = await phase4Service(
+    const accounts = () =>
       new FakeAccountsRepository(
         [checking],
         [
@@ -561,28 +572,39 @@ describe("phase 4 inputs", () => {
             accountType: "credit_card",
           },
         ],
-      ),
-      [
-        monthlyBill({
-          id: "55555555-5555-4555-8555-555555555555",
-          name: "Stream",
-          amountCents: 2_000n,
-          paymentAccountId: cardId,
-        }),
-        monthlyBill({
-          id: "66666666-6666-4666-8666-666666666666",
-          name: "Card payment",
-          amountCents: 5_000n,
-          paymentAccountId: checking.accountId,
-        }),
-      ],
-      0n,
-    ).calculate("user-1", horizon);
+      );
+    const streamBill = monthlyBill({
+      id: "55555555-5555-4555-8555-555555555555",
+      name: "Stream",
+      amountCents: 2_000n,
+      paymentAccountId: cardId,
+    });
 
-    const labels = result.lineItems.map((item) => item.label);
-    expect(labels).not.toContain("Stream");
-    expect(labels).toContain("Card payment");
-    expect(result.amountCents).toBe(145_000n);
+    it("is reserved while no debt reserves the card's payment", async () => {
+      const result = await phase4Service(
+        accounts(),
+        [streamBill],
+        0n,
+      ).calculate("user-1", horizon);
+
+      const labels = result.lineItems.map((item) => item.label);
+      expect(labels).toContain("Stream");
+      expect(result.amountCents).toBe(148_000n);
+    });
+
+    it("is not reserved again once an active debt reserves the card's payment", async () => {
+      const result = await phase4Service(
+        accounts(),
+        [streamBill],
+        0n,
+        new FakeDebtsRepository([{ accountId: cardId, minimumCents: 3_500n }]),
+      ).calculate("user-1", horizon);
+
+      const labels = result.lineItems.map((item) => item.label);
+      expect(labels).not.toContain("Stream");
+      expect(labels).toContain("Card minimum payment");
+      expect(result.amountCents).toBe(146_500n);
+    });
   });
 
   it("keeps using a stale balance and says the amount is based on stale data", async () => {

@@ -9,6 +9,7 @@ import type {
 import { addDays, formatUtcDate, parseUtcDate } from "@/lib/dates/utc";
 import { safeToSpendInputSchema } from "@/lib/validation/finance";
 import { formatCents } from "@/lib/money/format";
+import { isLiabilityType } from "@/domain/accounts/account-roles";
 import type { BillRecord } from "./bills";
 
 /** A spendable balance older than this, or never confirmed, is stale. */
@@ -95,15 +96,19 @@ export function staleBalanceWarning(stale: readonly StaleBalance[]): string {
 }
 
 /**
- * A bill reserves cash only when it is paid from checking or cash (D10).
- * A card-paid bill is cash when the card is paid. An unknown account is
- * reserved, so a missing link cannot hide an obligation.
+ * A bill reserves cash when it is paid from checking or cash. A bill paid
+ * from a card or other debt is reserved too, unless an active debt on that
+ * account already reserves its payment: then that payment covers the bill,
+ * and reserving both would count the money twice (rules.md Bills #3). An
+ * unknown account is reserved, so a missing link cannot hide an obligation.
  */
 export function billReservesCash(
   paymentAccountId: string | null,
   accountType: AccountType | null,
+  debtPaymentReserved: boolean,
 ): boolean {
   if (!paymentAccountId || accountType === null) return true;
+  if (isLiabilityType(accountType)) return !debtPaymentReserved;
   return CASH_ACCOUNT_TYPES.has(accountType);
 }
 
@@ -137,13 +142,19 @@ export function pendingAuthorizationCents(
 
 export function billsReservedFromCash<
   T extends Pick<BillRecord, "paymentAccountId">,
->(bills: readonly T[], accountTypeById: ReadonlyMap<string, AccountType>): T[] {
+>(
+  bills: readonly T[],
+  accountTypeById: ReadonlyMap<string, AccountType>,
+  accountsWithReservedDebtPayment: ReadonlySet<string>,
+): T[] {
   return bills.filter((bill) =>
     billReservesCash(
       bill.paymentAccountId,
       bill.paymentAccountId
         ? (accountTypeById.get(bill.paymentAccountId) ?? null)
         : null,
+      bill.paymentAccountId !== null &&
+        accountsWithReservedDebtPayment.has(bill.paymentAccountId),
     ),
   );
 }

@@ -130,12 +130,18 @@ describe("pending authorizations (Safe to spend #13)", () => {
 });
 
 describe("bills paid from a card (ONB-18)", () => {
-  it("reserves checking and cash, and not a credit card", () => {
-    expect(billReservesCash(null, null)).toBe(true);
-    expect(billReservesCash("checking-id", "checking")).toBe(true);
-    expect(billReservesCash("cash-id", "cash")).toBe(true);
-    expect(billReservesCash("card-id", "credit_card")).toBe(false);
-    expect(billReservesCash("savings-id", "savings")).toBe(false);
-    expect(billReservesCash("missing-id", null)).toBe(true);
+  it("reserves checking and cash, and not savings", () => {
+    expect(billReservesCash(null, null, false)).toBe(true);
+    expect(billReservesCash("checking-id", "checking", false)).toBe(true);
+    expect(billReservesCash("cash-id", "cash", false)).toBe(true);
+    expect(billReservesCash("savings-id", "savings", false)).toBe(false);
+    expect(billReservesCash("missing-id", null, false)).toBe(true);
+  });
+
+  it("reserves a card-paid bill until a debt reserves the card's payment", () => {
+    expect(billReservesCash("card-id", "credit_card", false)).toBe(true);
+    expect(billReservesCash("card-id", "credit_card", true)).toBe(false);
+    expect(billReservesCash("loan-id", "loan", false)).toBe(true);
+    expect(billReservesCash("loan-id", "loan", true)).toBe(false);
   });
 });
