@@ -41,8 +41,9 @@ export function projectLinkedDebtPayoff(
       estimate.reason === "payment_does_not_cover_interest"
         ? "The monthly amount does not cover the month's interest, so this projection has no payoff date."
         : "The monthly amount does not pay the debt off within 100 years, so this projection has no payoff date.";
+    // A debt this amount never pays off is not on track, target date or not.
     return {
-      status: "on_track",
+      status: "off_track",
       projectedCompletionDate: null,
       monthsRemaining: null,
       remainingCents: input.balanceCents,
