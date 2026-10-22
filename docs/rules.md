@@ -124,7 +124,8 @@ Rules:
 9. Confirmed income is pay marked received after the spendable balances were last confirmed and on or before today, at the amount that arrived. Pay received on or before the day the balances were confirmed may already be in them and is not added. Expected and skipped pay are never added. Until paychecks name the account they land in, the latest confirmation of any spendable account is the cut-off.
 10. The horizon starts on today in the user's timezone and ends on the next paycheck that has not been marked received or skipped.
 11. A spendable balance confirmed more than 7 days before today, or never confirmed, is stale. The projection still uses that balance and says the amount is based on stale data. A balance confirmed exactly 7 days ago is still fresh. Emergency savings and other non-spendable accounts are not checked.
-12. The required cash buffer is an amount the user sets, including zero, and it is reserved from Safe to Spend. Pending card charges are still a separate input and are not decided here.
+12. The required cash buffer is an amount the user sets, including zero, and it is reserved from Safe to Spend. It is also how a user reserves for a hold the ledger does not have.
+13. Pending authorizations are unsettled ledger rows that take cash out of a spendable account: purchases, fees, cash withdrawals, and transfers out. The confirmed balance is the posted balance, so these rows are not in it yet. Unsettled deposits, refunds, and reimbursements are not added. A purchase on a credit card is not one of these rows: it does not leave checking, and the card's payment is reserved as a bill. A pending card or debt payment is not one either, so that payment is not reserved twice. A statement row marked pending is not saved to the ledger, because its amount can still change; it does not reduce Safe to Spend until a source commits it as pending.
 
 ## Budgets
 

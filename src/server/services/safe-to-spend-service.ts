@@ -4,6 +4,7 @@ import {
   billsReservedFromCash,
   calculateSafeToSpend,
   isSpendableAccount,
+  pendingAuthorizationCents,
   staleBalanceWarning,
   staleSpendableBalances,
 } from "@/domain/cash-flow/safe-to-spend";
@@ -45,6 +46,10 @@ import {
   SupabaseGoalsRepository,
   type GoalsRepository,
 } from "@/server/repositories/goals-repository";
+import {
+  SupabaseTransactionsRepository,
+  type TransactionsRepository,
+} from "@/server/repositories/transactions-repository";
 import type { AppSupabaseClient } from "@/server/supabase-client";
 
 export interface SafeToSpendHorizon {
@@ -55,10 +60,10 @@ export interface SafeToSpendHorizon {
 
 /**
  * Whether the dashboard may show a Safe to Spend amount once every input
- * exists. Still off: pending card charges are passed as zero until there
- * is a product decision for them, and the Phase 6 calculation review has
- * not been done. Showing a number before that would overstate what is
- * available (decided 2026-10-20; reviewed again 2026-10-21).
+ * exists. Still off until the calculation review in Phase 6. Pending
+ * authorizations are real ledger rows now (rules.md Safe to spend #13);
+ * showing the number before that review would still be ahead of the check
+ * the beta requires (decided 2026-10-20; reviewed again 2026-10-22).
  */
 export const SAFE_TO_SPEND_AMOUNT_RELEASED = false;
 
@@ -67,6 +72,7 @@ export const SAFE_TO_SPEND_AMOUNT_RELEASED = false;
  */
 export class SafeToSpendService {
   private readonly releaseAmount: boolean;
+  private readonly pending: Pick<TransactionsRepository, "listPending"> | null;
 
   constructor(
     private readonly accounts: AccountsRepository,
@@ -75,9 +81,13 @@ export class SafeToSpendService {
     private readonly debts: DebtsRepository,
     private readonly paychecks: PaychecksRepository,
     private readonly goals: GoalsRepository,
-    options: { releaseAmount?: boolean } = {},
+    options: {
+      releaseAmount?: boolean;
+      pending?: Pick<TransactionsRepository, "listPending">;
+    } = {},
   ) {
     this.releaseAmount = options.releaseAmount ?? SAFE_TO_SPEND_AMOUNT_RELEASED;
+    this.pending = options.pending ?? null;
   }
 
   /**
@@ -95,6 +105,7 @@ export class SafeToSpendService {
       new SupabaseDebtsRepository(client),
       new SupabasePaychecksRepository(client),
       goals ?? new SupabaseGoalsRepository(client),
+      { pending: new SupabaseTransactionsRepository(client) },
     );
   }
 
@@ -255,6 +266,7 @@ export class SafeToSpendService {
       allocationBundle,
       recurringFundingTargets,
       confirmedIncome,
+      pendingRows,
     ] = await Promise.all([
       this.accounts.listSpendableBalances(userId),
       this.profiles.getRequiredCashBufferCents(userId),
@@ -266,6 +278,7 @@ export class SafeToSpendService {
       ),
       this.goals.listRecurringFundingCommitments(userId, asOfDate),
       this.confirmedIncome(userId, asOfDate),
+      this.pending ? this.pending.listPending(userId) : Promise.resolve([]),
     ]);
 
     // Dated bucket allocations inside the horizon are the precise commitment;
@@ -291,7 +304,10 @@ export class SafeToSpendService {
       committedSavings: allocationBundle.savings,
       committedGoalContributions,
       requiredCashBufferCents,
-      pendingAuthorizationsCents: 0n,
+      pendingAuthorizationsCents: pendingAuthorizationCents(
+        pendingRows,
+        accounts,
+      ),
     });
 
     const stale = staleSpendableBalances(accounts, asOfDate);

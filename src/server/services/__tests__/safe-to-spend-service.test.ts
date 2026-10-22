@@ -615,4 +615,45 @@ describe("phase 4 inputs", () => {
     const high = await withBuffer(6_000n);
     expect(low.amountCents - high.amountCents).toBe(5_000n);
   });
+
+  it("subtracts a pending purchase on checking and ignores a card purchase", async () => {
+    const cardId = "44444444-4444-4444-8444-444444444444";
+    const result = await new SafeToSpendService(
+      new FakeAccountsRepository([checking]),
+      new FakeProfilesRepository(0n),
+      new FakeBillsRepository([]),
+      new FakeDebtsRepository(),
+      new FakePaychecksRepository(),
+      new FakeGoalsRepository(),
+      {
+        pending: {
+          async listPending() {
+            return [
+              {
+                accountId: checking.accountId,
+                transactionType: "purchase",
+                amountCents: 1_200n,
+              },
+              {
+                accountId: cardId,
+                transactionType: "purchase",
+                amountCents: 8_000n,
+              },
+              {
+                accountId: checking.accountId,
+                transactionType: "income",
+                amountCents: 50_000n,
+              },
+            ];
+          },
+        },
+      },
+    ).calculate("user-1", horizon);
+
+    expect(result.amountCents).toBe(148_800n);
+    expect(
+      result.lineItems.find((item) => item.type === "pending_authorization")
+        ?.amountCents,
+    ).toBe(-1_200n);
+  });
 });

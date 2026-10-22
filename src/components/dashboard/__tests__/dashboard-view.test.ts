@@ -61,7 +61,7 @@ describe("DashboardView", () => {
     const html = render([], { status: "withheld" });
 
     expect(html).toContain("Inputs on file");
-    expect(html).toContain("No amount is shown yet");
+    expect(html).toContain("No amount is shown until");
     expect(html).not.toContain("Not enough data yet");
     expect(html.match(/\$[\d,]+\.\d{2}/g)).toEqual(["$300.00", "$300.00"]);
   });

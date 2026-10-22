@@ -52,12 +52,20 @@ export interface TransactionsRepository {
     userId: string,
     ids: readonly string[],
   ): Promise<CorrectionTarget[]>;
+  /** Every pending row. Safe to Spend decides which of them hold cash. */
+  listPending(userId: string): Promise<PendingCashMovementRecord[]>;
   /** Applies one change to every row, in one transaction; returns the count. */
   correctTransactions(
     ids: readonly string[],
     changes: Json,
     rule: Json | null,
   ): Promise<number>;
+}
+
+export interface PendingCashMovementRecord {
+  accountId: string;
+  transactionType: TransactionType;
+  amountCents: bigint;
 }
 
 export interface CorrectionTarget {
@@ -141,6 +149,24 @@ export class SupabaseTransactionsRepository implements TransactionsRepository {
       status: row.status,
       transferPairId: row.transfer_pair_id,
       rawDescription: row.raw_description,
+    }));
+  }
+
+  async listPending(userId: string): Promise<PendingCashMovementRecord[]> {
+    const { data, error } = await this.client
+      .from("transactions")
+      .select("account_id, transaction_type, amount_cents")
+      .eq("user_id", userId)
+      .eq("status", "pending");
+
+    if (error) {
+      throw new Error("Failed to load transactions.");
+    }
+
+    return (data ?? []).map((row) => ({
+      accountId: row.account_id,
+      transactionType: row.transaction_type,
+      amountCents: BigInt(row.amount_cents),
     }));
   }
 
