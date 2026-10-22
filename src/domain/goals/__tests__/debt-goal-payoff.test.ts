@@ -49,6 +49,7 @@ describe("projectLinkedDebtPayoff", () => {
       monthlyPaymentCents: 2_500n,
       asOfDate: "2026-10-22",
     });
+    expect(projection.status).toBe("off_track");
     expect(projection.projectedCompletionDate).toBeNull();
     expect(projection.assumptions[0]).toMatch(/no payoff date/);
   });
