@@ -31,6 +31,9 @@ test("a debt records its balance, APR, and minimum payment", async ({
     page.getByText("$75.00 minimum", { exact: false }),
   ).toBeVisible();
   await expect(page.getByText("19.99% APR", { exact: false })).toBeVisible();
+  await expect(
+    page.getByText("Estimated payoff in 47 months", { exact: false }),
+  ).toBeVisible();
 
   await page
     .getByRole("button", { name: "Edit Store card", exact: true })
@@ -49,4 +52,7 @@ test("a debt records its balance, APR, and minimum payment", async ({
     page.getByText("$80.00 minimum", { exact: false }),
   ).toBeVisible();
   await expect(page.getByText("21.99% APR", { exact: false })).toBeVisible();
+  await expect(
+    page.getByText("Estimated payoff in 42 months", { exact: false }),
+  ).toBeVisible();
 });
