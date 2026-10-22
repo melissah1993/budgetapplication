@@ -230,17 +230,17 @@ before the next paycheck.
 **Goal:** answer "How much can I safely spend right now?" with a number that
 is traceable to real balances and obligations.
 
-| Item                                                 | Status              | Notes                                                                                                                                                                                                                                         |
-| ---------------------------------------------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Calculation engine and line-item explanation         | Domain logic only   | Formula, negative results, assumptions — unit tested.                                                                                                                                                                                         |
-| Missing-data safeguard                               | Persisted and wired | No amount is shown until a spendable account, an upcoming paycheck, and a recurring bill exist (`rules.md` Safe to spend #8).                                                                                                                 |
-| Real account balances, obligations, confirmed income | Persisted and wired | Balances, the next payday, bills, and received paychecks can be entered. Bills due from today through the next payday are reserved when paid from checking or cash; one whose date has passed is not, since paying a bill isn't tracked.      |
-| Pending authorizations                               | Not started         | The service passes a fixed zero. Needs a product decision before the amount can be shown.                                                                                                                                                     |
-| Stale-data safeguard (balance age)                   | Persisted and wired | A spendable balance older than 7 days, or never confirmed, adds "based on stale data" and the projection still uses it (`rules.md` Safe to spend #11). Unit tested. The dashboard does not show the warning while the amount is withheld.     |
-| Protected savings and required cash buffer           | Persisted and wired | Emergency savings stay out of spendable cash. Settings saves `profiles.required_cash_buffer_cents`, including zero. Changing the buffer changes the calculated amount (criterion 4.9, unit tested). The dashboard still withholds the number. |
-| Horizon in the user's timezone                       | Persisted and wired | The dashboard passes today in the user's timezone (`rules.md` Safe to spend #10). Unit tested for a late evening that is already the next UTC day (criterion 4.7).                                                                            |
-| Dashboard integration                                | Persisted and wired | Shows what's missing, or "Inputs on file" once everything exists. The amount stays withheld (`SAFE_TO_SPEND_AMOUNT_RELEASED`, decided 2026-10-20) until pending charges are decided and the Phase 6 calculation review is done.               |
-| Card-paid bills not reserved from cash (ONB-18)      | Persisted and wired | Approved 2026-10-20 (D10). A card-paid bill is not reserved; the card's payment from checking still is. Unit tested. The amount is withheld, so the line items are not on screen yet.                                                         |
+| Item                                                 | Status              | Notes                                                                                                                                                                                                                                               |
+| ---------------------------------------------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Calculation engine and line-item explanation         | Domain logic only   | Formula, negative results, assumptions — unit tested.                                                                                                                                                                                               |
+| Missing-data safeguard                               | Persisted and wired | No amount is shown until a spendable account, an upcoming paycheck, and a recurring bill exist (`rules.md` Safe to spend #8).                                                                                                                       |
+| Real account balances, obligations, confirmed income | Persisted and wired | Balances, the next payday, bills, and received paychecks can be entered. Bills due from today through the next payday are reserved when paid from checking or cash; one whose date has passed is not, since paying a bill isn't tracked.            |
+| Pending authorizations                               | Persisted and wired | Unsettled purchases, fees, cash withdrawals, and transfers out of checking or cash (`rules.md` Safe to spend #13). Card purchases and card or debt payments are not in that sum. Statement rows marked pending stay out of the ledger. Unit tested. |
+| Stale-data safeguard (balance age)                   | Persisted and wired | A spendable balance older than 7 days, or never confirmed, adds "based on stale data" and the projection still uses it (`rules.md` Safe to spend #11). Unit tested. The dashboard does not show the warning while the amount is withheld.           |
+| Protected savings and required cash buffer           | Persisted and wired | Emergency savings stay out of spendable cash. Settings saves `profiles.required_cash_buffer_cents`, including zero. Changing the buffer changes the calculated amount (criterion 4.9, unit tested). The dashboard still withholds the number.       |
+| Horizon in the user's timezone                       | Persisted and wired | The dashboard passes today in the user's timezone (`rules.md` Safe to spend #10). Unit tested for a late evening that is already the next UTC day (criterion 4.7).                                                                                  |
+| Dashboard integration                                | Persisted and wired | Shows what's missing, or "Inputs on file" once everything exists. The amount stays withheld (`SAFE_TO_SPEND_AMOUNT_RELEASED`, decided 2026-10-20) until the Phase 6 calculation review.                                                             |
+| Card-paid bills not reserved from cash (ONB-18)      | Persisted and wired | Approved 2026-10-20 (D10). A card-paid bill is not reserved; the card's payment from checking still is. Unit tested. The amount is withheld, so the line items are not on screen yet.                                                               |
 
 ---
 
@@ -340,13 +340,13 @@ obligations timeline, and the onboarding hand-offs (ONB-15 to ONB-17). Phases
 in `beta-release-criteria.md` still has to be checked off. Statement-first
 onboarding stays behind `NEXT_PUBLIC_STATEMENT_ONBOARDING`, off in production.
 
-**Next task:** a product decision on pending authorizations (the service still
-passes zero), then the Phase 6 financial calculation review, then releasing
-the Safe to Spend amount. The horizon, the 7-day stale-balance warning,
-card-paid bills (ONB-18), and the cash-buffer setting are in; the amount stays
-withheld. Then Phase 5 (debts), SEC-2, phase sign-offs, and Phase 6.
+**Next task:** the Phase 6 financial calculation review, then releasing the
+Safe to Spend amount. Pending authorizations are unsettled cash leaving a
+spendable account. The horizon, the 7-day stale-balance warning, card-paid
+bills (ONB-18), and the cash-buffer setting are in; the amount stays withheld.
+Then Phase 5 (debts), SEC-2, phase sign-offs, and the rest of Phase 6.
 The ordered list with file pointers is in [agent-handoff.md](agent-handoff.md). Safe to Spend's amount stays
-withheld until pending charges are decided and the calculation review is done. Phase 0 still needs its
+withheld until the calculation review is done. Phase 0 still needs its
 accessibility and responsive pass. Turning on `NEXT_PUBLIC_STATEMENT_ONBOARDING` in production is
 scheduled last, just before the private alpha (Phase 6); until then
 `/imports` shows its placeholder in production.

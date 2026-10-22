@@ -4,6 +4,7 @@ import type {
   SafeToSpendInput,
   SafeToSpendLineItem,
   SafeToSpendResult,
+  TransactionType,
 } from "@/types/finance";
 import { addDays, formatUtcDate, parseUtcDate } from "@/lib/dates/utc";
 import { safeToSpendInputSchema } from "@/lib/validation/finance";
@@ -14,6 +15,19 @@ import type { BillRecord } from "./bills";
 export const BALANCE_FRESHNESS_DAYS = 7;
 
 const CASH_ACCOUNT_TYPES = new Set<AccountType>(["checking", "cash"]);
+
+/**
+ * Unsettled rows that take cash out of a spendable account. Card purchases
+ * are not in this set: they sit on a credit card, and the card's payment is
+ * reserved as a bill. Card and debt payments are not in it either, so a
+ * payment already reserved as a bill is not reserved again.
+ */
+const PENDING_CASH_OUTFLOW_TYPES = new Set<TransactionType>([
+  "purchase",
+  "fee",
+  "cash_withdrawal",
+  "transfer_out",
+]);
 
 const LIQUID_ACCOUNT_TYPES = new Set(["checking", "cash"]);
 
@@ -91,6 +105,34 @@ export function billReservesCash(
 ): boolean {
   if (!paymentAccountId || accountType === null) return true;
   return CASH_ACCOUNT_TYPES.has(accountType);
+}
+
+export interface PendingCashMovement {
+  accountId: string;
+  transactionType: TransactionType;
+  amountCents: bigint;
+}
+
+/**
+ * Cash already spoken for by unsettled ledger rows (rules.md Safe to spend
+ * #13). The confirmed balance is the posted balance, so these rows are not
+ * in it yet. Inflows are ignored: an unsettled deposit is not spendable.
+ */
+export function pendingAuthorizationCents(
+  movements: readonly PendingCashMovement[],
+  accounts: readonly AccountBalance[],
+): bigint {
+  const spendable = new Set(
+    accounts.filter(isSpendableAccount).map((account) => account.accountId),
+  );
+  let total = 0n;
+  for (const movement of movements) {
+    if (!spendable.has(movement.accountId)) continue;
+    if (!PENDING_CASH_OUTFLOW_TYPES.has(movement.transactionType)) continue;
+    if (movement.amountCents <= 0n) continue;
+    total += movement.amountCents;
+  }
+  return total;
 }
 
 export function billsReservedFromCash<
@@ -241,6 +283,7 @@ export function calculateSafeToSpend(
       "Confirmed income reflects amounts expected to post before the horizon end only.",
       "Goal funding from a budget bucket is reserved from that bucket's scheduled paycheck allocations when it has any in this horizon, and from its full period target otherwise.",
       "Credit card available credit is never treated as cash.",
+      "Pending authorizations are unsettled purchases, fees, cash withdrawals, and transfers out of spendable accounts. Card purchases, and card or debt payments, are not in that sum.",
       "A negative result means committed obligations exceed available cash before the next paycheck; it is not clamped to zero.",
     ],
   };

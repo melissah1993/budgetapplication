@@ -4,6 +4,7 @@ import {
   BALANCE_FRESHNESS_DAYS,
   billReservesCash,
   horizonForUserToday,
+  pendingAuthorizationCents,
   staleBalanceWarning,
   staleSpendableBalances,
 } from "@/domain/cash-flow/safe-to-spend";
@@ -65,6 +66,66 @@ describe("stale spendable balances (4.6)", () => {
   it("ignores accounts when the caller is not reporting a confirmation date", () => {
     const { balanceAsOf: _ignored, ...withoutDate } = checking;
     expect(staleSpendableBalances([withoutDate], today)).toEqual([]);
+  });
+});
+
+describe("pending authorizations (Safe to spend #13)", () => {
+  const card = {
+    accountId: "33333333-3333-4333-8333-333333333333",
+    balanceCents: 0n,
+    isEmergencySavings: false,
+    accountType: "credit_card" as const,
+  };
+  const emergencyCash = {
+    ...checking,
+    accountId: "44444444-4444-4444-8444-444444444444",
+    accountType: "cash" as const,
+    isEmergencySavings: true,
+  };
+
+  it("sums unsettled cash leaving a spendable account", () => {
+    expect(
+      pendingAuthorizationCents(
+        [
+          {
+            accountId: checking.accountId,
+            transactionType: "purchase",
+            amountCents: 1_200n,
+          },
+          {
+            accountId: checking.accountId,
+            transactionType: "fee",
+            amountCents: 300n,
+          },
+          {
+            accountId: checking.accountId,
+            transactionType: "transfer_out",
+            amountCents: 500n,
+          },
+          {
+            accountId: checking.accountId,
+            transactionType: "income",
+            amountCents: 50_000n,
+          },
+          {
+            accountId: checking.accountId,
+            transactionType: "credit_card_payment",
+            amountCents: 4_000n,
+          },
+          {
+            accountId: card.accountId,
+            transactionType: "purchase",
+            amountCents: 8_000n,
+          },
+          {
+            accountId: emergencyCash.accountId,
+            transactionType: "purchase",
+            amountCents: 900n,
+          },
+        ],
+        [checking, card, emergencyCash],
+      ),
+    ).toBe(2_000n);
   });
 });
 
