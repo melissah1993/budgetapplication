@@ -412,11 +412,15 @@ export interface GoalRecord {
   status: GoalStatus;
   priority: number;
   targetDate?: string | null;
+  /** Set when this goal reads its balance from a debt. */
+  linkedDebtId?: string | null;
 }
 
 export interface GoalSummary extends GoalRecord {
   /** The bucket that funds the goal — at most one. */
   fundingBuckets: GoalFundingBucket[];
+  /** The linked debt's live balance, when the goal has one. */
+  linkedDebt?: { name: string; balanceCents: MoneyCents } | null;
   forecast: GoalForecast;
   /** Null for debt goals and for goals that are not active. */
   requiredMonthly: RequiredMonthlyAllocation | null;

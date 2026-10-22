@@ -109,6 +109,7 @@ export function emptyGoalForm(): GoalFormValues {
     targetDate: "",
     priority: "medium",
     fundingBucketId: null,
+    linkedDebtId: null,
   };
 }
 
@@ -148,7 +149,13 @@ export function describeForecast(
     return "The target amount is funded.";
   }
   if (trajectory.projectedCompletionDate === null) {
-    return "A completion date cannot be projected from the current monthly amount.";
+    const noDate = trajectory.assumptions.find((line) =>
+      line.startsWith("The monthly amount does not"),
+    );
+    return (
+      noDate ??
+      "A completion date cannot be projected from the current monthly amount."
+    );
   }
 
   const projected = `Projected completion ${formatIsoDate(trajectory.projectedCompletionDate)}`;
@@ -234,14 +241,15 @@ function toCard(goal: GoalSummary): GoalCardView {
   );
 
   const { amounts } = goal;
-  // A debt goal is a balance to eliminate, not an amount to accumulate: no
-  // funded / target ratio and no progress bar.
+  // A linked debt goal shows that debt's balance. The stored starting
+  // balance stays on the goal and is not the figure on the card.
   const startingBalance =
     amounts.kind === "debt"
       ? `Starting balance ${formatCents(amounts.startingBalanceCents)}`
       : "";
-  const amountLabel =
-    amounts.kind === "debt"
+  const amountLabel = goal.linkedDebt
+    ? `Balance ${formatCents(goal.linkedDebt.balanceCents)} on ${goal.linkedDebt.name}`
+    : amounts.kind === "debt"
       ? amounts.paidDownCents > 0n
         ? `${formatCents(amounts.paidDownCents)} paid · ${startingBalance}`
         : startingBalance
@@ -294,6 +302,7 @@ function toCard(goal: GoalSummary): GoalCardView {
       targetDate: goal.targetDate ?? "",
       priority: priorityFromRank(goal.priority),
       fundingBucketId: funding?.bucketId ?? null,
+      linkedDebtId: goal.linkedDebtId ?? null,
     },
   };
 }
@@ -318,6 +327,7 @@ function toFundingOptions(plan: BudgetPlan): FundingOptionView[] {
 export function buildGoalsViewModel(
   goals: GoalSummary[],
   plan: BudgetPlan,
+  debtOptions: { id: string; name: string }[] = [],
 ): GoalsViewModel {
   const cards = goals.map(toCard);
   return {
@@ -327,5 +337,6 @@ export function buildGoalsViewModel(
     completed: cards.filter((card) => card.status === "completed"),
     archived: cards.filter((card) => card.status === "cancelled"),
     fundingOptions: toFundingOptions(plan),
+    debtOptions,
   };
 }

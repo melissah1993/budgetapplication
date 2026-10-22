@@ -29,6 +29,7 @@ export function GoalsView({
   completed,
   archived,
   fundingOptions,
+  debtOptions,
 }: GoalsViewModel) {
   const [dialog, setDialog] = useState<OpenDialog>(null);
   const [statusError, setStatusError] = useState<string | null>(null);
@@ -200,6 +201,7 @@ export function GoalsView({
         <GoalFormDialog
           initial={emptyGoalForm()}
           fundingOptions={fundingOptions}
+          debtOptions={debtOptions}
           onClose={closeDialog}
         />
       ) : null}
@@ -207,6 +209,7 @@ export function GoalsView({
         <GoalFormDialog
           initial={dialog.goal.form}
           fundingOptions={fundingOptions}
+          debtOptions={debtOptions}
           onClose={closeDialog}
         />
       ) : null}

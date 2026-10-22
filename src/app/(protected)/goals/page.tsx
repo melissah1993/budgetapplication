@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { isoDateInTimeZone } from "@/lib/dates/time-zone";
 import { GOALS_DESCRIPTION, buildGoalsViewModel } from "@/features/goals";
 import { SupabaseProfilesRepository } from "@/server/repositories/profiles-repository";
+import { DebtsService } from "@/server/services/debts-service";
 import { BudgetsService } from "@/server/services/budgets-service";
 import { GoalsService } from "@/server/services/goals-service";
 import type { AppSupabaseClient } from "@/server/supabase-client";
@@ -41,11 +42,20 @@ export default async function GoalsPage() {
 
   // "Today" in the user's timezone decides which month's plan funds the goals.
   const asOfDate = isoDateInTimeZone(new Date(), timeZone);
-  const [goals, plan] = await Promise.all([
+  const [goals, plan, debts] = await Promise.all([
     GoalsService.withSupabaseClient(supabase).listAll(user.id, asOfDate),
     // The same plan the Budgets tab shows: its buckets are the funding choices.
     BudgetsService.withSupabaseClient(supabase).listPlan(user.id, asOfDate),
+    DebtsService.withSupabaseClient(supabase).list(user.id),
   ]);
 
-  return <GoalsView {...buildGoalsViewModel(goals, plan)} />;
+  return (
+    <GoalsView
+      {...buildGoalsViewModel(
+        goals,
+        plan,
+        debts.map((debt) => ({ id: debt.id, name: debt.name })),
+      )}
+    />
+  );
 }

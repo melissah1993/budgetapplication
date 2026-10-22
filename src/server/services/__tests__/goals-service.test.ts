@@ -17,6 +17,7 @@ import {
   type GoalsRepository,
 } from "@/server/repositories/goals-repository";
 import { BucketGoalFundingError } from "@/server/services/budgets-service";
+import type { DebtRecord } from "@/server/repositories/debts-repository";
 import { GoalRuleError, GoalsService } from "@/server/services/goals-service";
 import type {
   BucketType,
@@ -177,11 +178,14 @@ function service(
   goals: GoalRecord[],
   funding: GoalFundingTarget[] = [],
   buckets: BudgetBucketRecord[] = [],
+  debts: DebtRecord[] = [],
 ) {
   const goalsRepo = new FakeGoalsRepository(goals, funding);
   return {
     goalsRepo,
-    service: new GoalsService(goalsRepo, new FakeBudgetsRepository(buckets)),
+    service: new GoalsService(goalsRepo, new FakeBudgetsRepository(buckets), {
+      listDebts: async () => debts,
+    }),
   };
 }
 
@@ -227,7 +231,7 @@ describe("GoalsService forecasts", () => {
     });
   });
 
-  it("gives a debt goal its linkage and paid amount but never a forecast", async () => {
+  it("gives an unlinked debt goal its paid amount but no forecast", async () => {
     const { service: goals } = service(
       [DEBT_GOAL],
       [
@@ -251,6 +255,73 @@ describe("GoalsService forecasts", () => {
       status: "unavailable",
       reason: "debt_requires_rate_history",
     });
+  });
+
+  it("reads a linked debt's balance and projects from the bucket's monthly amount", async () => {
+    const debtId = "99999999-9999-4999-8999-999999999999";
+    const debt: DebtRecord = {
+      id: debtId,
+      name: "Store card",
+      debtType: "revolving",
+      balanceCents: 240_000n,
+      minimumPaymentCents: 7_500n,
+      aprBasisPoints: 1999,
+      isActive: true,
+      paidOn: null,
+      accountId: null,
+      rates: [{ effectiveOn: "2026-01-01", aprBasisPoints: 1999 }],
+    };
+    const { service: goals } = service(
+      [{ ...DEBT_GOAL, linkedDebtId: debtId }],
+      [
+        fundingTarget(DEBT_GOAL_ID, {
+          bucketName: "Debt Payments",
+          bucketType: "debt",
+          plannedCents: 25_000n,
+        }),
+      ],
+      [],
+      [debt],
+    );
+
+    const [goal] = await goals.listActive(USER, "2026-10-22");
+
+    expect(goal?.linkedDebt).toEqual({
+      name: "Store card",
+      balanceCents: 240_000n,
+    });
+    expect(
+      goal?.amounts.kind === "debt" && goal.amounts.startingBalanceCents,
+    ).toBe(340_000n);
+    expect(goal?.forecast.status).toBe("available");
+    if (goal?.forecast.status !== "available") return;
+    expect(goal.forecast.trajectory.remainingCents).toBe(240_000n);
+    expect(goal.forecast.trajectory.recurringCommittedCents).toBe(25_000n);
+    expect(goal.forecast.trajectory.monthsRemaining).toBe(11);
+    expect(goal.forecast.trajectory.projectedCompletionDate).not.toBeNull();
+  });
+
+  it("rejects a debt link that is not one of the user's debts", async () => {
+    const { goalsRepo, service: goals } = service(
+      [],
+      [],
+      [bucket({ bucketType: "debt", name: "Debt Payments" })],
+      [],
+    );
+    await expect(
+      goals.saveGoal(
+        USER,
+        form({
+          goalType: "debt_payoff",
+          goalAmount: "100",
+          progressAmount: "0",
+          targetDate: "",
+          fundingBucketId: BUCKET_ID,
+          linkedDebtId: "99999999-9999-4999-8999-999999999999",
+        }),
+      ),
+    ).rejects.toBeInstanceOf(GoalRuleError);
+    expect(goalsRepo.saves).toHaveLength(0);
   });
 
   it("says a goal has no funding source instead of projecting from nothing", async () => {
@@ -347,6 +418,7 @@ describe("GoalsService.saveGoal", () => {
         targetDate: "2027-06-01",
         priority: 2,
         fundingBucketId: null,
+        linkedDebtId: null,
       },
     ]);
   });
