@@ -56,7 +56,7 @@
 
 1. Every recurring bill must have amount or amount rule, frequency, due date, account, essential/discretionary classification, and paycheck assignment strategy.
 2. A bill may be split across multiple paychecks.
-3. Bills due before the next paycheck must be reserved.
+3. Bills due before the next paycheck are reserved when they are paid from checking or cash. A bill paid from a credit card is not reserved; the card's payment is reserved when that payment is made from checking or cash. A bill with no payment account, or one whose account cannot be found, is reserved.
 4. Annual and irregular bills must support sinking-fund allocation.
 5. Estimated variable bills must use a conservative estimate.
 6. Autopay status does not mean funded status.
@@ -122,6 +122,9 @@ Rules:
 7. Safe to spend should be calculated to the next paycheck and optionally to month end.
 8. Safe to spend is shown as an amount only when its inputs exist: at least one spendable account (non-emergency checking or cash), an upcoming paycheck date to bound the horizon, and at least one active recurring bill. Until then the product shows an explicit unavailable state that names what is missing. It never shows an amount computed from incomplete data — the formula returns a plausible-looking number from an empty ledger, and that number would overstate what is available. How a user confirms they genuinely have no recurring bills is decided when Safe to Spend ships.
 9. Confirmed income is pay marked received after the spendable balances were last confirmed and on or before today, at the amount that arrived. Pay received on or before the day the balances were confirmed may already be in them and is not added. Expected and skipped pay are never added. Until paychecks name the account they land in, the latest confirmation of any spendable account is the cut-off.
+10. The horizon starts on today in the user's timezone and ends on the next paycheck that has not been marked received or skipped.
+11. A spendable balance confirmed more than 7 days before today, or never confirmed, is stale. The projection still uses that balance and says the amount is based on stale data. A balance confirmed exactly 7 days ago is still fresh. Emergency savings and other non-spendable accounts are not checked.
+12. The required cash buffer is an amount the user sets, including zero, and it is reserved from Safe to Spend. Pending card charges are still a separate input and are not decided here.
 
 ## Budgets
 

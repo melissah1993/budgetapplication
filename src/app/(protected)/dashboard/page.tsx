@@ -2,6 +2,7 @@ import { getUser } from "@/lib/supabase/get-user";
 import { createClient } from "@/lib/supabase/server";
 import { isoDateInTimeZone } from "@/lib/dates/time-zone";
 import { buildDashboardViewModel } from "@/features/dashboard";
+import { horizonForUserToday } from "@/domain/cash-flow/safe-to-spend";
 import { SafeToSpendService } from "@/server/services/safe-to-spend-service";
 import { BudgetRemainingService } from "@/server/services/budget-remaining-service";
 import { GoalsService } from "@/server/services/goals-service";
@@ -18,7 +19,6 @@ export default async function DashboardPage() {
 
   const supabase = (await createClient()) as unknown as AppSupabaseClient;
   const now = new Date();
-  const asOf = now.toISOString();
 
   // "Today" is the user's calendar date, not the server's: it decides which
   // month's plan is current. Nothing else in the app links back to /setup, so
@@ -43,10 +43,7 @@ export default async function DashboardPage() {
   );
 
   const [safeToSpend, budget, goals] = await Promise.all([
-    safeToSpendService.assess(user.id, {
-      horizonStart: asOf,
-      horizonEnd: asOf,
-    }),
+    safeToSpendService.assess(user.id, horizonForUserToday(asOfDate)),
     // Before setup there is no plan, only the signup starter buckets. Reading
     // the budget would materialize a month of $0 targets for them.
     setupIncomplete ? null : budgetService.calculateForDate(user.id, asOfDate),

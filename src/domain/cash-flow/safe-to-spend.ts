@@ -1,11 +1,19 @@
 import type {
   AccountBalance,
+  AccountType,
   SafeToSpendInput,
   SafeToSpendLineItem,
   SafeToSpendResult,
 } from "@/types/finance";
+import { addDays, formatUtcDate, parseUtcDate } from "@/lib/dates/utc";
 import { safeToSpendInputSchema } from "@/lib/validation/finance";
 import { formatCents } from "@/lib/money/format";
+import type { BillRecord } from "./bills";
+
+/** A spendable balance older than this, or never confirmed, is stale. */
+export const BALANCE_FRESHNESS_DAYS = 7;
+
+const CASH_ACCOUNT_TYPES = new Set<AccountType>(["checking", "cash"]);
 
 const LIQUID_ACCOUNT_TYPES = new Set(["checking", "cash"]);
 
@@ -13,6 +21,88 @@ const LIQUID_ACCOUNT_TYPES = new Set(["checking", "cash"]);
 export function isSpendableAccount(account: AccountBalance): boolean {
   return (
     LIQUID_ACCOUNT_TYPES.has(account.accountType) && !account.isEmergencySavings
+  );
+}
+
+/**
+ * Bounds for a Safe to Spend read on the user's calendar date. The service
+ * replaces the end with the next open paycheck. Callers pass that date, not
+ * a UTC timestamp: late evening in the user's timezone is already the next
+ * UTC day (criterion 4.7).
+ */
+export function horizonForUserToday(today: string): {
+  horizonStart: string;
+  horizonEnd: string;
+} {
+  const instant = `${today}T00:00:00.000Z`;
+  return { horizonStart: instant, horizonEnd: instant };
+}
+
+export interface StaleBalance {
+  name: string;
+  /** YYYY-MM-DD, or null when the balance was never confirmed. */
+  confirmedOn: string | null;
+}
+
+/**
+ * Spendable balances that are too old to treat as current (criterion 4.6).
+ * A missing `balanceAsOf` means the caller is not reporting freshness.
+ * `null` means the balance was never confirmed.
+ */
+export function staleSpendableBalances(
+  accounts: readonly AccountBalance[],
+  today: string,
+): StaleBalance[] {
+  const cutoff = formatUtcDate(
+    addDays(parseUtcDate(today), -BALANCE_FRESHNESS_DAYS),
+  );
+  const stale: StaleBalance[] = [];
+  for (const account of accounts) {
+    if (!isSpendableAccount(account) || account.balanceAsOf === undefined) {
+      continue;
+    }
+    const confirmedOn = account.balanceAsOf?.slice(0, 10) ?? null;
+    if (confirmedOn !== null && confirmedOn >= cutoff) continue;
+    stale.push({
+      name: account.name?.trim() || "A checking or cash account",
+      confirmedOn,
+    });
+  }
+  return stale;
+}
+
+export function staleBalanceWarning(stale: readonly StaleBalance[]): string {
+  const details = stale.map((item) =>
+    item.confirmedOn
+      ? `${item.name}, confirmed ${item.confirmedOn}`
+      : `${item.name}, never confirmed`,
+  );
+  return `Safe to spend is based on stale data: ${details.join("; ")}. A balance older than ${BALANCE_FRESHNESS_DAYS} days is still used, because there is no newer one.`;
+}
+
+/**
+ * A bill reserves cash only when it is paid from checking or cash (D10).
+ * A card-paid bill is cash when the card is paid. An unknown account is
+ * reserved, so a missing link cannot hide an obligation.
+ */
+export function billReservesCash(
+  paymentAccountId: string | null,
+  accountType: AccountType | null,
+): boolean {
+  if (!paymentAccountId || accountType === null) return true;
+  return CASH_ACCOUNT_TYPES.has(accountType);
+}
+
+export function billsReservedFromCash<
+  T extends Pick<BillRecord, "paymentAccountId">,
+>(bills: readonly T[], accountTypeById: ReadonlyMap<string, AccountType>): T[] {
+  return bills.filter((bill) =>
+    billReservesCash(
+      bill.paymentAccountId,
+      bill.paymentAccountId
+        ? (accountTypeById.get(bill.paymentAccountId) ?? null)
+        : null,
+    ),
   );
 }
 
