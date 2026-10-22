@@ -20,6 +20,12 @@ interface CompletionStepProps {
   monthlyTotal: number;
   /** The plan saved; the pay schedule the user asked for did not (ONB-15). */
   payScheduleFailed?: boolean;
+  /** The plan saved; a ticked bill did not (ONB-16). */
+  billsFailed?: boolean;
+  /** ONB-17: no pay schedule was saved during setup. */
+  showPaychecksLink?: boolean;
+  /** ONB-17: no bill was saved during setup. */
+  showBillsLink?: boolean;
   onEnter: () => void;
 }
 
@@ -28,6 +34,9 @@ export function CompletionStep({
   goalCount,
   monthlyTotal,
   payScheduleFailed = false,
+  billsFailed = false,
+  showPaychecksLink = false,
+  showBillsLink = false,
   onEnter,
 }: CompletionStepProps) {
   const stats = [
@@ -62,6 +71,24 @@ export function CompletionStep({
           Your plan is saved. Add your pay schedule on{" "}
           <a href="/paychecks">Paychecks</a>.
         </Flash>
+      ) : null}
+
+      {billsFailed ? (
+        <Flash variant="warning">
+          Your plan is saved. Add any missing bills on{" "}
+          <a href="/bills">Bills</a>.
+        </Flash>
+      ) : null}
+
+      {showPaychecksLink || showBillsLink ? (
+        <div className={styles.nextSteps}>
+          {showPaychecksLink ? (
+            <a href="/paychecks">Add your pay schedule on Paychecks</a>
+          ) : null}
+          {showBillsLink ? (
+            <a href="/bills">Add your recurring bills on Bills</a>
+          ) : null}
+        </div>
       ) : null}
 
       <div className={styles.completionStats}>

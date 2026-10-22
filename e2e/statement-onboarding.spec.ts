@@ -330,6 +330,21 @@ test("a plan suggested from statements is saved, and imports can be deleted and 
   await page.getByLabel("Pay schedule name").fill("Main job");
   await page.getByLabel(/^A payday/).fill(isoDate(payday));
   await expect(continueToGoals).toBeEnabled();
+
+  // ONB-16: a ticked bill is saved; an unticked one is not.
+  const streamflix = page.getByRole("checkbox", {
+    name: "Streamflix Subscription",
+    exact: true,
+  });
+  await expect(streamflix).not.toBeChecked();
+  await expect(
+    page.getByRole("listitem").filter({ has: streamflix }),
+  ).toContainText("Paid by card");
+  await streamflix.check();
+  await expect(
+    page.getByRole("checkbox", { name: "City Grocery", exact: true }),
+  ).not.toBeChecked();
+  await expect(continueToGoals).toBeEnabled();
   await continueToGoals.click();
 
   // --- Goals and Review: the existing steps --------------------------------
@@ -346,6 +361,9 @@ test("a plan suggested from statements is saved, and imports can be deleted and 
   await page.getByRole("button", { name: "Save plan", exact: true }).click();
   await expect(page.getByText("Setup complete")).toBeVisible();
   await expect(page.getByText("Add your pay schedule on")).toHaveCount(0);
+  await expect(page.getByText("Add your recurring bills on Bills")).toHaveCount(
+    0,
+  );
 
   // --- The saved schedule projects its paydays (ONB-15) --------------------
   await page.goto("/paychecks");
@@ -359,6 +377,12 @@ test("a plan suggested from statements is saved, and imports can be deleted and 
   await expect(
     page.getByRole("region", { name: "Upcoming paydays" }),
   ).toContainText(shownPayday(payday));
+
+  await page.goto("/bills");
+  await expect(
+    page.getByText("Streamflix Subscription", { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText("City Grocery")).toHaveCount(0);
 
   // --- The approved plan is the plan everywhere ----------------------------
   await page.goto("/budgets");
