@@ -219,8 +219,9 @@ export class SafeToSpendService {
 
   /**
    * Committed, active bills due from today through the end of the horizon,
-   * both inclusive, once per due date, and only when they are paid from
-   * checking or cash (rules.md Bills #3). A bill whose date has already
+   * both inclusive, once per due date, when they are paid from checking or
+   * cash, or from a card whose payment no active debt reserves yet
+   * (rules.md Bills #3). A bill whose date has already
    * passed this month is not counted: paying it is not tracked yet, so an
    * overdue bill is not reserved either.
    */
@@ -229,16 +230,19 @@ export class SafeToSpendService {
     asOfDate: string,
     horizonEndDate: string,
   ): Promise<SafeToSpendObligation[]> {
-    const [bills, accounts] = await Promise.all([
-      this.bills.listBills(userId),
-      this.accounts.listAccounts(userId),
-    ]);
+    const [bills, accounts, accountsWithReservedDebtPayment] =
+      await Promise.all([
+        this.bills.listBills(userId),
+        this.accounts.listAccounts(userId),
+        this.debts.listAccountsWithReservedPayment(userId),
+      ]);
     const accountTypeById = new Map(
       accounts.map((account) => [account.id, account.accountType]),
     );
     const reserved = billsReservedFromCash(
       bills.filter((bill) => bill.isActive && bill.isCommitted),
       accountTypeById,
+      accountsWithReservedDebtPayment,
     );
     return billsDueBetween(reserved, asOfDate, horizonEndDate).map((due) => ({
       id: due.billId,
