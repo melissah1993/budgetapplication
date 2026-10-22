@@ -46,8 +46,8 @@ function assumptions(input: NonDebtGoalTrajectoryInput): string[] {
 
 /**
  * Linear trajectory for non-debt goals only (rules.md Savings #15).
- * Debt-payoff forecasting is out of scope until rate history and the debt
- * optimizer ship — do not call this for debt_payoff / promo_payoff goals.
+ * Do not call this for debt_payoff / promo_payoff goals. Those use
+ * projectLinkedDebtPayoff, which reads the linked debt and the bucket.
  *
  * Derived read: never persist the result as authoritative (data-model.md #9).
  */

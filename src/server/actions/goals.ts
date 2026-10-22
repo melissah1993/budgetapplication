@@ -48,10 +48,13 @@ function failure(error: unknown, fallback: string): GoalActionResult {
     };
   }
   if (error instanceof GoalRuleError) {
+    const field = error.message.startsWith("Choose one of your debts")
+      ? "linkedDebtId"
+      : "goalType";
     return {
       ok: false,
       error: error.message,
-      fieldErrors: { goalType: error.message },
+      fieldErrors: { [field]: error.message },
     };
   }
   if (error instanceof GoalNotFoundError) {

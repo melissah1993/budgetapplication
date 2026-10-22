@@ -29,6 +29,7 @@ export interface GoalFormValues {
   targetDate: string;
   priority: GoalPriority;
   fundingBucketId: string | null;
+  linkedDebtId: string | null;
 }
 
 export interface GoalCardView {
@@ -77,6 +78,8 @@ export interface GoalsViewModel {
   completed: GoalCardView[];
   archived: GoalCardView[];
   fundingOptions: FundingOptionView[];
+  /** Debts a debt-payoff goal can read its balance from. */
+  debtOptions: { id: string; name: string }[];
 }
 
 export interface GoalTypeOption {

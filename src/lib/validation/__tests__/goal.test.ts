@@ -42,6 +42,7 @@ describe("goalFormSchema", () => {
       targetDate: null,
       priority: "medium",
       fundingBucketId: null,
+      linkedDebtId: null,
     });
   });
 

@@ -779,11 +779,11 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "goals_linked_debt_id_fkey"
-            columns: ["linked_debt_id"]
+            foreignKeyName: "goals_linked_debt_fkey"
+            columns: ["user_id", "linked_debt_id"]
             isOneToOne: false
             referencedRelation: "debts"
-            referencedColumns: ["id"]
+            referencedColumns: ["user_id", "id"]
           },
         ]
       }
@@ -1527,6 +1527,7 @@ export type Database = {
           p_goal_id?: string
           p_goal_type: Database["public"]["Enums"]["goal_type"]
           p_name: string
+          p_linked_debt_id?: string
           p_priority: number
           p_target_cents: number
           p_target_date?: string

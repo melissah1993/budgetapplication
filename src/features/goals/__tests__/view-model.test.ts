@@ -131,6 +131,7 @@ describe("buildGoalsViewModel — a funded savings goal", () => {
       targetDate: "2027-09-01",
       priority: "medium",
       fundingBucketId: TRAVEL_BUCKET,
+      linkedDebtId: null,
     });
   });
 });

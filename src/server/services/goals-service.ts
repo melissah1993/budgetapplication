@@ -2,6 +2,7 @@ import {
   bucketGoalCompatibilityError,
   isDebtPurposeGoalType,
 } from "@/domain/goals/bucket-goal-compatibility";
+import { projectLinkedDebtPayoff } from "@/domain/goals/debt-goal-payoff";
 import { projectNonDebtGoalTrajectory } from "@/domain/goals/goal-trajectory";
 import { calculateRequiredMonthlyAllocation } from "@/domain/goals/required-monthly-allocation";
 import type { GoalPriority, ValidatedGoalForm } from "@/lib/validation/goal";
@@ -16,6 +17,8 @@ import {
   SupabaseBudgetsRepository,
   type BudgetsRepository,
 } from "@/server/repositories/budgets-repository";
+import type { DebtRecord } from "@/server/repositories/debts-repository";
+import { SupabaseDebtsRepository } from "@/server/repositories/debts-repository";
 import {
   FundingBucketTakenError,
   GoalNotFoundError,
@@ -46,10 +49,15 @@ const PRIORITY_RANK: Record<GoalPriority, number> = {
   low: 3,
 };
 
+interface GoalDebtSource {
+  listDebts(userId: string): Promise<DebtRecord[]>;
+}
+
 export class GoalsService {
   constructor(
     private readonly goals: GoalsRepository,
     private readonly budgets: BudgetsRepository,
+    private readonly debts?: GoalDebtSource,
   ) {}
 
   /**
@@ -63,25 +71,36 @@ export class GoalsService {
     return new GoalsService(
       goals ?? new SupabaseGoalsRepository(client),
       new SupabaseBudgetsRepository(client),
+      new SupabaseDebtsRepository(client),
     );
   }
 
   /** Active goals with their funding and forecast, highest priority first. */
   async listActive(userId: string, asOfDate: string): Promise<GoalSummary[]> {
-    const [goals, fundingTargets] = await Promise.all([
+    const [goals, fundingTargets, debts] = await Promise.all([
       this.goals.listActiveGoals(userId),
       this.goals.listFundingTargetsForActivePeriod(userId, asOfDate),
+      this.loadDebts(userId),
     ]);
-    return goals.map((goal) => summarize(goal, fundingTargets, asOfDate));
+    return goals.map((goal) =>
+      summarize(goal, fundingTargets, asOfDate, debts),
+    );
   }
 
   /** Every goal in every status, for the Goals tab. */
   async listAll(userId: string, asOfDate: string): Promise<GoalSummary[]> {
-    const [goals, fundingTargets] = await Promise.all([
+    const [goals, fundingTargets, debts] = await Promise.all([
       this.goals.listGoals(userId),
       this.goals.listFundingTargetsForActivePeriod(userId, asOfDate),
+      this.loadDebts(userId),
     ]);
-    return goals.map((goal) => summarize(goal, fundingTargets, asOfDate));
+    return goals.map((goal) =>
+      summarize(goal, fundingTargets, asOfDate, debts),
+    );
+  }
+
+  private loadDebts(userId: string): Promise<DebtRecord[]> {
+    return this.debts ? this.debts.listDebts(userId) : Promise.resolve([]);
   }
 
   /**
@@ -111,6 +130,15 @@ export class GoalsService {
           "A savings goal cannot be changed into a debt goal, or the reverse. Create a new goal instead.",
         );
       }
+    }
+
+    let linkedDebtId: string | null = null;
+    if (kind === "debt" && input.linkedDebtId !== null) {
+      const debts = await this.loadDebts(userId);
+      if (!debts.some((debt) => debt.id === input.linkedDebtId)) {
+        throw new GoalRuleError("Choose one of your debts.");
+      }
+      linkedDebtId = input.linkedDebtId;
     }
 
     if (input.fundingBucketId !== null) {
@@ -162,6 +190,7 @@ export class GoalsService {
         targetDate: input.targetDate,
         priority: PRIORITY_RANK[input.priority],
         fundingBucketId: input.fundingBucketId,
+        linkedDebtId,
       });
     } catch (error) {
       // Another save can claim the bucket between the check and the write.
@@ -197,10 +226,14 @@ function summarize(
   goal: GoalRecord,
   fundingTargets: GoalFundingTarget[],
   asOfDate: string,
+  debts: DebtRecord[],
 ): GoalSummary {
   const funding = fundingTargets.filter(
     (target) => target.fundedGoalId === goal.id,
   );
+  const linked = goal.linkedDebtId
+    ? (debts.find((debt) => debt.id === goal.linkedDebtId) ?? null)
+    : null;
   return {
     ...goal,
     fundingBuckets: funding.map((target) => ({
@@ -209,7 +242,10 @@ function summarize(
       bucketType: target.bucketType,
       recurringCommittedCents: target.plannedCents,
     })),
-    forecast: forecastFor(goal, funding, asOfDate),
+    linkedDebt: linked
+      ? { name: linked.name, balanceCents: linked.balanceCents }
+      : null,
+    forecast: forecastFor(goal, funding, asOfDate, linked),
     requiredMonthly: requiredMonthlyFor(goal, asOfDate),
   };
 }
@@ -240,6 +276,7 @@ function forecastFor(
   goal: GoalRecord,
   funding: GoalFundingTarget[],
   asOfDate: string,
+  linked: DebtRecord | null,
 ): GoalForecast {
   if (goal.status === "completed" || goal.status === "cancelled") {
     return { status: "unavailable", reason: "not_active" };
@@ -248,10 +285,29 @@ function forecastFor(
   if (goal.status === "paused") {
     return { status: "unavailable", reason: "paused" };
   }
-  // An honest payoff date needs interest, and therefore rate history
-  // (rules.md Savings and goals #14). The projector is never called.
+  // A debt goal reads the linked debt. Without that link there is no
+  // balance or rate to project from (rules.md Savings and goals #14).
   if (goal.amounts.kind === "debt") {
-    return { status: "unavailable", reason: "debt_requires_rate_history" };
+    if (!linked) {
+      return { status: "unavailable", reason: "debt_requires_rate_history" };
+    }
+    if (funding.length === 0) {
+      return { status: "unavailable", reason: "no_funding_source" };
+    }
+    const monthlyPaymentCents = funding.reduce(
+      (sum, target) => sum + target.plannedCents,
+      0n,
+    );
+    return {
+      status: "available",
+      trajectory: projectLinkedDebtPayoff({
+        balanceCents: linked.balanceCents,
+        aprBasisPoints: linked.aprBasisPoints,
+        monthlyPaymentCents,
+        asOfDate,
+        targetDate: goal.targetDate,
+      }),
+    };
   }
   // Archived buckets are not funding targets, so a goal whose bucket was
   // archived lands here rather than keeping its last-known projection.
