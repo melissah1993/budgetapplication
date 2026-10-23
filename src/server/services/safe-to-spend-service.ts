@@ -59,13 +59,15 @@ export interface SafeToSpendHorizon {
 }
 
 /**
- * Whether the dashboard may show a Safe to Spend amount once every input
- * exists. Still off until the calculation review in Phase 6. Pending
- * authorizations are real ledger rows now (rules.md Safe to spend #13);
- * showing the number before that review would still be ahead of the check
- * the beta requires (decided 2026-10-20; reviewed again 2026-10-22).
+ * The dashboard shows a Safe to Spend amount once every input exists.
+ * Released 2026-10-23 after the Phase 6 review: the service builds the
+ * baseline formula in rules.md, line items name every term, a negative
+ * result names the obligation that crosses zero, stale balances are used
+ * and labeled, and pending authorizations are unsettled cash leaving a
+ * spendable account. The horizon is the next open paycheck. A second
+ * horizon through month end is not calculated.
  */
-export const SAFE_TO_SPEND_AMOUNT_RELEASED = false;
+export const SAFE_TO_SPEND_AMOUNT_RELEASED = true;
 
 /**
  * Composes repository reads with the pure safe-to-spend domain calculation.

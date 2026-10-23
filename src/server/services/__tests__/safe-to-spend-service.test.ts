@@ -441,11 +441,22 @@ describe("SafeToSpendService.assess", () => {
     expect(assessment.result.nextPaycheckDate).toBe("2026-08-15");
   });
 
-  it("withholds the amount once every input exists until it is released", async () => {
-    expect(await assessWith({ releaseAmount: undefined })).toEqual({
-      status: "available",
-      result: expect.anything(),
-    });
+  it("releases the amount once every input exists", async () => {
+    const released = await new SafeToSpendService(
+      new FakeAccountsRepository([checking]),
+      new FakeProfilesRepository(0n),
+      new FakeBillsRepository([rent]),
+      new FakeDebtsRepository(),
+      new FakePaychecksRepository(),
+      new FakeGoalsRepository(),
+    ).assess("user-1", horizon);
+
+    expect(released.status).toBe("available");
+    if (released.status !== "available") return;
+    expect(released.result.amountCents).toBe(110_000n);
+  });
+
+  it("can still withhold the amount when release is turned off", async () => {
     const withheld = await new SafeToSpendService(
       new FakeAccountsRepository([checking]),
       new FakeProfilesRepository(0n),
@@ -453,6 +464,7 @@ describe("SafeToSpendService.assess", () => {
       new FakeDebtsRepository(),
       new FakePaychecksRepository(),
       new FakeGoalsRepository(),
+      { releaseAmount: false },
     ).assess("user-1", horizon);
     expect(withheld).toEqual({ status: "withheld" });
   });
