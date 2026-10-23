@@ -81,6 +81,8 @@ export const goalFormSchema = z.object({
   priority: z.enum(GOAL_PRIORITIES),
   /** Null leaves the goal with no funding source. */
   fundingBucketId: z.string().uuid().nullable(),
+  /** A debt-payoff goal may name one of the user's debts. */
+  linkedDebtId: z.string().uuid().nullable().default(null),
 });
 
 /** What the form sends: amounts and the date are still text. */
@@ -95,7 +97,8 @@ export type GoalFormField =
   | "progressAmount"
   | "targetDate"
   | "priority"
-  | "fundingBucketId";
+  | "fundingBucketId"
+  | "linkedDebtId";
 
 const FIELDS: readonly GoalFormField[] = [
   "name",
@@ -105,6 +108,7 @@ const FIELDS: readonly GoalFormField[] = [
   "targetDate",
   "priority",
   "fundingBucketId",
+  "linkedDebtId",
 ];
 
 const FALLBACK_MESSAGES: Partial<Record<GoalFormField, string>> = {

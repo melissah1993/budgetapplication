@@ -167,7 +167,7 @@ Statement-first onboarding (`statement-onboarding.md`).
 12. New purchases after payoff must be tracked as regression.
 13. “Payments made” is not equivalent to “debt reduced.”
 14. When a debt-purpose bucket funds more than one debt-payoff goal, the debt optimizer — not a stored bucket-goal split — determines how the bucket's pooled recurring amount is allocated across those debts (see Savings and goals #13).
-15. A payoff estimate charges interest before any of the payment reduces the balance. Monthly interest is the balance times the APR divided by 12, rounded to the nearest cent, and half a cent rounds up. The estimate uses the rate in force on the as-of date and assumes that rate, the payment, and a balance with no new charges all stay the same. A payment that does not exceed that month's interest does not pay the debt off, and the estimate does not invent a date. This is a projection for one debt. A debt-payoff goal's forecast is separate.
+15. A payoff estimate charges interest before any of the payment reduces the balance. Monthly interest is the balance times the APR divided by 12, rounded to the nearest cent, and half a cent rounds up. The estimate uses the rate in force on the as-of date and assumes that rate, the payment, and a balance with no new charges all stay the same. A payment that does not exceed that month's interest does not pay the debt off, and the estimate does not invent a date. This is a projection for one debt. A linked debt-payoff goal uses it with the funding bucket's monthly amount (Savings and goals #14).
 
 ## Promotional financing
 
@@ -193,7 +193,7 @@ Statement-first onboarding (`statement-onboarding.md`).
 11. A bucket's recurring allocation, not a separate recurring paycheck allocation to the goal, is the source of a linked goal's recurring committed contribution. Do not fund the same cadence twice.
 12. Changing a bucket's allocation recalculates the forecast of any goal it funds. Changing a goal's target does not change the bucket's allocation — show whether the current allocation is on or off trajectory instead.
 13. One bucket funding multiple debt-payoff goals (e.g. a single "Debt Payoff" bucket split across several cards) is resolved by the debt optimizer, not by a bucket-goal link. The bucket exposes one pooled recurring amount; the optimizer allocates it across debts per the active strategy.
-14. Debt-payoff goal forecasts must include interest and therefore require APR rate history (see Debt #3). Until rate history and the debt optimizer ship, debt-goal forecasting is out of scope — only linkage and actual funded amount are shown.
+14. A debt-payoff goal with one linked debt reads that debt's balance and the rate in force. Its funding bucket's monthly amount is the payment in the payoff estimate (Debt #15). Do not copy the balance, APR, or minimum onto the goal. When one bucket would fund more than one debt-payoff goal, the debt optimizer allocates the pooled amount (see #13); until that allocation is shown, each goal still has at most one funding bucket.
 15. Non-debt goal trajectory may use a simple linear projection from the funding bucket's recurring committed amount. It is a derived projection, never stored as authoritative, and must be labeled as such.
 
 ## Scenario simulation

@@ -254,7 +254,7 @@ optimizer UI is not part of the beta.
 | Debt balances, minimum payments       | Persisted and wired | `/debts`: add and edit a balance, minimum, and APR. An active minimum is reserved from Safe to Spend. Linking a card or loan stops that account's bills being reserved as well (`rules.md` Bills #3). A debt is paid only at a zero balance. `e2e/debts.spec.ts`. |
 | APR with effective-dated rate changes | Persisted and wired | `debt_rate_history` keeps every rate. The rate in force is read from that history on each view, so a future-dated rate takes effect on its date; the debt row keeps the rate in force when it was last saved. `scripts/debts.integration.sql`.                    |
 | Interest-aware payoff estimate        | Persisted and wired | `/debts` projects a payoff from the minimum payment. Interest is charged first (`rules.md` Debt #15). A payment that does not cover the month's interest has no payoff date. Five synthetic debts match an independent schedule to the cent and the month.        |
-| Funding bucket integration            | Not started         | A debt bucket can already be linked to a debt-payoff goal; nothing reads a balance from `debts`.                                                                                                                                                                  |
+| Funding bucket integration            | Persisted and wired | A linked debt-payoff goal shows that debt's balance. The funding bucket's monthly amount is the payment in the payoff projection. `e2e/financial-plan.spec.ts`.                                                                                                   |
 | Promotional balance deadlines         | Domain logic only   | `promotions.ts`.                                                                                                                                                                                                                                                  |
 
 ---
@@ -340,11 +340,9 @@ obligations timeline, and the onboarding hand-offs (ONB-15 to ONB-17). Phases
 in `beta-release-criteria.md` still has to be checked off. Statement-first
 onboarding stays behind `NEXT_PUBLIC_STATEMENT_ONBOARDING`, off in production.
 
-**Next task:** a debt-payoff goal reads its balance from the linked debt,
-and the funding bucket's monthly amount feeds the payoff estimate. Then
-promotional deadlines at 90, 60, 30, 14, and 7 days. Safe to Spend's amount
-stays withheld until the calculation review. Then SEC-2, phase sign-offs,
-and the rest of Phase 6.
+**Next task:** promotional deadlines at 90, 60, 30, 14, and 7 days. Safe to
+Spend's amount stays withheld until the calculation review. Then SEC-2, phase
+sign-offs, and the rest of Phase 6.
 The ordered list with file pointers is in [agent-handoff.md](agent-handoff.md). Safe to Spend's amount stays
 withheld until the calculation review is done. Phase 0 still needs its
 accessibility and responsive pass. Turning on `NEXT_PUBLIC_STATEMENT_ONBOARDING` in production is

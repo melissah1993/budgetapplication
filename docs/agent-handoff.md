@@ -24,7 +24,7 @@ What a coding agent needs to pick up Mission Control where the last session left
 | 2 Accounts + transactions | Built and tested end to end: accounts, statement-first onboarding (ONB-0 to ONB-14, behind `NEXT_PUBLIC_STATEMENT_ONBOARDING`, **off in production**), `/imports`, the `/transactions` ledger, audited corrections. Not signed off.                                                          |
 | 3 Paychecks + bills       | Built and tested end to end: pay schedules, paydays marked received or skipped, recurring bills, bills assigned to paychecks, the obligations timeline, and the onboarding hand-offs (ONB-15 to ONB-17).                                                                                     |
 | 4 Safe to Spend           | Horizon, stale balances, card-paid bills, the cash buffer, and pending authorizations are in. **The amount is still withheld**: `SAFE_TO_SPEND_AMOUNT_RELEASED = false` in `src/server/services/safe-to-spend-service.ts`. The dashboard says "Inputs on file" until the calculation review. |
-| 5 Debts                   | `/debts` records a balance, minimum, and APR history, and shows an interest-aware payoff projection. Promo warnings and the debt-payoff goal link are still open. The Safe to Spend amount is still withheld.                                                                                |
+| 5 Debts                   | `/debts` records a balance, minimum, and APR history, and shows an interest-aware payoff projection. A linked debt-payoff goal reads that debt and its funding bucket. Promo warnings are still open. The Safe to Spend amount is still withheld.                                            |
 | 6 Beta readiness          | Not started.                                                                                                                                                                                                                                                                                 |
 
 ---
@@ -47,10 +47,11 @@ Status and notes are in the tracker under Phase 4.
 
 `/debts` records a balance, a minimum, and an APR with history, and can link a credit card, loan, or mortgage. An active minimum is reserved from Safe to Spend. Linking the account stops that account's bills from being reserved as well, because the minimum covers them (`rules.md` Bills #3). The same screen projects a payoff from that minimum: interest is charged first, and a payment that does not cover the month's interest has no payoff date (`rules.md` Debt #15).
 
-Still open, in order:
+A debt-payoff goal can link one debt. The card shows that debt's balance, and the payoff projection uses the funding bucket's monthly amount as the payment (`rules.md` Savings and goals #14). `goals.linked_debt_id` is a composite key.
 
-- **Debt-payoff goals** read the linked debt's balance, and the funding bucket's monthly amount feeds the estimate. `goals.linked_debt_id` is still a single-column key; make it composite when the app first writes it.
-- **Promotional deadlines** on the debt screen (the warning function exists; it does not yet flag 90, 60, 30, 14, and 7 days).
+Still open:
+
+- **Promotional deadlines** on the debt screen (the warning function exists; it does not yet flag 90, 60, 30, 14, and 7 days). `debt_promotions` is not written by the app yet.
 
 `src/domain/debt/` has tested logic for promotions and the optimizer. The optimizer UI is post-beta.
 

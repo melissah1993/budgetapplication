@@ -21,6 +21,7 @@ interface GoalFormDialogProps {
   /** Starting values; `initial.id` is null when creating a goal. */
   initial: GoalFormValues;
   fundingOptions: FundingOptionView[];
+  debtOptions: { id: string; name: string }[];
   onClose: () => void;
 }
 
@@ -31,6 +32,7 @@ interface GoalFormDialogProps {
 export function GoalFormDialog({
   initial,
   fundingOptions,
+  debtOptions,
   onClose,
 }: GoalFormDialogProps) {
   const formId = useId();
@@ -47,6 +49,7 @@ export function GoalFormDialog({
   const [fundingBucketId, setFundingBucketId] = useState(
     initial.fundingBucketId,
   );
+  const [linkedDebtId, setLinkedDebtId] = useState(initial.linkedDebtId);
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<
     Partial<Record<GoalFormField, string>>
@@ -72,6 +75,7 @@ export function GoalFormDialog({
     if (selected && !bucketMayFundGoal(selected.bucketType, next)) {
       setFundingBucketId(null);
     }
+    if (!isDebtPurposeGoalType(next)) setLinkedDebtId(null);
   }
 
   function submit(event?: FormEvent) {
@@ -90,6 +94,7 @@ export function GoalFormDialog({
         targetDate,
         priority,
         fundingBucketId,
+        linkedDebtId: isDebt ? linkedDebtId : null,
       });
       if (result.ok) {
         onClose();
@@ -203,7 +208,9 @@ export function GoalFormDialog({
               </FormControl.Validation>
             ) : isDebt ? (
               <FormControl.Caption>
-                The balance to pay off. The target is a $0 balance.
+                {linkedDebtId
+                  ? "Kept as the balance from when the goal was created. The card shows the linked debt's balance."
+                  : "The balance to pay off. The target is a $0 balance."}
               </FormControl.Caption>
             ) : null}
           </FormControl>
@@ -246,6 +253,29 @@ export function GoalFormDialog({
             </FormControl.Validation>
           ) : null}
         </FormControl>
+
+        {isDebt ? (
+          <FormControl>
+            <FormControl.Label>Linked debt</FormControl.Label>
+            <Select
+              block
+              value={linkedDebtId ?? ""}
+              onChange={(e) => setLinkedDebtId(e.target.value || null)}
+            >
+              <Select.Option value="">Not linked</Select.Option>
+              {debtOptions.map((debt) => (
+                <Select.Option key={debt.id} value={debt.id}>
+                  {debt.name}
+                </Select.Option>
+              ))}
+            </Select>
+            <FormControl.Caption>
+              The goal reads this debt&apos;s balance and rate. The
+              bucket&apos;s monthly amount is the payment in the payoff
+              projection.
+            </FormControl.Caption>
+          </FormControl>
+        ) : null}
 
         <FormControl>
           <FormControl.Label>Funded by</FormControl.Label>

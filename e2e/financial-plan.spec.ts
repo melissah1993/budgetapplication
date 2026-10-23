@@ -419,3 +419,47 @@ test("one user never sees another user's plan", async ({ browser }) => {
   await contextA.close();
   await contextB.close();
 });
+
+test("a debt-payoff goal reads the linked debt and the bucket's monthly amount", async ({
+  page,
+}) => {
+  await signUp(page);
+  await completeStarterSetup(page);
+
+  await page.goto("/debts");
+  await page
+    .getByRole("button", { name: "Add debt", exact: true })
+    .first()
+    .click();
+  const debtDialog = page.getByRole("dialog");
+  await debtDialog.getByLabel("Name").fill("Store card");
+  await debtDialog.getByLabel("Balance").fill("2400");
+  await debtDialog.getByLabel("Minimum payment").fill("75");
+  await debtDialog.getByLabel("APR").fill("19.99");
+  await debtDialog
+    .getByRole("button", { name: "Add debt", exact: true })
+    .click();
+  await expect(debtDialog).toBeHidden();
+
+  await page.goto("/goals");
+  await page.getByRole("button", { name: "Add goal", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel(/Name/).fill("Synthetic Card Payoff");
+  await dialog
+    .getByLabel("Type", { exact: true })
+    .selectOption({ label: "Debt payoff" });
+  await dialog.getByLabel("Starting balance").fill("100");
+  await dialog.getByLabel("Paid so far").fill("0");
+  await dialog.getByLabel("Linked debt").selectOption({ label: "Store card" });
+  await dialog
+    .getByLabel("Funded by")
+    .selectOption({ label: "Debt Payments — $250.00 / mo" });
+  await dialog.getByRole("button", { name: "Add goal", exact: true }).click();
+  await expect(dialog).toBeHidden();
+
+  const card = goalCard(page, "Synthetic Card Payoff");
+  await expect(card).toContainText("Balance $2,400.00 on Store card");
+  await expect(card).toContainText("Funded by Debt Payments · $250.00 / mo");
+  await expect(card).toContainText("Projected completion");
+  await expect(card).not.toContainText("Starting balance $100.00");
+});

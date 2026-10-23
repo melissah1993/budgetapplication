@@ -40,7 +40,7 @@ function goalWriteError(code: string | undefined, fallback: string): Error {
 }
 
 const GOAL_COLUMNS =
-  "id, name, goal_type, target_cents, current_cents, status, priority, target_date";
+  "id, name, goal_type, target_cents, current_cents, status, priority, target_date, linked_debt_id";
 
 /** A goal and the bucket that funds it, saved together. */
 export interface GoalSave {
@@ -54,6 +54,8 @@ export interface GoalSave {
   priority: number;
   /** Null leaves the goal with no funding source. */
   fundingBucketId: string | null;
+  /** A debt-payoff goal's own debt. Null for every other goal. */
+  linkedDebtId: string | null;
 }
 
 export interface GoalFundingTarget {
@@ -99,6 +101,7 @@ function toGoalRecord(row: {
   status: GoalRecord["status"];
   priority: number;
   target_date: string | null;
+  linked_debt_id: string | null;
 }): GoalRecord {
   return {
     id: row.id,
@@ -111,6 +114,7 @@ function toGoalRecord(row: {
     status: row.status,
     priority: row.priority,
     targetDate: row.target_date,
+    linkedDebtId: row.linked_debt_id,
   };
 }
 
@@ -173,6 +177,9 @@ export class SupabaseGoalsRepository implements GoalsRepository {
         ? {}
         : { p_funding_bucket_id: input.fundingBucketId }),
       ...(input.id === null ? {} : { p_goal_id: input.id }),
+      ...(input.linkedDebtId === null
+        ? {}
+        : { p_linked_debt_id: input.linkedDebtId }),
     });
 
     if (error || !data) {
