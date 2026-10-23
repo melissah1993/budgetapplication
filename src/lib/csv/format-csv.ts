@@ -1,7 +1,7 @@
 /**
  * CSV for downloads (privacy-architecture.md §8). Generic and non-financial.
  *
- * A cell that starts with `=`, `+`, `-`, `@`, a tab, or a carriage return is
+ * A text cell that starts with `=`, `+`, `-`, `@`, a tab, or a carriage return is
  * prefixed with a single quote. A spreadsheet then keeps the text instead of
  * evaluating it. The prefix is part of the cell, inside any quotes.
  */
@@ -20,14 +20,22 @@ export function csvCell(value: string): string {
   return text;
 }
 
-function cellText(value: unknown): string {
+/**
+ * One field for a row value. Numbers and booleans are written as they are:
+ * a negative amount is a number, not a formula, and a prefix would turn it
+ * into text. Strings and JSON go through the formula guard.
+ */
+function field(value: unknown): string {
   if (value === null || value === undefined) return "";
-  if (typeof value === "string") return value;
-  if (typeof value === "bigint") return value.toString();
-  if (typeof value === "number" || typeof value === "boolean") {
+  if (
+    typeof value === "number" ||
+    typeof value === "bigint" ||
+    typeof value === "boolean"
+  ) {
     return String(value);
   }
-  return JSON.stringify(value);
+  if (typeof value === "string") return csvCell(value);
+  return csvCell(JSON.stringify(value));
 }
 
 /**
@@ -44,7 +52,7 @@ export function rowsToCsv(rows: readonly Record<string, unknown>[]): string {
 
   const lines = [header.map((key) => csvCell(key)).join(",")];
   for (const row of rows) {
-    lines.push(header.map((key) => csvCell(cellText(row[key]))).join(","));
+    lines.push(header.map((key) => field(row[key])).join(","));
   }
   return `${lines.join("\r\n")}\r\n`;
 }

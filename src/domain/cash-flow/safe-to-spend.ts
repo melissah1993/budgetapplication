@@ -2,6 +2,7 @@ import type {
   AccountBalance,
   AccountType,
   SafeToSpendInput,
+  SafeToSpendObligation,
   SafeToSpendLineItem,
   SafeToSpendResult,
   TransactionType,
@@ -97,19 +98,92 @@ export function staleBalanceWarning(stale: readonly StaleBalance[]): string {
 
 /**
  * A bill reserves cash when it is paid from checking or cash. A bill paid
- * from a card or other debt is reserved too, unless an active debt on that
- * account already reserves its payment: then that payment covers the bill,
- * and reserving both would count the money twice (rules.md Bills #3). An
- * unknown account is reserved, so a missing link cannot hide an obligation.
+ * from a card or other debt is reserved too; when a debt on that account
+ * also reserves a minimum, `reserveLargerCardObligation` keeps one of the
+ * two (rules.md Bills #3). An unknown account is reserved, so a missing
+ * link cannot hide an obligation.
  */
 export function billReservesCash(
   paymentAccountId: string | null,
   accountType: AccountType | null,
-  debtPaymentReserved: boolean,
 ): boolean {
   if (!paymentAccountId || accountType === null) return true;
-  if (isLiabilityType(accountType)) return !debtPaymentReserved;
+  if (isLiabilityType(accountType)) return true;
   return CASH_ACCOUNT_TYPES.has(accountType);
+}
+
+/** A debt's minimum payment, with the card or loan it is linked to. */
+export interface DebtMinimumPayment extends SafeToSpendObligation {
+  accountId: string | null;
+}
+
+/** A bill due in the horizon, with the account that pays it. */
+export interface BillDueFromAccount extends SafeToSpendObligation {
+  paymentAccountId: string | null;
+}
+
+function obligationOnly(item: SafeToSpendObligation): SafeToSpendObligation {
+  return {
+    id: item.id,
+    label: item.label,
+    amountCents: item.amountCents,
+    ...(item.dueDate === undefined ? {} : { dueDate: item.dueDate }),
+  };
+}
+
+/**
+ * rules.md Bills #3. A card with an active debt that reserves a minimum
+ * reserves the larger of that minimum and the card-paid bills due in the
+ * horizon, never both. The card's payment pays for those bills, so adding
+ * the two would count the money twice; taking the smaller would overstate
+ * Safe to Spend when the bills are more than the minimum. A tie keeps the
+ * minimum. Debts with no account, and bills on a card with no debt, are
+ * unaffected.
+ */
+export function reserveLargerCardObligation(
+  bills: readonly BillDueFromAccount[],
+  minimums: readonly DebtMinimumPayment[],
+): { bills: SafeToSpendObligation[]; minimums: SafeToSpendObligation[] } {
+  const minimumByAccount = new Map<string, bigint>();
+  for (const minimum of minimums) {
+    if (minimum.accountId === null || minimum.amountCents <= 0n) continue;
+    minimumByAccount.set(
+      minimum.accountId,
+      (minimumByAccount.get(minimum.accountId) ?? 0n) + minimum.amountCents,
+    );
+  }
+  const billsByAccount = new Map<string, bigint>();
+  for (const bill of bills) {
+    if (bill.paymentAccountId === null) continue;
+    if (!minimumByAccount.has(bill.paymentAccountId)) continue;
+    billsByAccount.set(
+      bill.paymentAccountId,
+      (billsByAccount.get(bill.paymentAccountId) ?? 0n) + bill.amountCents,
+    );
+  }
+  const billsWin = (accountId: string | null) =>
+    accountId !== null &&
+    (billsByAccount.get(accountId) ?? 0n) >
+      (minimumByAccount.get(accountId) ?? 0n);
+
+  return {
+    bills: bills
+      .filter(
+        (bill) =>
+          bill.paymentAccountId === null ||
+          !minimumByAccount.has(bill.paymentAccountId) ||
+          billsWin(bill.paymentAccountId),
+      )
+      .map(obligationOnly),
+    minimums: minimums
+      .filter(
+        (minimum) =>
+          minimum.accountId === null ||
+          !minimumByAccount.has(minimum.accountId) ||
+          !billsWin(minimum.accountId),
+      )
+      .map(obligationOnly),
+  };
 }
 
 export interface PendingCashMovement {
@@ -142,19 +216,13 @@ export function pendingAuthorizationCents(
 
 export function billsReservedFromCash<
   T extends Pick<BillRecord, "paymentAccountId">,
->(
-  bills: readonly T[],
-  accountTypeById: ReadonlyMap<string, AccountType>,
-  accountsWithReservedDebtPayment: ReadonlySet<string>,
-): T[] {
+>(bills: readonly T[], accountTypeById: ReadonlyMap<string, AccountType>): T[] {
   return bills.filter((bill) =>
     billReservesCash(
       bill.paymentAccountId,
       bill.paymentAccountId
         ? (accountTypeById.get(bill.paymentAccountId) ?? null)
         : null,
-      bill.paymentAccountId !== null &&
-        accountsWithReservedDebtPayment.has(bill.paymentAccountId),
     ),
   );
 }
