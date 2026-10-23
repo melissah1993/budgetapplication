@@ -323,7 +323,7 @@ Goal-Safe Spend (spending guidance that accounts for goal delay) is a future con
 
 ## Deferred (not in Sprint 1 schema)
 
-- `debt_rate_history` — required before any debt-goal forecast can be interest-aware (`rules.md` Debt #3). Until it ships (targeted for the Sprint 7 debt engine, alongside `debt-optimizer.ts`), debt-payoff goals expose linkage and actual funded amount only — no trajectory/forecast.
+- Debt-payoff goal forecasts still wait on the interest-aware payoff estimate. `debt_rate_history` now stores every APR with its effective date (`rules.md` Debt #3); `debts.apr_basis_points` is the rate in force when the debt was last saved; the app reads the rate in force from the history, so a future-dated rate takes effect on its date.
 - `scenarios` / `scenario_results` persistence
 - Canonical-source fields (`source`, `external_id`, `institution_name`, `balance_as_of`), `bank_connections`, and the non-exposed `private.plaid_items` — designed in `privacy-architecture.md` §5, added in Phase 2 (fields) and with the Plaid proof of concept (tables)
 - Multi-currency columns

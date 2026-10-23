@@ -515,16 +515,56 @@ export type Database = {
           },
         ]
       }
+      debt_rate_history: {
+        Row: {
+          apr_basis_points: number
+          created_at: string
+          debt_id: string
+          effective_on: string
+          id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          apr_basis_points: number
+          created_at?: string
+          debt_id: string
+          effective_on: string
+          id?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          apr_basis_points?: number
+          created_at?: string
+          debt_id?: string
+          effective_on?: string
+          id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "debt_rate_history_debt_fkey"
+            columns: ["user_id", "debt_id"]
+            isOneToOne: false
+            referencedRelation: "debts"
+            referencedColumns: ["user_id", "id"]
+          },
+        ]
+      }
       debts: {
         Row: {
           account_id: string | null
           apr_basis_points: number
           balance_cents: number
           created_at: string
+          debt_type: string
           id: string
           is_active: boolean
           minimum_payment_cents: number
           name: string
+          paid_on: string | null
           updated_at: string
           user_id: string
         }
@@ -533,10 +573,12 @@ export type Database = {
           apr_basis_points: number
           balance_cents: number
           created_at?: string
+          debt_type?: string
           id?: string
           is_active?: boolean
           minimum_payment_cents: number
           name: string
+          paid_on?: string | null
           updated_at?: string
           user_id: string
         }
@@ -545,20 +587,22 @@ export type Database = {
           apr_basis_points?: number
           balance_cents?: number
           created_at?: string
+          debt_type?: string
           id?: string
           is_active?: boolean
           minimum_payment_cents?: number
           name?: string
+          paid_on?: string | null
           updated_at?: string
           user_id?: string
         }
         Relationships: [
           {
-            foreignKeyName: "debts_account_id_fkey"
-            columns: ["account_id"]
+            foreignKeyName: "debts_account_fkey"
+            columns: ["user_id", "account_id"]
             isOneToOne: false
             referencedRelation: "financial_accounts"
-            referencedColumns: ["id"]
+            referencedColumns: ["user_id", "id"]
           },
         ]
       }
