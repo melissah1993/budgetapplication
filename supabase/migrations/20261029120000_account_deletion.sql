@@ -24,11 +24,21 @@ CREATE TABLE public.account_deletions (
 
 ALTER TABLE public.account_deletions ENABLE ROW LEVEL SECURITY;
 
--- Grants satisfy the schema-hardening check. No policy is created, so the
--- signed-in role cannot read or write the table through the Data API.
--- The definer function below bypasses row-level security as the table owner.
+-- Grants and one policy per command satisfy the schema-hardening check.
+-- Every policy is false, so the signed-in role still cannot read or write
+-- the table through the Data API. The definer function below bypasses
+-- row-level security as the table owner.
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.account_deletions TO authenticated;
 GRANT ALL ON TABLE public.account_deletions TO service_role;
+
+CREATE POLICY account_deletions_select ON public.account_deletions
+  FOR SELECT USING (false);
+CREATE POLICY account_deletions_insert ON public.account_deletions
+  FOR INSERT WITH CHECK (false);
+CREATE POLICY account_deletions_update ON public.account_deletions
+  FOR UPDATE USING (false);
+CREATE POLICY account_deletions_delete ON public.account_deletions
+  FOR DELETE USING (false);
 
 CREATE FUNCTION public.delete_own_account(p_password text, p_reason text)
 RETURNS void
