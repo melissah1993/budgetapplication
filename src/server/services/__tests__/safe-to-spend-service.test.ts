@@ -4,6 +4,7 @@ import type { AccountsRepository } from "@/server/repositories/accounts-reposito
 import type { ProfilesRepository } from "@/server/repositories/profiles-repository";
 import type { BillsRepository } from "@/server/repositories/bills-repository";
 import type { DebtsRepository } from "@/server/repositories/debts-repository";
+import type { DebtMinimumPayment } from "@/domain/cash-flow/safe-to-spend";
 import type { FundedBill as BillRecord } from "@/domain/cash-flow/bill-funding";
 import type {
   PayScheduleRecord,
@@ -101,15 +102,13 @@ class FakeDebtsRepository implements DebtsRepository {
   constructor(
     private readonly debts: { accountId: string; minimumCents: bigint }[] = [],
   ) {}
-  async listMinimumPaymentsDue(): Promise<SafeToSpendObligation[]> {
+  async listMinimumPaymentsDue(): Promise<DebtMinimumPayment[]> {
     return this.debts.map((debt, index) => ({
       id: `77777777-7777-4777-8777-${String(index).padStart(12, "0")}`,
       label: "Card minimum payment",
       amountCents: debt.minimumCents,
+      accountId: debt.accountId,
     }));
-  }
-  async listAccountsWithReservedPayment(): Promise<Set<string>> {
-    return new Set(this.debts.map((debt) => debt.accountId));
   }
   async listDebts() {
     return [];
@@ -441,11 +440,22 @@ describe("SafeToSpendService.assess", () => {
     expect(assessment.result.nextPaycheckDate).toBe("2026-08-15");
   });
 
-  it("withholds the amount once every input exists until it is released", async () => {
-    expect(await assessWith({ releaseAmount: undefined })).toEqual({
-      status: "available",
-      result: expect.anything(),
-    });
+  it("releases the amount once every input exists", async () => {
+    const released = await new SafeToSpendService(
+      new FakeAccountsRepository([checking]),
+      new FakeProfilesRepository(0n),
+      new FakeBillsRepository([rent]),
+      new FakeDebtsRepository(),
+      new FakePaychecksRepository(),
+      new FakeGoalsRepository(),
+    ).assess("user-1", horizon);
+
+    expect(released.status).toBe("available");
+    if (released.status !== "available") return;
+    expect(released.result.amountCents).toBe(110_000n);
+  });
+
+  it("can still withhold the amount when release is turned off", async () => {
     const withheld = await new SafeToSpendService(
       new FakeAccountsRepository([checking]),
       new FakeProfilesRepository(0n),
@@ -453,6 +463,7 @@ describe("SafeToSpendService.assess", () => {
       new FakeDebtsRepository(),
       new FakePaychecksRepository(),
       new FakeGoalsRepository(),
+      { releaseAmount: false },
     ).assess("user-1", horizon);
     expect(withheld).toEqual({ status: "withheld" });
   });
@@ -601,7 +612,7 @@ describe("phase 4 inputs", () => {
       expect(result.amountCents).toBe(148_000n);
     });
 
-    it("is not reserved again once an active debt reserves the card's payment", async () => {
+    it("gives way to the card's minimum when the minimum is larger", async () => {
       const result = await phase4Service(
         accounts(),
         [streamBill],
@@ -613,6 +624,29 @@ describe("phase 4 inputs", () => {
       expect(labels).not.toContain("Stream");
       expect(labels).toContain("Card minimum payment");
       expect(result.amountCents).toBe(146_500n);
+    });
+
+    it("replaces the card's minimum when its bills are larger", async () => {
+      // $25 minimum, $300 of bills on the card before payday: $300 is held.
+      const result = await phase4Service(
+        accounts(),
+        [
+          { ...streamBill, amountCents: 20_000n },
+          monthlyBill({
+            id: "66666666-6666-4666-8666-666666666666",
+            name: "Phone",
+            amountCents: 10_000n,
+            paymentAccountId: cardId,
+          }),
+        ],
+        0n,
+        new FakeDebtsRepository([{ accountId: cardId, minimumCents: 2_500n }]),
+      ).calculate("user-1", horizon);
+
+      const labels = result.lineItems.map((item) => item.label);
+      expect(labels).toEqual(expect.arrayContaining(["Stream", "Phone"]));
+      expect(labels).not.toContain("Card minimum payment");
+      expect(result.amountCents).toBe(120_000n);
     });
   });
 

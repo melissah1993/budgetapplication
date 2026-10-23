@@ -1,10 +1,12 @@
-import type { SafeToSpendObligation, SafeToSpendResult } from "@/types/finance";
+import type { SafeToSpendResult } from "@/types/finance";
 import { billsDueBetween } from "@/domain/cash-flow/bills";
 import {
   billsReservedFromCash,
   calculateSafeToSpend,
   isSpendableAccount,
   pendingAuthorizationCents,
+  reserveLargerCardObligation,
+  type BillDueFromAccount,
   staleBalanceWarning,
   staleSpendableBalances,
 } from "@/domain/cash-flow/safe-to-spend";
@@ -59,13 +61,15 @@ export interface SafeToSpendHorizon {
 }
 
 /**
- * Whether the dashboard may show a Safe to Spend amount once every input
- * exists. Still off until the calculation review in Phase 6. Pending
- * authorizations are real ledger rows now (rules.md Safe to spend #13);
- * showing the number before that review would still be ahead of the check
- * the beta requires (decided 2026-10-20; reviewed again 2026-10-22).
+ * The dashboard shows a Safe to Spend amount once every input exists.
+ * Released 2026-10-23 after the Phase 6 review: the service builds the
+ * baseline formula in rules.md, line items name every term, a negative
+ * result names the obligation that crosses zero, stale balances are used
+ * and labeled, and pending authorizations are unsettled cash leaving a
+ * spendable account. The horizon is the next open paycheck. A second
+ * horizon through month end is not calculated.
  */
-export const SAFE_TO_SPEND_AMOUNT_RELEASED = false;
+export const SAFE_TO_SPEND_AMOUNT_RELEASED = true;
 
 /**
  * Composes repository reads with the pure safe-to-spend domain calculation.
@@ -219,36 +223,37 @@ export class SafeToSpendService {
 
   /**
    * Committed, active bills due from today through the end of the horizon,
-   * both inclusive, once per due date, when they are paid from checking or
-   * cash, or from a card whose payment no active debt reserves yet
-   * (rules.md Bills #3). A bill whose date has already
-   * passed this month is not counted: paying it is not tracked yet, so an
-   * overdue bill is not reserved either.
+   * both inclusive, once per due date, when they are paid from checking,
+   * cash, or a card or other debt (rules.md Bills #3). A card's bills are
+   * weighed against its debt's minimum in `calculate`. A bill whose date has
+   * already passed this month is not counted: paying it is not tracked yet,
+   * so an overdue bill is not reserved either.
    */
   private async committedBillsDue(
     userId: string,
     asOfDate: string,
     horizonEndDate: string,
-  ): Promise<SafeToSpendObligation[]> {
-    const [bills, accounts, accountsWithReservedDebtPayment] =
-      await Promise.all([
-        this.bills.listBills(userId),
-        this.accounts.listAccounts(userId),
-        this.debts.listAccountsWithReservedPayment(userId),
-      ]);
+  ): Promise<BillDueFromAccount[]> {
+    const [bills, accounts] = await Promise.all([
+      this.bills.listBills(userId),
+      this.accounts.listAccounts(userId),
+    ]);
     const accountTypeById = new Map(
       accounts.map((account) => [account.id, account.accountType]),
     );
     const reserved = billsReservedFromCash(
       bills.filter((bill) => bill.isActive && bill.isCommitted),
       accountTypeById,
-      accountsWithReservedDebtPayment,
+    );
+    const paymentAccountByBill = new Map(
+      reserved.map((bill) => [bill.id, bill.paymentAccountId]),
     );
     return billsDueBetween(reserved, asOfDate, horizonEndDate).map((due) => ({
       id: due.billId,
       label: due.name,
       amountCents: due.amountCents,
       dueDate: due.dueOn,
+      paymentAccountId: paymentAccountByBill.get(due.billId) ?? null,
     }));
   }
 
@@ -265,8 +270,8 @@ export class SafeToSpendService {
     const [
       accounts,
       requiredCashBufferCents,
-      committedBills,
-      committedMinimumDebtPayments,
+      billsDue,
+      minimumsDue,
       allocationBundle,
       recurringFundingTargets,
       confirmedIncome,
@@ -284,6 +289,11 @@ export class SafeToSpendService {
       this.confirmedIncome(userId, asOfDate),
       this.pending ? this.pending.listPending(userId) : Promise.resolve([]),
     ]);
+
+    // A card with a debt reserves its minimum or its bills, whichever is
+    // larger, never both (rules.md Bills #3).
+    const { bills: committedBills, minimums: committedMinimumDebtPayments } =
+      reserveLargerCardObligation(billsDue, minimumsDue);
 
     // Dated bucket allocations inside the horizon are the precise commitment;
     // a funding bucket's whole-period target only stands in when nothing is

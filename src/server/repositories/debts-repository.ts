@@ -1,5 +1,5 @@
 import { DEBT_TYPES, type AprRate, type DebtType } from "@/domain/debt/record";
-import type { SafeToSpendObligation } from "@/types/finance";
+import type { DebtMinimumPayment } from "@/domain/cash-flow/safe-to-spend";
 import type { AppSupabaseClient } from "@/server/supabase-client";
 
 export class DebtNotFoundError extends Error {
@@ -42,9 +42,8 @@ export interface DebtWrite {
 }
 
 export interface DebtsRepository {
-  listMinimumPaymentsDue(userId: string): Promise<SafeToSpendObligation[]>;
-  /** Accounts with an active debt whose minimum payment is reserved. */
-  listAccountsWithReservedPayment(userId: string): Promise<Set<string>>;
+  /** Active debts' minimums, each with the card or loan it is linked to. */
+  listMinimumPaymentsDue(userId: string): Promise<DebtMinimumPayment[]>;
   listDebts(userId: string): Promise<DebtRecord[]>;
   saveDebt(userId: string, input: DebtWrite): Promise<string>;
   setDebtActive(userId: string, debtId: string, active: boolean): Promise<void>;
@@ -52,12 +51,10 @@ export interface DebtsRepository {
 export class SupabaseDebtsRepository implements DebtsRepository {
   constructor(private readonly client: AppSupabaseClient) {}
 
-  async listMinimumPaymentsDue(
-    userId: string,
-  ): Promise<SafeToSpendObligation[]> {
+  async listMinimumPaymentsDue(userId: string): Promise<DebtMinimumPayment[]> {
     const { data, error } = await this.client
       .from("debts")
-      .select("id, name, minimum_payment_cents, is_active")
+      .select("id, name, minimum_payment_cents, is_active, account_id")
       .eq("user_id", userId)
       .eq("is_active", true);
 
@@ -69,27 +66,8 @@ export class SupabaseDebtsRepository implements DebtsRepository {
       id: debt.id,
       label: `${debt.name} minimum payment`,
       amountCents: BigInt(debt.minimum_payment_cents),
+      accountId: debt.account_id,
     }));
-  }
-
-  async listAccountsWithReservedPayment(userId: string): Promise<Set<string>> {
-    const { data, error } = await this.client
-      .from("debts")
-      .select("account_id")
-      .eq("user_id", userId)
-      .eq("is_active", true)
-      .gt("minimum_payment_cents", 0)
-      .not("account_id", "is", null);
-
-    if (error) {
-      throw new Error("Failed to load debts.");
-    }
-
-    return new Set(
-      (data ?? []).flatMap((debt) =>
-        debt.account_id ? [debt.account_id] : [],
-      ),
-    );
   }
 
   async listDebts(userId: string): Promise<DebtRecord[]> {

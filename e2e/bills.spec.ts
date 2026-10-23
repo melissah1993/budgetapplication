@@ -5,7 +5,7 @@ import { signUp } from "./helpers";
  * Phase 3, recurring bills (criteria 3.4 and 3.5): add bills with an
  * amount, due date, funding account, and essential or optional; see autopay
  * and funding as separate facts; see what's due before the next payday;
- * and see Safe to Spend withhold its amount once every input exists.
+ * and see Safe to Spend show its amount once every input exists.
  * Dates are relative to today; amounts are synthetic.
  */
 
@@ -178,11 +178,14 @@ test("bills record what's due, from which account, and feed Safe to Spend", asyn
   // Not due before the next payday.
   await expect(dueSoon.getByText("Car registration")).toHaveCount(0);
 
-  // --- Safe to Spend has every input, and still shows no amount -------------
+  // --- Safe to Spend: $2,500 checking, rent $1,450 due inside the horizon ---
   await page.goto("/dashboard");
-  await expect(page.getByText("Inputs on file")).toBeVisible();
+  await expect(page.getByText("Inputs on file")).toHaveCount(0);
   await expect(page.getByText("Not enough data yet")).toHaveCount(0);
-  await expect(page.getByText("until your next paycheck")).toHaveCount(0);
+  await expect(page.getByText("$1,050.00")).toBeVisible();
+  await expect(page.getByText("until your next paycheck")).toBeVisible();
+  await expect(page.getByText("Rent")).toBeVisible();
+  await expect(page.getByText("-$1,450.00")).toBeVisible();
 
   // --- Edit, pause, and delete ----------------------------------------------
   await page.goto("/bills");

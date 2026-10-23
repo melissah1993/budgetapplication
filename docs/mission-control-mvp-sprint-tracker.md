@@ -230,17 +230,17 @@ before the next paycheck.
 **Goal:** answer "How much can I safely spend right now?" with a number that
 is traceable to real balances and obligations.
 
-| Item                                                 | Status              | Notes                                                                                                                                                                                                                                               |
-| ---------------------------------------------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Calculation engine and line-item explanation         | Domain logic only   | Formula, negative results, assumptions — unit tested.                                                                                                                                                                                               |
-| Missing-data safeguard                               | Persisted and wired | No amount is shown until a spendable account, an upcoming paycheck, and a recurring bill exist (`rules.md` Safe to spend #8).                                                                                                                       |
-| Real account balances, obligations, confirmed income | Persisted and wired | Balances, the next payday, bills, and received paychecks can be entered. Bills due from today through the next payday are reserved when paid from checking or cash; one whose date has passed is not, since paying a bill isn't tracked.            |
-| Pending authorizations                               | Persisted and wired | Unsettled purchases, fees, cash withdrawals, and transfers out of checking or cash (`rules.md` Safe to spend #13). Card purchases and card or debt payments are not in that sum. Statement rows marked pending stay out of the ledger. Unit tested. |
-| Stale-data safeguard (balance age)                   | Persisted and wired | A spendable balance older than 7 days, or never confirmed, adds "based on stale data" and the projection still uses it (`rules.md` Safe to spend #11). Unit tested. The dashboard does not show the warning while the amount is withheld.           |
-| Protected savings and required cash buffer           | Persisted and wired | Emergency savings stay out of spendable cash. Settings saves `profiles.required_cash_buffer_cents`, including zero. Changing the buffer changes the calculated amount (criterion 4.9, unit tested). The dashboard still withholds the number.       |
-| Horizon in the user's timezone                       | Persisted and wired | The dashboard passes today in the user's timezone (`rules.md` Safe to spend #10). Unit tested for a late evening that is already the next UTC day (criterion 4.7).                                                                                  |
-| Dashboard integration                                | Persisted and wired | Shows what's missing, or "Inputs on file" once everything exists. The amount stays withheld (`SAFE_TO_SPEND_AMOUNT_RELEASED`, decided 2026-10-20) until the Phase 6 calculation review.                                                             |
-| Card-paid bills not reserved twice (ONB-18)          | Persisted and wired | Approved 2026-10-20 (D10), amended 2026-10-22. A card-paid bill is reserved until an active debt on that card reserves its minimum payment, then not again. Unit tested. The amount is withheld, so the line items are not on screen yet.           |
+| Item                                                 | Status              | Notes                                                                                                                                                                                                                                                                                                         |
+| ---------------------------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Calculation engine and line-item explanation         | Persisted and wired | The dashboard shows the amount and every line item. Formula, negative results, and assumptions are unit tested. Reviewed 2026-10-23 against `rules.md` Safe to spend. The horizon is the next paycheck; a month-end horizon is not calculated.                                                                |
+| Missing-data safeguard                               | Persisted and wired | No amount is shown until a spendable account, an upcoming paycheck, and a recurring bill exist (`rules.md` Safe to spend #8).                                                                                                                                                                                 |
+| Real account balances, obligations, confirmed income | Persisted and wired | Balances, the next payday, bills, and received paychecks can be entered. Bills due from today through the next payday are reserved when paid from checking or cash; one whose date has passed is not, since paying a bill isn't tracked.                                                                      |
+| Pending authorizations                               | Persisted and wired | Unsettled purchases, fees, cash withdrawals, and transfers out of checking or cash (`rules.md` Safe to spend #13). Card purchases and card or debt payments are not in that sum. Statement rows marked pending stay out of the ledger. Unit tested.                                                           |
+| Stale-data safeguard (balance age)                   | Persisted and wired | A spendable balance older than 7 days, or never confirmed, adds "based on stale data" and the projection still uses it (`rules.md` Safe to spend #11). Unit tested. The warning is shown with the amount.                                                                                                     |
+| Protected savings and required cash buffer           | Persisted and wired | Emergency savings stay out of spendable cash. Settings saves `profiles.required_cash_buffer_cents`, including zero. Changing the buffer changes the calculated amount (criterion 4.9, unit tested). The buffer is a line in the amount on the dashboard.                                                      |
+| Horizon in the user's timezone                       | Persisted and wired | The dashboard passes today in the user's timezone (`rules.md` Safe to spend #10). Unit tested for a late evening that is already the next UTC day (criterion 4.7).                                                                                                                                            |
+| Dashboard integration                                | Persisted and wired | Shows what's missing, or the amount, its line items, and any shortfall once a spendable account, an upcoming paycheck, and a recurring bill exist. Released 2026-10-23 (`SAFE_TO_SPEND_AMOUNT_RELEASED`). `e2e/bills.spec.ts`.                                                                                |
+| Card-paid bills not reserved twice (ONB-18)          | Persisted and wired | Approved 2026-10-20 (D10), amended 2026-10-22 and 2026-10-23. A card-paid bill is reserved; once an active debt on that card reserves a minimum, the larger of that minimum and the card's bills due before payday is reserved, never both. Unit tested. The line is included in the amount on the dashboard. |
 
 ---
 
@@ -249,13 +249,13 @@ is traceable to real balances and obligations.
 **Goal:** accurate balances and interest-aware payoff estimates. The advanced
 optimizer UI is not part of the beta.
 
-| Item                                  | Status              | Notes                                                                                                                                                                                                                                                                              |
-| ------------------------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Debt balances, minimum payments       | Persisted and wired | `/debts`: add and edit a balance, minimum, and APR. An active minimum is reserved from Safe to Spend. Linking a card or loan stops that account's bills being reserved as well (`rules.md` Bills #3). A debt is paid only at a zero balance. `e2e/debts.spec.ts`.                  |
-| APR with effective-dated rate changes | Persisted and wired | `debt_rate_history` keeps every rate. The rate in force is read from that history on each view, so a future-dated rate takes effect on its date; the debt row keeps the rate in force when it was last saved. `scripts/debts.integration.sql`.                                     |
-| Interest-aware payoff estimate        | Persisted and wired | `/debts` projects a payoff from the minimum payment. Interest is charged first (`rules.md` Debt #15). A payment that does not cover the month's interest has no payoff date. Five synthetic debts match an independent schedule to the cent and the month.                         |
-| Funding bucket integration            | Persisted and wired | A linked debt-payoff goal shows that debt's balance. The funding bucket's monthly amount is the payment in the payoff projection. `e2e/financial-plan.spec.ts`.                                                                                                                    |
-| Promotional balance deadlines         | Persisted and wired | `/debts` records a remaining balance and expiration on a debt. Deferred interest is flagged at 90, 60, 30, 14, and 7 days, and the flag stays up between those marks. Original amount, start date, retroactive interest, and allocation rules are not stored. `e2e/debts.spec.ts`. |
+| Item                                  | Status              | Notes                                                                                                                                                                                                                                                                                                   |
+| ------------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Debt balances, minimum payments       | Persisted and wired | `/debts`: add and edit a balance, minimum, and APR. An active minimum is reserved from Safe to Spend. Linking a card or loan reserves the larger of its minimum and that account's bills due before payday, not both (`rules.md` Bills #3). A debt is paid only at a zero balance. `e2e/debts.spec.ts`. |
+| APR with effective-dated rate changes | Persisted and wired | `debt_rate_history` keeps every rate. The rate in force is read from that history on each view, so a future-dated rate takes effect on its date; the debt row keeps the rate in force when it was last saved. `scripts/debts.integration.sql`.                                                          |
+| Interest-aware payoff estimate        | Persisted and wired | `/debts` projects a payoff from the minimum payment. Interest is charged first (`rules.md` Debt #15). A payment that does not cover the month's interest has no payoff date. Five synthetic debts match an independent schedule to the cent and the month.                                              |
+| Funding bucket integration            | Persisted and wired | A linked debt-payoff goal shows that debt's balance. The funding bucket's monthly amount is the payment in the payoff projection. `e2e/financial-plan.spec.ts`.                                                                                                                                         |
+| Promotional balance deadlines         | Persisted and wired | `/debts` records a remaining balance and expiration on a debt. Deferred interest is flagged at 90, 60, 30, 14, and 7 days, and the flag stays up between those marks. Original amount, start date, retroactive interest, and allocation rules are not stored. `e2e/debts.spec.ts`.                      |
 
 ---
 
@@ -272,7 +272,7 @@ optimizer UI is not part of the beta.
 | Security headers (CSP, frame-ancestors, referrer policy)                         | Not started |
 | Security testing against the threat model in `privacy-architecture.md` §8        | Not started |
 | Rate limits on write actions (G18)                                               | Not started |
-| Financial calculation test review                                                | Not started |
+| Financial calculation test review                                                | Reviewed    |
 | Mobile responsiveness pass                                                       | Not started |
 | Turn on `NEXT_PUBLIC_STATEMENT_ONBOARDING` in production (Vercel, then redeploy) | Not started |
 | Private alpha, then paid beta release                                            | Not started |
@@ -340,11 +340,14 @@ obligations timeline, and the onboarding hand-offs (ONB-15 to ONB-17). Phases
 in `beta-release-criteria.md` still has to be checked off. Statement-first
 onboarding stays behind `NEXT_PUBLIC_STATEMENT_ONBOARDING`, off in production.
 
-**Next task:** the Phase 6 calculation review, then release the Safe to Spend
-amount. Do not start it until asked. SEC-2, phase sign-offs, and the rest of
-Phase 6 come after that. Safe to Spend's amount stays withheld until the review.
-The ordered list with file pointers is in [agent-handoff.md](agent-handoff.md). Safe to Spend's amount stays
-withheld until the calculation review is done. Phase 0 still needs its
+**Next task:** SEC-2, the allowlist CI check for remaining single-column
+foreign keys (criterion 6.17). Then the rest of Phase 6: export, account
+deletion, the privacy policy, error scrubbing, security headers and rate
+limits, the mobile pass, and Stripe. Turning on
+`NEXT_PUBLIC_STATEMENT_ONBOARDING` in production stays last, and the user does
+it. The private alpha (criterion 6.12) needs five users and is not a code
+change.
+The ordered list with file pointers is in [agent-handoff.md](agent-handoff.md). Phase 0 still needs its
 accessibility and responsive pass. Turning on `NEXT_PUBLIC_STATEMENT_ONBOARDING` in production is
 scheduled last, just before the private alpha (Phase 6); until then
 `/imports` shows its placeholder in production.
