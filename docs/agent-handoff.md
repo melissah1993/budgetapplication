@@ -31,7 +31,7 @@ What a coding agent needs to pick up Mission Control where the last session left
 
 ## What to build next, in order
 
-Phase 6 is in progress, one pull request at a time, each stacked on the last. The Safe to Spend amount is released, and the single-column foreign-key allowlist is checked in CI. The next slice is data export (criterion 6.5). Do not turn on `NEXT_PUBLIC_STATEMENT_ONBOARDING` in production; the user does that last.
+Phase 6 is in progress, one pull request at a time, each stacked on the last. The Safe to Spend amount is released, the single-column foreign-key allowlist is checked in CI, and Settings downloads a zip of the user's data. The next slice is account deletion (criteria 6.6 and 6.14). Do not turn on `NEXT_PUBLIC_STATEMENT_ONBOARDING` in production; the user does that last.
 
 ### 1. Phase 4: make Safe to Spend trustworthy, then release it
 
@@ -58,14 +58,14 @@ A debt-payoff goal can link one debt. The card shows that debt's balance, and th
 - **SEC-2:** done. `scripts/tenant-fk-allowlist.integration.sql` is the allowlist, and it may only shrink (`privacy-architecture.md` G17, criterion 6.17).
 - **Sign-offs:** check off the criteria for Phases 1–3 in `beta-release-criteria.md` and mark them Complete.
 - **The Phase 0 accessibility and responsive pass.**
-- **CSV formula-injection** limits are domain logic only. Wire them in when exports land (Phase 6).
+- **CSV formula-injection** on export is in place. Cells that start with `=`, `+`, `-`, `@`, a tab, or a carriage return are prefixed (`rules.md` Security #8).
 
 ### 4. Phase 6: beta readiness
 
 The tracker lists it all:
 
 - Stripe for the $2/month plan, with access controls;
-- data export and account deletion, with a deletion record that outlives the account;
+- account deletion, with a deletion record that outlives the account (data export is on Settings);
 - a privacy policy that states the backup limits;
 - error monitoring that scrubs financial data;
 - security headers and rate limits (G18);
