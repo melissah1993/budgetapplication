@@ -168,7 +168,7 @@ recategorization on the same pipeline. Design and tickets:
 | Log redaction by default                                                       | Persisted and wired | ONB-0: `src/lib/logger.ts` redacts by default in every environment; `console` is a lint error elsewhere in `src/`; validation messages never repeat input values. Unit tested (G5).                                                                                                                          |
 | CSV size, row, and formula-injection limits                                    | Domain logic only   | Threat model §8. Size, row, column, and cell limits in `src/lib/csv/parse-csv.ts` (ONB-2). Cell text is never evaluated; formula escaping applies to exports (Phase 6).                                                                                                                                      |
 | Merchant rules held to the user's own buckets (G16, SEC-1)                     | Tested end-to-end   | Migration `20261023120000_tenant_scoped_rules.sql`: composite keys on `categorization_rules` (bucket, merchant) and `merchant_aliases`, and a trigger that holds every rule to one of its owner's active buckets on any write path. Cross-tenant cases in `scripts/transactions.integration.sql` pass in CI. |
-| CI check for single-column tenant keys (G17, SEC-2)                            | Not started         | An allowlist of the single-column foreign keys to user-owned rows that remain; it may only shrink. Each table's keys become composite in the migration that first lets the app write it.                                                                                                                     |
+| CI check for single-column tenant keys (G17, SEC-2)                            | Persisted and wired | `scripts/tenant-fk-allowlist.integration.sql` fails CI unless the single-column foreign keys inside `public` (other than keys to `auth.users`) match that list. The list may only shrink.                                                                                                                    |
 
 ### Statement-first onboarding
 
@@ -340,10 +340,10 @@ obligations timeline, and the onboarding hand-offs (ONB-15 to ONB-17). Phases
 in `beta-release-criteria.md` still has to be checked off. Statement-first
 onboarding stays behind `NEXT_PUBLIC_STATEMENT_ONBOARDING`, off in production.
 
-**Next task:** SEC-2, the allowlist CI check for remaining single-column
-foreign keys (criterion 6.17). Then the rest of Phase 6: export, account
-deletion, the privacy policy, error scrubbing, security headers and rate
-limits, the mobile pass, and Stripe. Turning on
+**Next task:** data export (criteria 6.5), streamed and not stored, including
+the formula-injection limits that already exist for CSV. Then account deletion,
+the privacy policy, error scrubbing, security headers and rate limits, the
+mobile pass, and Stripe. Turning on
 `NEXT_PUBLIC_STATEMENT_ONBOARDING` in production stays last, and the user does
 it. The private alpha (criterion 6.12) needs five users and is not a code
 change.
