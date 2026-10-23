@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, expectTypeOf, it } from "vitest";
+import type { Database } from "@/types/database";
 import {
   EXPORT_PAGE_SIZE,
   EXPORT_TABLES,
@@ -6,6 +7,7 @@ import {
   buildExportZip,
   exportDocument,
   readAllPages,
+  type ExportTableName,
   type ExportTables,
 } from "@/server/services/export-service";
 
@@ -64,5 +66,15 @@ describe("exportDocument", () => {
     );
     expect(zip).toContain("'=Rent");
     expect(zip).toContain('"name": "=Rent"');
+  });
+});
+
+describe("EXPORT_TABLES", () => {
+  it("names every table, so a new one cannot be left out of the export", () => {
+    /** Tables that are not the user's own data. */
+    type NotExported = never;
+    expectTypeOf<
+      Exclude<keyof Database["public"]["Tables"], ExportTableName | NotExported>
+    >().toEqualTypeOf<never>();
   });
 });
