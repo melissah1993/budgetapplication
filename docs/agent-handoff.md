@@ -45,7 +45,7 @@ Status and notes are in the tracker under Phase 4.
 
 ### 2. Phase 5: basic debt tracking
 
-`/debts` records a balance, a minimum, and an APR with history, and can link a credit card, loan, or mortgage. An active minimum is reserved from Safe to Spend. Linking the account stops that account's bills from being reserved as well, because the minimum covers them (`rules.md` Bills #3). The same screen projects a payoff from that minimum: interest is charged first, and a payment that does not cover the month's interest has no payoff date (`rules.md` Debt #15).
+`/debts` records a balance, a minimum, and an APR with history, and can link a credit card, loan, or mortgage. An active minimum is reserved from Safe to Spend. Once a debt is linked to a card or loan, Safe to Spend reserves the larger of its minimum and that account's bills due before payday, never both (`rules.md` Bills #3). The same screen projects a payoff from that minimum: interest is charged first, and a payment that does not cover the month's interest has no payoff date (`rules.md` Debt #15).
 
 A debt-payoff goal can link one debt. The card shows that debt's balance, and the payoff projection uses the funding bucket's monthly amount as the payment (`rules.md` Savings and goals #14). `goals.linked_debt_id` is a composite key.
 

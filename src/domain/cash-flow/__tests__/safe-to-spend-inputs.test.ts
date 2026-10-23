@@ -5,6 +5,7 @@ import {
   billReservesCash,
   horizonForUserToday,
   pendingAuthorizationCents,
+  reserveLargerCardObligation,
   staleBalanceWarning,
   staleSpendableBalances,
 } from "@/domain/cash-flow/safe-to-spend";
@@ -130,18 +131,95 @@ describe("pending authorizations (Safe to spend #13)", () => {
 });
 
 describe("bills paid from a card (ONB-18)", () => {
-  it("reserves checking and cash, and not savings", () => {
-    expect(billReservesCash(null, null, false)).toBe(true);
-    expect(billReservesCash("checking-id", "checking", false)).toBe(true);
-    expect(billReservesCash("cash-id", "cash", false)).toBe(true);
-    expect(billReservesCash("savings-id", "savings", false)).toBe(false);
-    expect(billReservesCash("missing-id", null, false)).toBe(true);
+  it("reserves checking, cash, and debt accounts, and not savings", () => {
+    expect(billReservesCash(null, null)).toBe(true);
+    expect(billReservesCash("checking-id", "checking")).toBe(true);
+    expect(billReservesCash("cash-id", "cash")).toBe(true);
+    expect(billReservesCash("card-id", "credit_card")).toBe(true);
+    expect(billReservesCash("loan-id", "loan")).toBe(true);
+    expect(billReservesCash("savings-id", "savings")).toBe(false);
+    expect(billReservesCash("missing-id", null)).toBe(true);
+  });
+});
+
+describe("reserveLargerCardObligation (rules.md Bills #3)", () => {
+  const bill = (id: string, accountId: string | null, cents: bigint) => ({
+    id,
+    label: id,
+    amountCents: cents,
+    dueDate: "2026-08-10",
+    paymentAccountId: accountId,
+  });
+  const minimum = (id: string, accountId: string | null, cents: bigint) => ({
+    id,
+    label: `${id} minimum payment`,
+    amountCents: cents,
+    accountId,
+  });
+  const ids = (items: { id: string }[]) => items.map((item) => item.id);
+
+  it("keeps the card's bills when they are more than its minimum", () => {
+    const result = reserveLargerCardObligation(
+      [bill("stream", "card", 20_000n), bill("phone", "card", 10_000n)],
+      [minimum("card-debt", "card", 2_500n)],
+    );
+    expect(ids(result.bills)).toEqual(["stream", "phone"]);
+    expect(result.minimums).toEqual([]);
   });
 
-  it("reserves a card-paid bill until a debt reserves the card's payment", () => {
-    expect(billReservesCash("card-id", "credit_card", false)).toBe(true);
-    expect(billReservesCash("card-id", "credit_card", true)).toBe(false);
-    expect(billReservesCash("loan-id", "loan", false)).toBe(true);
-    expect(billReservesCash("loan-id", "loan", true)).toBe(false);
+  it("keeps the minimum when it is more than the card's bills, or equal", () => {
+    expect(
+      reserveLargerCardObligation(
+        [bill("stream", "card", 2_000n)],
+        [minimum("card-debt", "card", 3_500n)],
+      ),
+    ).toEqual({
+      bills: [],
+      minimums: [
+        {
+          id: "card-debt",
+          label: "card-debt minimum payment",
+          amountCents: 3_500n,
+        },
+      ],
+    });
+    const tie = reserveLargerCardObligation(
+      [bill("stream", "card", 3_500n)],
+      [minimum("card-debt", "card", 3_500n)],
+    );
+    expect(ids(tie.bills)).toEqual([]);
+    expect(ids(tie.minimums)).toEqual(["card-debt"]);
+  });
+
+  it("weighs each card on its own and leaves other bills and debts alone", () => {
+    const result = reserveLargerCardObligation(
+      [
+        bill("rent", "checking", 145_000n),
+        bill("stream", "card-a", 20_000n),
+        bill("gym", "card-b", 1_000n),
+        bill("tolls", "card-c", 4_000n),
+      ],
+      [
+        minimum("debt-a", "card-a", 2_500n),
+        minimum("debt-b", "card-b", 3_000n),
+        minimum("loan", null, 10_000n),
+        minimum("debt-zero", "card-c", 0n),
+      ],
+    );
+    expect(ids(result.bills)).toEqual(["rent", "stream", "tolls"]);
+    expect(ids(result.minimums)).toEqual(["debt-b", "loan", "debt-zero"]);
+  });
+
+  it("returns plain obligations without the account fields", () => {
+    const result = reserveLargerCardObligation(
+      [bill("stream", "card", 20_000n)],
+      [minimum("card-debt", "card", 2_500n)],
+    );
+    expect(Object.keys(result.bills[0]!)).toEqual([
+      "id",
+      "label",
+      "amountCents",
+      "dueDate",
+    ]);
   });
 });
