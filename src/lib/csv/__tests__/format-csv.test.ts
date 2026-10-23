@@ -36,3 +36,12 @@ describe("rowsToCsv", () => {
     expect(rowsToCsv([])).toBe("");
   });
 });
+
+describe("rowsToCsv numbers", () => {
+  it("writes a negative amount as a number, and still guards text", () => {
+    const csv = rowsToCsv([
+      { amount_cents: -450, is_active: false, note: "-4.50" },
+    ]);
+    expect(csv).toBe("amount_cents,is_active,note\r\n-450,false,'-4.50\r\n");
+  });
+});
