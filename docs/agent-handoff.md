@@ -31,7 +31,7 @@ What a coding agent needs to pick up Mission Control where the last session left
 
 ## What to build next, in order
 
-Phase 6 is in progress, one pull request at a time, each stacked on the last. The Safe to Spend amount is released. The next slice is SEC-2 (criterion 6.17). Do not turn on `NEXT_PUBLIC_STATEMENT_ONBOARDING` in production; the user does that last.
+Phase 6 is in progress, one pull request at a time, each stacked on the last. The Safe to Spend amount is released, and the single-column foreign-key allowlist is checked in CI. The next slice is data export (criterion 6.5). Do not turn on `NEXT_PUBLIC_STATEMENT_ONBOARDING` in production; the user does that last.
 
 ### 1. Phase 4: make Safe to Spend trustworthy, then release it
 
@@ -55,7 +55,7 @@ A debt-payoff goal can link one debt. The card shows that debt's balance, and th
 
 ### 3. Loose ends
 
-- **SEC-2:** a CI check, with an allowlist that may only shrink, of the single-column foreign keys to user-owned rows that remain (`privacy-architecture.md` G17).
+- **SEC-2:** done. `scripts/tenant-fk-allowlist.integration.sql` is the allowlist, and it may only shrink (`privacy-architecture.md` G17, criterion 6.17).
 - **Sign-offs:** check off the criteria for Phases 1–3 in `beta-release-criteria.md` and mark them Complete.
 - **The Phase 0 accessibility and responsive pass.**
 - **CSV formula-injection** limits are domain logic only. Wire them in when exports land (Phase 6).
@@ -105,7 +105,7 @@ The tracker lists it all:
 - **Tenant-scoped foreign keys (G17):** reference `(user_id, id)`, adding a `UNIQUE (user_id, id)` on the target if it's missing.
   - Use `ON DELETE SET NULL (column)` so only that column is cleared.
   - Do this in the migration that first lets the app write the table.
-  - Still single-column: `paycheck_allocations` (not written; funding is derived), `recurring_bills.bucket_id`, `budget_periods.paycheck_id`, `goals.linked_account_id`, `debt_payments`, `goal_contributions`, `reimbursements`, and `merchant_aliases`.
+  - Still single-column, and checked by `scripts/tenant-fk-allowlist.integration.sql`: the keys named there. `merchant_aliases` is composite (SEC-1). The list may only shrink.
 - **New CHECKs on old tables** go in as `NOT VALID` when hosted rows might predate them.
 - **Write paths:**
   - Single-table features (pay schedules, bills, paychecks) write directly under RLS.
