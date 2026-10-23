@@ -214,6 +214,20 @@ export function AppShell({
             <li>
               <NavLink item={settingsItem} pathname={pathname} />
             </li>
+            <li>
+              <Link
+                href="/privacy"
+                className={styles.item}
+                title="Privacy policy"
+              >
+                <span className={styles.itemLabel}>Privacy policy</span>
+              </Link>
+            </li>
+            <li>
+              <Link href="/terms" className={styles.item} title="Terms">
+                <span className={styles.itemLabel}>Terms</span>
+              </Link>
+            </li>
           </ul>
         </nav>
 
