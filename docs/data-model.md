@@ -6,7 +6,7 @@ SQL migrations under `supabase/migrations/` are the source of truth for Postgres
 ## Principles
 
 1. UUID primary keys.
-2. Every user-owned row has `user_id` (except `profiles`, keyed by `id = auth.users.id`).
+2. Every user-owned row has `user_id` (except `profiles`, keyed by `id = auth.users.id`). `account_deletions` is not a user-owned row: it stores a hash of the user id, the time, and a reason, and has no foreign key to the user.
 3. Monetary fields use `bigint` cents.
 4. APR uses integer basis points.
 5. Timestamps stored as UTC (`timestamptz`); user timezone from `profiles.timezone` at boundaries.
@@ -17,31 +17,33 @@ SQL migrations under `supabase/migrations/` are the source of truth for Postgres
 
 ## Core entities
 
-| Table                       | Purpose                                                             |
-| --------------------------- | ------------------------------------------------------------------- |
-| `profiles`                  | User settings: timezone, `required_cash_buffer_cents`               |
-| `financial_accounts`        | Asset/liability accounts; `current_balance_cents` is a **cache**    |
-| `account_balance_snapshots` | Point-in-time balances for reconciliation / as-of reads             |
-| `budget_buckets`            | Purpose buckets (essential / discretionary / debt / savings / goal) |
-| `budget_periods`            | Monthly or paycheck budget headers                                  |
-| `budget_bucket_targets`     | Planned amount, cap, rollover per bucket per period                 |
-| `merchants`                 | Normalized merchant identity per user                               |
-| `merchant_aliases`          | Raw description patterns → merchant                                 |
-| `categorization_rules`      | Deterministic type / merchant / bucket suggestions                  |
-| `transactions`              | Typed ledger entries (committed)                                    |
-| `recurring_bills`           | Recurring obligations with estimates and paycheck strategy          |
-| `paycheck_schedules`        | Cadence + anchor for expected pay                                   |
-| `paychecks`                 | Expected vs actual paycheck instances                               |
-| `paycheck_allocations`      | Funding lines to bill / bucket / goal / debt                        |
-| `debts`                     | Revolving and installment balances                                  |
-| `debt_promotions`           | Remaining promo balance, expiration, and deferred-interest flag     |
-| `debt_payments`             | Minimum vs extra payment records                                    |
-| `goals`                     | Savings / payoff / sinking targets (evolved from `savings_goals`)   |
-| `goal_contributions`        | Explicit funding toward goals                                       |
-| `reimbursements`            | Expected vs received (partial supported)                            |
-| `imported_files`            | One row per import: neutral label, purpose, per-account coverage    |
-| `import_rows`               | Retired: accepts no rows (the preview stays in the browser)         |
-| `audit_events`              | Import commits, corrections, deletes (opaque IDs)                   |
+| Table                       | Purpose                                                                                             |
+| --------------------------- | --------------------------------------------------------------------------------------------------- |
+| `profiles`                  | User settings: timezone, `required_cash_buffer_cents`                                               |
+| `account_deletions`         | Hash of a deleted user id, the time, and a reason. No financial columns, no foreign key to the user |
+| `account_deletion_attempts` | Failed password attempts at deleting the account, per user, for the 15-minute limit                 |
+| `financial_accounts`        | Asset/liability accounts; `current_balance_cents` is a **cache**                                    |
+| `account_balance_snapshots` | Point-in-time balances for reconciliation / as-of reads                                             |
+| `budget_buckets`            | Purpose buckets (essential / discretionary / debt / savings / goal)                                 |
+| `budget_periods`            | Monthly or paycheck budget headers                                                                  |
+| `budget_bucket_targets`     | Planned amount, cap, rollover per bucket per period                                                 |
+| `merchants`                 | Normalized merchant identity per user                                                               |
+| `merchant_aliases`          | Raw description patterns → merchant                                                                 |
+| `categorization_rules`      | Deterministic type / merchant / bucket suggestions                                                  |
+| `transactions`              | Typed ledger entries (committed)                                                                    |
+| `recurring_bills`           | Recurring obligations with estimates and paycheck strategy                                          |
+| `paycheck_schedules`        | Cadence + anchor for expected pay                                                                   |
+| `paychecks`                 | Expected vs actual paycheck instances                                                               |
+| `paycheck_allocations`      | Funding lines to bill / bucket / goal / debt                                                        |
+| `debts`                     | Revolving and installment balances                                                                  |
+| `debt_promotions`           | Remaining promo balance, expiration, and deferred-interest flag                                     |
+| `debt_payments`             | Minimum vs extra payment records                                                                    |
+| `goals`                     | Savings / payoff / sinking targets (evolved from `savings_goals`)                                   |
+| `goal_contributions`        | Explicit funding toward goals                                                                       |
+| `reimbursements`            | Expected vs received (partial supported)                                                            |
+| `imported_files`            | One row per import: neutral label, purpose, per-account coverage                                    |
+| `import_rows`               | Retired: accepts no rows (the preview stays in the browser)                                         |
+| `audit_events`              | Import commits, corrections, deletes (opaque IDs)                                                   |
 
 ### Legacy (migrated, not used by app paths)
 

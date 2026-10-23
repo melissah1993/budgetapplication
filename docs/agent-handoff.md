@@ -31,7 +31,7 @@ What a coding agent needs to pick up Mission Control where the last session left
 
 ## What to build next, in order
 
-Phase 6 is in progress, one pull request at a time, each stacked on the last. The Safe to Spend amount is released, the single-column foreign-key allowlist is checked in CI, and Settings downloads a zip of the user's data. The next slice is account deletion (criteria 6.6 and 6.14). Do not turn on `NEXT_PUBLIC_STATEMENT_ONBOARDING` in production; the user does that last.
+Phase 6 is in progress, one pull request at a time, each stacked on the last. The Safe to Spend amount is released, the single-column foreign-key allowlist is checked in CI, Settings downloads a zip of the user's data, and account deletion leaves a hash, a time, and a reason. The next slice is the privacy policy and terms (criteria 6.7 and 6.15). Do not turn on `NEXT_PUBLIC_STATEMENT_ONBOARDING` in production; the user does that last.
 
 ### 1. Phase 4: make Safe to Spend trustworthy, then release it
 
@@ -65,7 +65,7 @@ A debt-payoff goal can link one debt. The card shows that debt's balance, and th
 The tracker lists it all:
 
 - Stripe for the $2/month plan, with access controls;
-- account deletion, with a deletion record that outlives the account (data export is on Settings);
+- the privacy policy and terms, including the backup limits (account deletion is on Settings);
 - a privacy policy that states the backup limits;
 - error monitoring that scrubs financial data;
 - security headers and rate limits (G18);
