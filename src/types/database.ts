@@ -39,6 +39,27 @@ export type Database = {
   }
   public: {
     Tables: {
+      account_deletions: {
+        Row: {
+          deleted_at: string
+          id: string
+          reason_code: string
+          user_id_hash: string
+        }
+        Insert: {
+          deleted_at?: string
+          id?: string
+          reason_code: string
+          user_id_hash: string
+        }
+        Update: {
+          deleted_at?: string
+          id?: string
+          reason_code?: string
+          user_id_hash?: string
+        }
+        Relationships: []
+      }
       account_balance_snapshots: {
         Row: {
           account_id: string
@@ -1549,6 +1570,10 @@ export type Database = {
       delete_import_batch: {
         Args: { p_import_id: string }
         Returns: number
+      }
+      delete_own_account: {
+        Args: { p_password: string; p_reason: string }
+        Returns: undefined
       }
       save_setup_plan: {
         Args: { p_month: number; p_plan: Json; p_year: number }

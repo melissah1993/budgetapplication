@@ -217,7 +217,7 @@ Statement-first onboarding (`statement-onboarding.md`).
 7. Imported descriptions, balances, and account identifiers must not appear in production logs.
 8. Exports must be user-initiated. The download is a zip created for that request and not stored. It contains JSON of every user-owned table and one CSV per table. Amounts are integer cents. A CSV cell that starts with `=`, `+`, `-`, `@`, a tab, or a carriage return is prefixed with a single quote so a spreadsheet does not treat it as a formula. An export that would exceed 100,000 rows in one table fails instead of sending a partial file.
 9. Destructive actions require confirmation.
-10. Data deletion must be auditable.
+10. Data deletion must be auditable. Account deletion leaves one record — a hash of the user id, the time, and a reason code — and no other row for that user.
 11. Bank credentials are never collected or stored. Bank access goes through a provider's own flow (Plaid Link).
 12. No full account or routing number is stored; the last four digits at most.
 13. Original statement files are never retained. Only normalized records are kept, and the staged rows from an import are purged after commit or abandonment.

@@ -267,7 +267,7 @@ optimizer UI is not part of the beta.
 | Subscription access controls                                                     | Not started       |
 | Privacy policy and terms, including backup retention limits                      | Not started       |
 | Data export (user-initiated, streamed, not stored)                               | Tested end-to-end |
-| Account deletion, with a deletion record that outlives the account               | Not started       |
+| Account deletion, with a deletion record that outlives the account               | Tested end-to-end |
 | Error monitoring that scrubs financial data before sending                       | Not started       |
 | Security headers (CSP, frame-ancestors, referrer policy)                         | Not started       |
 | Security testing against the threat model in `privacy-architecture.md` §8        | Not started       |
@@ -340,10 +340,10 @@ obligations timeline, and the onboarding hand-offs (ONB-15 to ONB-17). Phases
 in `beta-release-criteria.md` still has to be checked off. Statement-first
 onboarding stays behind `NEXT_PUBLIC_STATEMENT_ONBOARDING`, off in production.
 
-**Next task:** account deletion (criteria 6.6 and 6.14), with a deletion record
-of a hashed id, the time, and a reason, and no financial content. Then the
-privacy policy, error scrubbing, security headers and rate limits, the
-mobile pass, and Stripe. Turning on
+**Next task:** the privacy policy and terms (criteria 6.7 and 6.15), linked from
+sign-up and the footer, stating what is collected, what is never collected,
+retention, and the backup limits. Then error scrubbing, security headers and
+rate limits, the mobile pass, and Stripe. Turning on
 `NEXT_PUBLIC_STATEMENT_ONBOARDING` in production stays last, and the user does
 it. The private alpha (criterion 6.12) needs five users and is not a code
 change.
