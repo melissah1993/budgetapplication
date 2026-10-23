@@ -39,6 +39,24 @@ export type Database = {
   }
   public: {
     Tables: {
+      account_deletion_attempts: {
+        Row: {
+          failed_count: number
+          user_id: string
+          window_started_at: string
+        }
+        Insert: {
+          failed_count?: number
+          user_id: string
+          window_started_at?: string
+        }
+        Update: {
+          failed_count?: number
+          user_id?: string
+          window_started_at?: string
+        }
+        Relationships: []
+      }
       account_deletions: {
         Row: {
           deleted_at: string
@@ -1573,7 +1591,7 @@ export type Database = {
       }
       delete_own_account: {
         Args: { p_password: string; p_reason: string }
-        Returns: undefined
+        Returns: string
       }
       save_setup_plan: {
         Args: { p_month: number; p_plan: Json; p_year: number }

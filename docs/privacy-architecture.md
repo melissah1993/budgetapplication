@@ -228,11 +228,11 @@ Manual, CSV, and Plaid records share one model. The source of a record changes h
 
 **Account deletion.** The user confirms by re-entering their password (`rules.md` Security #9 and #10).
 
-1. The password is checked inside `delete_own_account`. A wrong password changes nothing.
+1. The password is checked inside `delete_own_account`. A wrong password deletes nothing and adds one to a failed-attempt count in `account_deletion_attempts`. Five failures in 15 minutes refuse deletion, even with the right password, until the window ends. The function runs with an empty `search_path` and qualifies every name.
 2. There is no bank connection to disconnect yet. A future connection row has to reference `auth.users` with `ON DELETE CASCADE`. Revoking a provider token is the Plaid step, which is not built.
 3. A row is written to `account_deletions` with no foreign key to the user: the SHA-256 hex of the user id, the time, and the reason code `user_requested`. The table has no other columns (closes G7).
 4. The auth user is deleted in the same transaction. `ON DELETE CASCADE` removes every user-owned row, including `audit_events`.
-5. The user is signed out and shown a confirmation. When `ACCOUNT_DELETION_SMTP_HOST` is set, the same confirmation is emailed. The message has no balance, description, or account number. Until that host is set, the on-screen confirmation is the notice the user receives.
+5. The user is signed out and shown a confirmation on the sign-in page. No email is sent: the app has no mail sender of its own, and the confirmation needs none.
 
 **Backup limitations** (to state plainly in the privacy policy). Supabase keeps database backups on its own schedule: daily backups for a set number of days on paid plans, or point-in-time recovery if enabled. Deleted data stays in those backups until they age out, and cannot be removed from them selectively. Backups are encrypted, access-controlled by the provider, and used only for disaster recovery. A restore from backup re-applies pending deletions before the service reopens. Check the exact retention window on the project's plan and keep this document and the policy in step with it.
 
