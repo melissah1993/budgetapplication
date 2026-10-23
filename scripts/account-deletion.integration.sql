@@ -61,9 +61,10 @@ SELECT set_config(
   true
 );
 SET LOCAL ROLE authenticated;
-SELECT pg_temp.expect_error(
-  $$SELECT public.delete_own_account('wrong-password', 'user_requested')$$,
-  'wrong password'
+SELECT pg_temp.expect_true(
+  public.delete_own_account('wrong-password', 'user_requested')
+    = 'password_mismatch',
+  'a wrong password returns password_mismatch'
 );
 SELECT pg_temp.expect_error(
   $$SELECT public.delete_own_account('not-a-real-password', 'other')$$,
@@ -79,6 +80,14 @@ SELECT pg_temp.expect_true(
 SELECT pg_temp.expect_true(
   (SELECT count(*) = 0 FROM public.account_deletions),
   'failed attempts write no deletion record'
+);
+SELECT pg_temp.expect_true(
+  (
+    SELECT p.proconfig = ARRAY['search_path=""']
+    FROM pg_proc p
+    WHERE p.oid = 'public.delete_own_account(text, text)'::regprocedure
+  ),
+  'the definer function resolves no unqualified name'
 );
 SELECT pg_temp.expect_true(
   EXISTS (
@@ -113,6 +122,67 @@ SELECT pg_temp.expect_error(
 RESET ROLE;
 COMMIT;
 
+-- The wrong password above is recorded, and the signed-in role cannot see
+-- or reset that count.
+SELECT pg_temp.expect_true(
+  (
+    SELECT failed_count = 1
+    FROM public.account_deletion_attempts
+    WHERE user_id = :'user_a'
+  ),
+  'a wrong password is counted'
+);
+
+BEGIN;
+SELECT set_config(
+  'request.jwt.claims',
+  json_build_object('sub', :'user_a', 'role', 'authenticated')::text,
+  true
+);
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.expect_true(
+  (SELECT count(*) = 0 FROM public.account_deletion_attempts),
+  'a signed-in user cannot read the attempt count'
+);
+DELETE FROM public.account_deletion_attempts;
+RESET ROLE;
+COMMIT;
+
+SELECT pg_temp.expect_true(
+  EXISTS (
+    SELECT 1 FROM public.account_deletion_attempts WHERE user_id = :'user_a'
+  ),
+  'a signed-in user cannot delete the attempt count'
+);
+
+-- Five failures in the window lock deletion, even with the right password.
+BEGIN;
+SELECT set_config(
+  'request.jwt.claims',
+  json_build_object('sub', :'user_a', 'role', 'authenticated')::text,
+  true
+);
+SET LOCAL ROLE authenticated;
+SELECT public.delete_own_account('wrong-password', 'user_requested')
+FROM generate_series(1, 4);
+SELECT pg_temp.expect_true(
+  public.delete_own_account('not-a-real-password', 'user_requested')
+    = 'too_many_attempts',
+  'the right password is refused while locked'
+);
+RESET ROLE;
+COMMIT;
+
+SELECT pg_temp.expect_true(
+  EXISTS (SELECT 1 FROM auth.users WHERE id = :'user_a'),
+  'a locked attempt keeps the auth user'
+);
+
+-- The window passes, so the next attempt is checked again.
+UPDATE public.account_deletion_attempts
+SET window_started_at = now() - interval '16 minutes'
+WHERE user_id = :'user_a';
+
 -- The password matches, so the user and every owned row go away.
 BEGIN;
 SELECT set_config(
@@ -121,9 +191,20 @@ SELECT set_config(
   true
 );
 SET LOCAL ROLE authenticated;
-SELECT public.delete_own_account('not-a-real-password', 'user_requested');
+SELECT pg_temp.expect_true(
+  public.delete_own_account('not-a-real-password', 'user_requested')
+    = 'deleted',
+  'the right password returns deleted'
+);
 RESET ROLE;
 COMMIT;
+
+SELECT pg_temp.expect_true(
+  NOT EXISTS (
+    SELECT 1 FROM public.account_deletion_attempts WHERE user_id = :'user_a'
+  ),
+  'the attempt count goes with the user'
+);
 
 SELECT pg_temp.expect_true(
   NOT EXISTS (SELECT 1 FROM auth.users WHERE id = :'user_a'),
