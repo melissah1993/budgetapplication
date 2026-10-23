@@ -166,7 +166,7 @@ recategorization on the same pipeline. Design and tickets:
 | Neutral import label instead of the file name                                  | Persisted and wired | ONB-1: `imported_files.label` is required and a CHECK keeps `filename` null; covered by `scripts/imports.integration.sql` (G3).                                                                                                                                                                              |
 | Import consent notice                                                          | Tested end-to-end   | "What we keep", before any file is chosen (ONB-10, G9). Covered by `e2e/statement-onboarding.spec.ts`; behind the onboarding flag.                                                                                                                                                                           |
 | Log redaction by default                                                       | Persisted and wired | ONB-0: `src/lib/logger.ts` redacts by default in every environment; `console` is a lint error elsewhere in `src/`; validation messages never repeat input values. Unit tested (G5).                                                                                                                          |
-| CSV size, row, and formula-injection limits                                    | Domain logic only   | Threat model §8. Size, row, column, and cell limits in `src/lib/csv/parse-csv.ts` (ONB-2). Cell text is never evaluated; formula escaping applies to exports (Phase 6).                                                                                                                                      |
+| CSV size, row, and formula-injection limits                                    | Persisted and wired | Threat model §8. Size, row, column, and cell limits in `src/lib/csv/parse-csv.ts` (ONB-2). Cell text is never evaluated. Export cells that start with `=`, `+`, `-`, `@`, a tab, or a carriage return are prefixed (`rules.md` Security #8).                                                                 |
 | Merchant rules held to the user's own buckets (G16, SEC-1)                     | Tested end-to-end   | Migration `20261023120000_tenant_scoped_rules.sql`: composite keys on `categorization_rules` (bucket, merchant) and `merchant_aliases`, and a trigger that holds every rule to one of its owner's active buckets on any write path. Cross-tenant cases in `scripts/transactions.integration.sql` pass in CI. |
 | CI check for single-column tenant keys (G17, SEC-2)                            | Persisted and wired | `scripts/tenant-fk-allowlist.integration.sql` fails CI unless the single-column foreign keys inside `public` (other than keys to `auth.users`) match that list. The list may only shrink.                                                                                                                    |
 
@@ -261,21 +261,21 @@ optimizer UI is not part of the beta.
 
 ## Phase 6 — Beta Readiness
 
-| Item                                                                             | Status      |
-| -------------------------------------------------------------------------------- | ----------- |
-| Stripe subscriptions, $2/month founding-member plan                              | Not started |
-| Subscription access controls                                                     | Not started |
-| Privacy policy and terms, including backup retention limits                      | Not started |
-| Data export (user-initiated, streamed, not stored)                               | Not started |
-| Account deletion, with a deletion record that outlives the account               | Not started |
-| Error monitoring that scrubs financial data before sending                       | Not started |
-| Security headers (CSP, frame-ancestors, referrer policy)                         | Not started |
-| Security testing against the threat model in `privacy-architecture.md` §8        | Not started |
-| Rate limits on write actions (G18)                                               | Not started |
-| Financial calculation test review                                                | Reviewed    |
-| Mobile responsiveness pass                                                       | Not started |
-| Turn on `NEXT_PUBLIC_STATEMENT_ONBOARDING` in production (Vercel, then redeploy) | Not started |
-| Private alpha, then paid beta release                                            | Not started |
+| Item                                                                             | Status            |
+| -------------------------------------------------------------------------------- | ----------------- |
+| Stripe subscriptions, $2/month founding-member plan                              | Not started       |
+| Subscription access controls                                                     | Not started       |
+| Privacy policy and terms, including backup retention limits                      | Not started       |
+| Data export (user-initiated, streamed, not stored)                               | Tested end-to-end |
+| Account deletion, with a deletion record that outlives the account               | Not started       |
+| Error monitoring that scrubs financial data before sending                       | Not started       |
+| Security headers (CSP, frame-ancestors, referrer policy)                         | Not started       |
+| Security testing against the threat model in `privacy-architecture.md` §8        | Not started       |
+| Rate limits on write actions (G18)                                               | Not started       |
+| Financial calculation test review                                                | Reviewed          |
+| Mobile responsiveness pass                                                       | Not started       |
+| Turn on `NEXT_PUBLIC_STATEMENT_ONBOARDING` in production (Vercel, then redeploy) | Not started       |
+| Private alpha, then paid beta release                                            | Not started       |
 
 Do not start Stripe work before Phases 1–5 meet their criteria.
 
@@ -340,9 +340,9 @@ obligations timeline, and the onboarding hand-offs (ONB-15 to ONB-17). Phases
 in `beta-release-criteria.md` still has to be checked off. Statement-first
 onboarding stays behind `NEXT_PUBLIC_STATEMENT_ONBOARDING`, off in production.
 
-**Next task:** data export (criteria 6.5), streamed and not stored, including
-the formula-injection limits that already exist for CSV. Then account deletion,
-the privacy policy, error scrubbing, security headers and rate limits, the
+**Next task:** account deletion (criteria 6.6 and 6.14), with a deletion record
+of a hashed id, the time, and a reason, and no financial content. Then the
+privacy policy, error scrubbing, security headers and rate limits, the
 mobile pass, and Stripe. Turning on
 `NEXT_PUBLIC_STATEMENT_ONBOARDING` in production stays last, and the user does
 it. The private alpha (criterion 6.12) needs five users and is not a code

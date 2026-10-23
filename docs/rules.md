@@ -215,7 +215,7 @@ Statement-first onboarding (`statement-onboarding.md`).
 5. Row-level security must protect every user-owned table.
 6. Server authorization is required in addition to RLS.
 7. Imported descriptions, balances, and account identifiers must not appear in production logs.
-8. Exports must be user-initiated.
+8. Exports must be user-initiated. The download is a zip created for that request and not stored. It contains JSON of every user-owned table and one CSV per table. Amounts are integer cents. A CSV cell that starts with `=`, `+`, `-`, `@`, a tab, or a carriage return is prefixed with a single quote so a spreadsheet does not treat it as a formula. An export that would exceed 100,000 rows in one table fails instead of sending a partial file.
 9. Destructive actions require confirmation.
 10. Data deletion must be auditable.
 11. Bank credentials are never collected or stored. Bank access goes through a provider's own flow (Plaid Link).

@@ -1,5 +1,6 @@
 import { AppearanceToggle } from "@/components/settings/appearance-toggle";
 import { CashBufferForm } from "@/components/settings/cash-buffer-form";
+import { DataExport } from "@/components/settings/data-export";
 import { PageHeader } from "@/components/ui/page-header";
 import { PlannedFeature } from "@/components/ui/planned-feature";
 import { readColorMode } from "@/lib/theme/read-color-mode";
@@ -32,6 +33,10 @@ export default async function SettingsPage() {
 
       <div style={{ marginBottom: "var(--mc-space-5)" }}>
         <CashBufferForm initialCents={bufferCents.toString()} />
+      </div>
+
+      <div style={{ marginBottom: "var(--mc-space-5)" }}>
+        <DataExport />
       </div>
 
       <PlannedFeature
