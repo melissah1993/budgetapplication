@@ -69,6 +69,14 @@ jobs:
             psql -U postgres -d postgres -v ON_ERROR_STOP=1 \
             < scripts/schema-hardening.integration.sql
 
+      # Criterion 6.17: single-column foreign keys to user-owned rows must
+      # match an allowlist that may only shrink.
+      - name: Tenant foreign-key allowlist
+        run: |
+          docker exec -i supabase_db_mission-control \
+            psql -U postgres -d postgres -v ON_ERROR_STOP=1 \
+            < scripts/tenant-fk-allowlist.integration.sql
+
       # F4 / F5 / F13 / F16: setup saves atomically (and not at all on failure
       # or across tenants), a new month is materialized from the recurring plan
       # without rewriting earlier months, and bucket and goal writes (create,
