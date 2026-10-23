@@ -507,11 +507,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "debt_promotions_debt_id_fkey"
-            columns: ["debt_id"]
+            foreignKeyName: "debt_promotions_debt_fkey"
+            columns: ["user_id", "debt_id"]
             isOneToOne: false
             referencedRelation: "debts"
-            referencedColumns: ["id"]
+            referencedColumns: ["user_id", "id"]
           },
         ]
       }

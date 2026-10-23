@@ -2,7 +2,7 @@
 
 What a coding agent needs to pick up Mission Control where the last session left off: where things stand, what to build next, and the conventions and traps that aren't obvious from the code.
 
-**As of 2026-10-22, Phase 5 debts are being recorded.** `main` before this change was `a7fc49d` (PR #59). Status per item lives in [mission-control-mvp-sprint-tracker.md](mission-control-mvp-sprint-tracker.md); this file explains it and says how to work.
+**As of 2026-10-22, Phase 5 is implemented** on stacked pull requests that are not merged. `main` before this change was `a7fc49d` (PR #59). Status per item lives in [mission-control-mvp-sprint-tracker.md](mission-control-mvp-sprint-tracker.md); this file explains it and says how to work.
 
 ## Read first
 
@@ -17,21 +17,21 @@ What a coding agent needs to pick up Mission Control where the last session left
 
 ## Where things stand
 
-| Phase                     | State                                                                                                                                                                                                                                                                                        |
-| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0 Design system           | Built: tokens, theme, primitives, shell, money inputs (`CurrencyInput`, `PercentageInput`), the shared `Money` display, grouped amounts. **Open:** the accessibility and responsive pass.                                                                                                    |
-| 1 Financial plan          | Built and tested end to end (setup, Budgets, Goals, dashboard). **Not signed off:** each criterion still has to be checked off.                                                                                                                                                              |
-| 2 Accounts + transactions | Built and tested end to end: accounts, statement-first onboarding (ONB-0 to ONB-14, behind `NEXT_PUBLIC_STATEMENT_ONBOARDING`, **off in production**), `/imports`, the `/transactions` ledger, audited corrections. Not signed off.                                                          |
-| 3 Paychecks + bills       | Built and tested end to end: pay schedules, paydays marked received or skipped, recurring bills, bills assigned to paychecks, the obligations timeline, and the onboarding hand-offs (ONB-15 to ONB-17).                                                                                     |
-| 4 Safe to Spend           | Horizon, stale balances, card-paid bills, the cash buffer, and pending authorizations are in. **The amount is still withheld**: `SAFE_TO_SPEND_AMOUNT_RELEASED = false` in `src/server/services/safe-to-spend-service.ts`. The dashboard says "Inputs on file" until the calculation review. |
-| 5 Debts                   | `/debts` records a balance, minimum, and APR history, and shows an interest-aware payoff projection. A linked debt-payoff goal reads that debt and its funding bucket. Promo warnings are still open. The Safe to Spend amount is still withheld.                                            |
-| 6 Beta readiness          | Not started.                                                                                                                                                                                                                                                                                 |
+| Phase                     | State                                                                                                                                                                                                                                                                                                                                                                            |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0 Design system           | Built: tokens, theme, primitives, shell, money inputs (`CurrencyInput`, `PercentageInput`), the shared `Money` display, grouped amounts. **Open:** the accessibility and responsive pass.                                                                                                                                                                                        |
+| 1 Financial plan          | Built and tested end to end (setup, Budgets, Goals, dashboard). **Not signed off:** each criterion still has to be checked off.                                                                                                                                                                                                                                                  |
+| 2 Accounts + transactions | Built and tested end to end: accounts, statement-first onboarding (ONB-0 to ONB-14, behind `NEXT_PUBLIC_STATEMENT_ONBOARDING`, **off in production**), `/imports`, the `/transactions` ledger, audited corrections. Not signed off.                                                                                                                                              |
+| 3 Paychecks + bills       | Built and tested end to end: pay schedules, paydays marked received or skipped, recurring bills, bills assigned to paychecks, the obligations timeline, and the onboarding hand-offs (ONB-15 to ONB-17).                                                                                                                                                                         |
+| 4 Safe to Spend           | Horizon, stale balances, card-paid bills, the cash buffer, and pending authorizations are in. **The amount is still withheld**: `SAFE_TO_SPEND_AMOUNT_RELEASED = false` in `src/server/services/safe-to-spend-service.ts`. The dashboard says "Inputs on file" until the calculation review.                                                                                     |
+| 5 Debts                   | `/debts` records a balance, minimum, and APR history, shows an interest-aware payoff projection, and flags deferred-interest balances at 90, 60, 30, 14, and 7 days. A linked debt-payoff goal reads that debt and its funding bucket. Original promo amount, start date, retroactive interest, and allocation rules are not stored. The Safe to Spend amount is still withheld. |
+| 6 Beta readiness          | Not started.                                                                                                                                                                                                                                                                                                                                                                     |
 
 ---
 
 ## What to build next, in order
 
-The current work is the rest of Phase 5. The Safe to Spend amount stays withheld until the calculation review.
+Phase 5 is implemented on stacked pull requests that are not merged yet. The next work is the Phase 6 calculation review. Do not start it until asked. The Safe to Spend amount stays withheld until that review.
 
 ### 1. Phase 4: make Safe to Spend trustworthy, then release it
 
@@ -49,11 +49,9 @@ Status and notes are in the tracker under Phase 4.
 
 A debt-payoff goal can link one debt. The card shows that debt's balance, and the payoff projection uses the funding bucket's monthly amount as the payment (`rules.md` Savings and goals #14). `goals.linked_debt_id` is a composite key.
 
-Still open:
+`/debts` also records a promotional balance: remaining amount, expiration, and whether it is deferred interest. Deferred interest is flagged at 90, 60, 30, 14, and 7 days, and the flag stays up between those marks (`rules.md` Promotional financing #3). `debt_promotions.debt_id` is a composite key. Original amount, start date, estimated retroactive interest, and payment allocation rules are not stored (`rules.md` Promotional financing #1, #4, and #5).
 
-- **Promotional deadlines** on the debt screen (the warning function exists; it does not yet flag 90, 60, 30, 14, and 7 days). `debt_promotions` is not written by the app yet.
-
-`src/domain/debt/` has tested logic for promotions and the optimizer. The optimizer UI is post-beta.
+`src/domain/debt/` has tested logic for the optimizer. The optimizer UI is post-beta. Phase 5 criteria 5.1–5.8 are implemented. Do not start Phase 6 until asked.
 
 ### 3. Loose ends
 
@@ -107,7 +105,7 @@ The tracker lists it all:
 - **Tenant-scoped foreign keys (G17):** reference `(user_id, id)`, adding a `UNIQUE (user_id, id)` on the target if it's missing.
   - Use `ON DELETE SET NULL (column)` so only that column is cleared.
   - Do this in the migration that first lets the app write the table.
-  - Still single-column: `paycheck_allocations` (not written; funding is derived), `recurring_bills.bucket_id`, `budget_periods.paycheck_id`, `goals.linked_account_id` and `linked_debt_id`, `debts.account_id`, `debt_promotions`, `debt_payments`, `goal_contributions`, `reimbursements`.
+  - Still single-column: `paycheck_allocations` (not written; funding is derived), `recurring_bills.bucket_id`, `budget_periods.paycheck_id`, `goals.linked_account_id`, `debt_payments`, `goal_contributions`, `reimbursements`, and `merchant_aliases`.
 - **New CHECKs on old tables** go in as `NOT VALID` when hosted rows might predate them.
 - **Write paths:**
   - Single-table features (pay schedules, bills, paychecks) write directly under RLS.
