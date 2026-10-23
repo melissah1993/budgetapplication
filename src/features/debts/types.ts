@@ -44,6 +44,8 @@ export interface DebtView {
   active: boolean;
   /** Older rates, newest first, not including the one in force. */
   earlierRates: DebtRateView[];
+  /** A projection from the minimum payment. Absent when the balance is zero. */
+  payoffLabel: string | null;
   /** Rates that take effect after today, soonest first. */
   scheduledRates: DebtRateView[];
   form: DebtFormValues;

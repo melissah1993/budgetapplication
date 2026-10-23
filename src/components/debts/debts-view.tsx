@@ -81,6 +81,9 @@ export function DebtsView({ debts, accountOptions, today }: DebtsViewModel) {
                       {debt.minimumLabel} minimum · {debt.aprLabel} APR
                       {debt.accountLabel ? ` · ${debt.accountLabel}` : ""}
                     </p>
+                    {debt.payoffLabel ? (
+                      <p className={styles.meta}>{debt.payoffLabel}</p>
+                    ) : null}
                     {debt.earlierRates.length > 0 ? (
                       <p className={styles.meta}>
                         Earlier rates kept:{" "}

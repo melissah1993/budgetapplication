@@ -167,6 +167,7 @@ Statement-first onboarding (`statement-onboarding.md`).
 12. New purchases after payoff must be tracked as regression.
 13. “Payments made” is not equivalent to “debt reduced.”
 14. When a debt-purpose bucket funds more than one debt-payoff goal, the debt optimizer — not a stored bucket-goal split — determines how the bucket's pooled recurring amount is allocated across those debts (see Savings and goals #13).
+15. A payoff estimate charges interest before any of the payment reduces the balance. Monthly interest is the balance times the APR divided by 12, rounded to the nearest cent, and half a cent rounds up. The estimate uses the rate in force on the as-of date and assumes that rate, the payment, and a balance with no new charges all stay the same. A payment that does not exceed that month's interest does not pay the debt off, and the estimate does not invent a date. This is a projection for one debt. A debt-payoff goal's forecast is separate.
 
 ## Promotional financing
 

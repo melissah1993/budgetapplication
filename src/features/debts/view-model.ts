@@ -1,3 +1,4 @@
+import { estimatePayoff } from "@/domain/debt/payoff";
 import {
   aprInForce,
   isLinkableDebtAccount,
@@ -14,8 +15,50 @@ import {
 import { centsToDollarInput } from "@/lib/money/parse";
 import { DEBT_TYPE_OPTIONS, type DebtView, type DebtsViewModel } from "./types";
 
+const MONTHS = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+
 const typeLabel = (type: DebtType) =>
   DEBT_TYPE_OPTIONS.find((option) => option.value === type)?.label ?? "Other";
+
+function monthYear(isoDate: string): string {
+  const [year, month] = isoDate.split("-");
+  return `${MONTHS[Number(month) - 1]} ${year}`;
+}
+
+function payoffLabel(
+  debt: DebtRecord,
+  aprBasisPoints: number,
+  today: string,
+): string | null {
+  const estimate = estimatePayoff({
+    balanceCents: debt.balanceCents,
+    aprBasisPoints,
+    paymentCents: debt.minimumPaymentCents,
+    asOfDate: today,
+  });
+  if (estimate.status === "paid") return null;
+  if (estimate.status === "never") {
+    if (estimate.reason === "beyond_horizon") {
+      return "This payment does not pay the debt off within 100 years, so no payoff date is shown. This is a projection, and it assumes the payment and today's rate stay the same, with no new charges.";
+    }
+    return `This payment does not cover the month's interest (${formatCents(estimate.monthlyInterestCents)}), so it does not pay this debt off. No payoff date is shown. This is a projection, and it assumes the payment and today's rate stay the same, with no new charges.`;
+  }
+  const monthWord = estimate.months === 1 ? "month" : "months";
+  return `Estimated payoff in ${estimate.months} ${monthWord} (${monthYear(estimate.payoffDate)}), about ${formatCents(estimate.totalInterestCents)} in interest, if the ${formatCents(debt.minimumPaymentCents)} payment and today's rate stay the same and there are no new charges.`;
+}
 
 function debtView(
   debt: DebtRecord,
@@ -58,6 +101,7 @@ function debtView(
     active: debt.isActive,
     earlierRates,
     scheduledRates,
+    payoffLabel: payoffLabel(debt, aprBasisPoints, today),
     form: {
       id: debt.id,
       name: debt.name,

@@ -149,6 +149,8 @@ Each debt should include:
 - payoff strategy,
 - and target date.
 
+A single-debt payoff estimate charges that month's interest before the payment reduces the balance (`rules.md` Debt #15). Monthly interest is `balance × APR ÷ 12`, rounded to the nearest cent, with half a cent rounding up. The rate is the one in force on the as-of date. A payment that does not exceed that interest does not produce a payoff date. The result is a projection and is not stored.
+
 ### Debt priority
 
 Debt prioritization should consider:
