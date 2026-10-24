@@ -443,6 +443,11 @@
   margin: 0;
 }
 
+.footerLinks {
+  display: flex;
+  gap: var(--mc-space-4);
+}
+
 /* ---- Responsive ---- */
 @media (max-width: 1023.98px) {
   .featureGrid {

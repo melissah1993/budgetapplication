@@ -171,6 +171,19 @@ export function LoginConsole({
               {isSignup ? "Sign in" : "Sign up"}
             </Link>
           </p>
+          {isSignup ? (
+            <p className={styles.legal}>
+              By creating an account you agree to the{" "}
+              <Link as={NextLink} href="/terms">
+                Terms
+              </Link>{" "}
+              and the{" "}
+              <Link as={NextLink} href="/privacy">
+                Privacy policy
+              </Link>
+              .
+            </p>
+          ) : null}
         </Card>
       </div>
     </main>

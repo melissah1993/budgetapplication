@@ -265,7 +265,7 @@ optimizer UI is not part of the beta.
 | -------------------------------------------------------------------------------- | ----------------- |
 | Stripe subscriptions, $2/month founding-member plan                              | Not started       |
 | Subscription access controls                                                     | Not started       |
-| Privacy policy and terms, including backup retention limits                      | Not started       |
+| Privacy policy and terms, including backup retention limits                      | Tested end-to-end |
 | Data export (user-initiated, streamed, not stored)                               | Tested end-to-end |
 | Account deletion, with a deletion record that outlives the account               | Tested end-to-end |
 | Error monitoring that scrubs financial data before sending                       | Not started       |
@@ -340,10 +340,9 @@ obligations timeline, and the onboarding hand-offs (ONB-15 to ONB-17). Phases
 in `beta-release-criteria.md` still has to be checked off. Statement-first
 onboarding stays behind `NEXT_PUBLIC_STATEMENT_ONBOARDING`, off in production.
 
-**Next task:** the privacy policy and terms (criteria 6.7 and 6.15), linked from
-sign-up and the footer, stating what is collected, what is never collected,
-retention, and the backup limits. Then error scrubbing, security headers and
-rate limits, the mobile pass, and Stripe. Turning on
+**Next task:** error monitoring that scrubs financial data (criteria 6.8 and
+6.13). Then security headers and rate limits, the mobile pass, and Stripe.
+Turning on
 `NEXT_PUBLIC_STATEMENT_ONBOARDING` in production stays last, and the user does
 it. The private alpha (criterion 6.12) needs five users and is not a code
 change.

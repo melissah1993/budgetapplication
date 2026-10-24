@@ -308,6 +308,10 @@ export function LandingPage({ colorMode }: { colorMode: ColorModePreference }) {
       <footer className={styles.footer}>
         <BrandLockup size={22} />
         <p>Projections are estimates, not guarantees.</p>
+        <p className={styles.footerLinks}>
+          <Link href="/privacy">Privacy policy</Link>
+          <Link href="/terms">Terms</Link>
+        </p>
       </footer>
     </div>
   );
