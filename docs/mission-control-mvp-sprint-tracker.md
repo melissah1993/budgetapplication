@@ -269,9 +269,9 @@ optimizer UI is not part of the beta.
 | Data export (user-initiated, streamed, not stored)                               | Tested end-to-end   |
 | Account deletion, with a deletion record that outlives the account               | Tested end-to-end   |
 | Error monitoring that scrubs financial data before sending                       | Persisted and wired |
-| Security headers (CSP, frame-ancestors, referrer policy)                         | Not started         |
-| Security testing against the threat model in `privacy-architecture.md` §8        | Not started         |
-| Rate limits on write actions (G18)                                               | Not started         |
+| Security headers (CSP, frame-ancestors, referrer policy)                         | Persisted and wired |
+| Security testing against the threat model in `privacy-architecture.md` §8        | Persisted and wired |
+| Rate limits on write actions (G18)                                               | Persisted and wired |
 | Financial calculation test review                                                | Reviewed            |
 | Mobile responsiveness pass                                                       | Not started         |
 | Turn on `NEXT_PUBLIC_STATEMENT_ONBOARDING` in production (Vercel, then redeploy) | Not started         |
@@ -340,9 +340,8 @@ obligations timeline, and the onboarding hand-offs (ONB-15 to ONB-17). Phases
 in `beta-release-criteria.md` still has to be checked off. Statement-first
 onboarding stays behind `NEXT_PUBLIC_STATEMENT_ONBOARDING`, off in production.
 
-**Next task:** security headers (CSP, frame-ancestors, referrer policy) and rate
-limits on write actions (criteria 6.9, 6.10, and G18). Then the mobile pass
-and Stripe. Turning on
+**Next task:** a mobile pass of every critical journey at 375px (criterion 6.11).
+Then Stripe. Turning on
 `NEXT_PUBLIC_STATEMENT_ONBOARDING` in production stays last, and the user does
 it. The private alpha (criterion 6.12) needs five users and is not a code
 change.
