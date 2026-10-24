@@ -3,6 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { logError, logEvent } from "@/lib/logger";
 import { getUser } from "@/lib/supabase/get-user";
+import {
+  TOO_MANY_CHANGES,
+  withinRateLimit,
+} from "@/server/security/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 import {
   correctionSchema,
@@ -46,6 +50,7 @@ export async function correctTransactionsAction(
       error: "You must be signed in to change transactions.",
     };
   }
+  if (!(await withinRateLimit("write"))) return TOO_MANY_CHANGES;
   const parsed = correctionSchema.safeParse(input);
   if (!parsed.success) {
     return {

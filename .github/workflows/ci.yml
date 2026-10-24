@@ -170,6 +170,14 @@ jobs:
             psql -U postgres -d postgres -v ON_ERROR_STOP=1 \
             < scripts/account-deletion.integration.sql
 
+      # G18: changes and error reports are limited per user, counted in
+      # Postgres, and the count cannot be read or reset by its owner.
+      - name: Rate limit integration tests
+        run: |
+          docker exec -i supabase_db_mission-control \
+            psql -U postgres -d postgres -v ON_ERROR_STOP=1 \
+            < scripts/rate-limit.integration.sql
+
       # Regenerates types from the freshly-migrated local schema and compares
       # them to the committed file. Drift here means src/types/database.ts was
       # generated from a database whose schema no migration reproduces.

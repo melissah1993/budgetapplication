@@ -228,6 +228,6 @@ Statement-first onboarding (`statement-onboarding.md`).
 18. Connecting a bank or importing data requires a plain-language consent that says what is kept and for how long.
 19. Users can disconnect a bank (revoking the provider token), export their data, and delete their account.
 20. Every response sends a content security policy whose script nonce changes per request, `frame-ancestors 'none'`, and `Referrer-Policy: no-referrer`. Styles allow inline rules because Primer injects them.
-21. A signed-in user can submit 60 changes per minute on one server instance. A further change waits until that minute ends. Each instance counts on its own.
+21. A signed-in user can make 60 changes and send 10 error reports a minute. The count is kept in the database, so every server instance shares it. A change over the limit saves nothing and returns "Too many changes. Wait a minute and try again." If the count cannot be read, the change goes ahead.
 
 Design and retention schedule: `privacy-architecture.md`.

@@ -3,6 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { z } from "@/lib/validation/zod";
 import { getUser } from "@/lib/supabase/get-user";
+import {
+  TOO_MANY_CHANGES,
+  withinRateLimit,
+} from "@/server/security/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 import {
   billFieldErrors,
@@ -78,6 +82,7 @@ export async function saveBillAction(
 ): Promise<BillActionResult> {
   const user = await getUser();
   if (!user) return NOT_SIGNED_IN;
+  if (!(await withinRateLimit("write"))) return TOO_MANY_CHANGES;
 
   const parsed = billFormSchema.safeParse(input);
   if (!parsed.success) {
@@ -109,6 +114,7 @@ export async function setBillActiveAction(
 ): Promise<BillActionResult> {
   const user = await getUser();
   if (!user) return NOT_SIGNED_IN;
+  if (!(await withinRateLimit("write"))) return TOO_MANY_CHANGES;
 
   const parsed = billIdSchema.safeParse(billId);
   if (!parsed.success || typeof active !== "boolean") return GONE;
@@ -137,6 +143,7 @@ export async function deleteBillAction(
 ): Promise<BillActionResult> {
   const user = await getUser();
   if (!user) return NOT_SIGNED_IN;
+  if (!(await withinRateLimit("write"))) return TOO_MANY_CHANGES;
 
   const parsed = billIdSchema.safeParse(billId);
   if (!parsed.success) return GONE;
