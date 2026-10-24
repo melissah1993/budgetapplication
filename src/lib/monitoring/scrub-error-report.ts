@@ -5,7 +5,33 @@
  * fields on this object, so they cannot be sent on.
  */
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/**
+ * Every page and route handler under `src/app`, as a label: the path's
+ * segments joined with dots, route groups left out. Any other path is
+ * reported as "other", so a report cannot carry text the app did not
+ * write. `scrub-error-report.test.ts` checks this list against `src/app`.
+ */
+export const ROUTE_LABELS = [
+  "root",
+  "accounts",
+  "api.error-report",
+  "auth.callback",
+  "bills",
+  "budgets",
+  "dashboard",
+  "debts",
+  "goals",
+  "imports",
+  "login",
+  "paychecks",
+  "privacy",
+  "settings",
+  "settings.export",
+  "setup",
+  "terms",
+  "transactions",
+] as const;
+const ROUTES = new Set<string>(ROUTE_LABELS);
 const ERROR_NAMES = new Set([
   "Error",
   "TypeError",
@@ -14,7 +40,6 @@ const ERROR_NAMES = new Set([
   "RangeError",
   "AggregateError",
 ]);
-const SEGMENT = /^[A-Za-z0-9_[\]-]{1,64}$/;
 const CODE = /^[A-Za-z][A-Za-z0-9_.:-]{0,31}$/;
 const DIGEST = /^[A-Za-z0-9_-]{1,64}$/;
 
@@ -28,16 +53,12 @@ export interface ErrorReport {
 function routeLabel(path: string): string {
   const pathname = path.split("?")[0]?.split("#")[0] ?? "";
   if (!pathname.startsWith("/")) return "unknown";
-  const segments = pathname
-    .split("/")
-    .filter((segment) => segment.length > 0)
-    .map((segment) => {
-      if (UUID.test(segment)) return segment;
-      if (SEGMENT.test(segment) && !/\d/.test(segment)) return segment;
-      return "_";
-    });
-  const label = segments.join(".").slice(0, 64);
-  return label.length > 0 ? label : "root";
+  const label =
+    pathname
+      .split("/")
+      .filter((segment) => segment.length > 0)
+      .join(".") || "root";
+  return ROUTES.has(label) ? label : "other";
 }
 
 function errorName(value: unknown): string {
