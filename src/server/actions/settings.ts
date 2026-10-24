@@ -2,6 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { getUser } from "@/lib/supabase/get-user";
+import {
+  TOO_MANY_CHANGES,
+  withinRateLimit,
+} from "@/server/security/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 import { cashBufferSchema } from "@/lib/validation/cash-buffer";
 import { SupabaseProfilesRepository } from "@/server/repositories/profiles-repository";
@@ -18,6 +22,7 @@ export async function setRequiredCashBufferAction(
   if (!user) {
     return { ok: false, error: "You must be signed in to change settings." };
   }
+  if (!(await withinRateLimit("write"))) return TOO_MANY_CHANGES;
 
   const parsed = cashBufferSchema.safeParse(cents);
   if (!parsed.success) {

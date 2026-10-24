@@ -3,6 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { z } from "@/lib/validation/zod";
 import { getUser } from "@/lib/supabase/get-user";
+import {
+  TOO_MANY_CHANGES,
+  withinRateLimit,
+} from "@/server/security/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 import {
   debtFieldErrors,
@@ -43,6 +47,7 @@ export async function saveDebtAction(
 ): Promise<DebtActionResult> {
   const user = await getUser();
   if (!user) return NOT_SIGNED_IN;
+  if (!(await withinRateLimit("write"))) return TOO_MANY_CHANGES;
 
   const parsed = debtFormSchema.safeParse(input);
   if (!parsed.success) {
@@ -99,6 +104,7 @@ export async function setDebtActiveAction(
 ): Promise<DebtActionResult> {
   const user = await getUser();
   if (!user) return NOT_SIGNED_IN;
+  if (!(await withinRateLimit("write"))) return TOO_MANY_CHANGES;
   const parsed = debtIdSchema.safeParse(debtId);
   if (!parsed.success) return GONE;
 

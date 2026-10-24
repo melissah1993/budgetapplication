@@ -2,6 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { getUser } from "@/lib/supabase/get-user";
+import {
+  TOO_MANY_CHANGES,
+  withinRateLimit,
+} from "@/server/security/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 import {
   promotionFieldErrors,
@@ -40,6 +44,7 @@ export async function savePromotionAction(
 ): Promise<PromotionActionResult> {
   const user = await getUser();
   if (!user) return NOT_SIGNED_IN;
+  if (!(await withinRateLimit("write"))) return TOO_MANY_CHANGES;
 
   const parsed = promotionFormSchema.safeParse(input);
   if (!parsed.success) {

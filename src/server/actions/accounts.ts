@@ -3,6 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { z } from "@/lib/validation/zod";
 import { getUser } from "@/lib/supabase/get-user";
+import {
+  TOO_MANY_CHANGES,
+  withinRateLimit,
+} from "@/server/security/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 import {
   accountFormFieldErrors,
@@ -62,6 +66,7 @@ export async function saveAccountAction(
 ): Promise<AccountActionResult> {
   const user = await getUser();
   if (!user) return NOT_SIGNED_IN;
+  if (!(await withinRateLimit("write"))) return TOO_MANY_CHANGES;
 
   const parsed = accountFormSchema.safeParse(input);
   if (!parsed.success) {
@@ -96,6 +101,7 @@ export async function setAccountClosedAction(
 ): Promise<AccountActionResult> {
   const user = await getUser();
   if (!user) return NOT_SIGNED_IN;
+  if (!(await withinRateLimit("write"))) return TOO_MANY_CHANGES;
 
   const parsed = accountIdSchema.safeParse(accountId);
   if (!parsed.success || typeof closed !== "boolean") {

@@ -1,11 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { logWarning } from "@/lib/logger";
 import {
   applySecurityHeaders,
   contentSecurityPolicy,
   randomNonce,
 } from "@/lib/security/content-security-policy";
-import { consumeWrite } from "@/lib/security/write-rate-limit";
 import { updateSession } from "@/lib/supabase/middleware";
 
 const protectedPrefixes = [
@@ -30,21 +28,6 @@ export async function middleware(request: NextRequest) {
   });
   const { supabaseResponse, user } = await updateSession(request, csp);
   const { pathname } = request.nextUrl;
-
-  if (
-    request.method === "POST" &&
-    request.headers.has("next-action") &&
-    user &&
-    !consumeWrite(user.id)
-  ) {
-    logWarning("write.rate_limited");
-    const limited = new NextResponse(
-      "Too many changes. Wait a minute and try again.",
-      { status: 429 },
-    );
-    applySecurityHeaders(limited, csp);
-    return limited;
-  }
 
   const isProtected = protectedPrefixes.some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),

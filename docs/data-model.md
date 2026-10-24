@@ -22,6 +22,7 @@ SQL migrations under `supabase/migrations/` are the source of truth for Postgres
 | `profiles`                  | User settings: timezone, `required_cash_buffer_cents`                                               |
 | `account_deletions`         | Hash of a deleted user id, the time, and a reason. No financial columns, no foreign key to the user |
 | `account_deletion_attempts` | Failed password attempts at deleting the account, per user, for the 15-minute limit                 |
+| `rate_limit_windows`        | Changes and error reports in the current minute, per user, for the rate limit. Not exported         |
 | `financial_accounts`        | Asset/liability accounts; `current_balance_cents` is a **cache**                                    |
 | `account_balance_snapshots` | Point-in-time balances for reconciliation / as-of reads                                             |
 | `budget_buckets`            | Purpose buckets (essential / discretionary / debt / savings / goal)                                 |

@@ -1223,6 +1223,27 @@ export type Database = {
         }
         Relationships: []
       }
+      rate_limit_windows: {
+        Row: {
+          kind: string
+          request_count: number
+          user_id: string
+          window_started_at: string
+        }
+        Insert: {
+          kind: string
+          request_count?: number
+          user_id: string
+          window_started_at?: string
+        }
+        Update: {
+          kind?: string
+          request_count?: number
+          user_id?: string
+          window_started_at?: string
+        }
+        Relationships: []
+      }
       recurring_bills: {
         Row: {
           amount_cents: number
@@ -1580,6 +1601,10 @@ export type Database = {
       complete_statement_onboarding: {
         Args: { p_batch: Json; p_month: number; p_plan: Json; p_year: number }
         Returns: Json
+      }
+      consume_rate_limit: {
+        Args: { p_kind: string }
+        Returns: boolean
       }
       correct_transactions: {
         Args: { p_changes: Json; p_ids: string[]; p_rule?: Json | null }

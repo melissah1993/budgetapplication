@@ -3,6 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { z } from "@/lib/validation/zod";
 import { getUser } from "@/lib/supabase/get-user";
+import {
+  TOO_MANY_CHANGES,
+  withinRateLimit,
+} from "@/server/security/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 import {
   bucketFormFieldErrors,
@@ -74,6 +78,7 @@ export async function saveBucketAction(
 ): Promise<BucketActionResult> {
   const user = await getUser();
   if (!user) return NOT_SIGNED_IN;
+  if (!(await withinRateLimit("write"))) return TOO_MANY_CHANGES;
 
   const parsed = bucketFormSchema.safeParse(input);
   if (!parsed.success) {
@@ -109,6 +114,7 @@ export async function archiveBucketAction(
 ): Promise<BucketActionResult> {
   const user = await getUser();
   if (!user) return NOT_SIGNED_IN;
+  if (!(await withinRateLimit("write"))) return TOO_MANY_CHANGES;
 
   const parsed = bucketIdSchema.safeParse(bucketId);
   if (!parsed.success) {
@@ -138,6 +144,7 @@ export async function restoreBucketAction(
 ): Promise<BucketActionResult> {
   const user = await getUser();
   if (!user) return NOT_SIGNED_IN;
+  if (!(await withinRateLimit("write"))) return TOO_MANY_CHANGES;
 
   const parsed = bucketIdSchema.safeParse(bucketId);
   if (!parsed.success) {

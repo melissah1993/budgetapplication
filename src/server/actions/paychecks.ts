@@ -3,6 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { z } from "@/lib/validation/zod";
 import { getUser } from "@/lib/supabase/get-user";
+import {
+  TOO_MANY_CHANGES,
+  withinRateLimit,
+} from "@/server/security/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 import {
   payScheduleFieldErrors,
@@ -82,6 +86,7 @@ export async function savePayScheduleAction(
 ): Promise<PayScheduleActionResult> {
   const user = await getUser();
   if (!user) return NOT_SIGNED_IN;
+  if (!(await withinRateLimit("write"))) return TOO_MANY_CHANGES;
 
   const parsed = payScheduleFormSchema.safeParse(input);
   if (!parsed.success) {
@@ -118,6 +123,7 @@ export async function setPayScheduleActiveAction(
 ): Promise<PayScheduleActionResult> {
   const user = await getUser();
   if (!user) return NOT_SIGNED_IN;
+  if (!(await withinRateLimit("write"))) return TOO_MANY_CHANGES;
 
   const parsed = scheduleIdSchema.safeParse(scheduleId);
   if (!parsed.success || typeof active !== "boolean") return GONE;
@@ -146,6 +152,7 @@ export async function deletePayScheduleAction(
 ): Promise<PayScheduleActionResult> {
   const user = await getUser();
   if (!user) return NOT_SIGNED_IN;
+  if (!(await withinRateLimit("write"))) return TOO_MANY_CHANGES;
 
   const parsed = scheduleIdSchema.safeParse(scheduleId);
   if (!parsed.success) return GONE;
@@ -186,6 +193,7 @@ export async function recordPaycheckAction(
 ): Promise<PaycheckActionResult> {
   const user = await getUser();
   if (!user) return NOT_SIGNED_IN;
+  if (!(await withinRateLimit("write"))) return TOO_MANY_CHANGES;
 
   const parsed = paycheckOutcomeSchema.safeParse(input);
   if (!parsed.success) {
@@ -233,6 +241,7 @@ export async function undoPaycheckAction(
 ): Promise<PaycheckActionResult> {
   const user = await getUser();
   if (!user) return NOT_SIGNED_IN;
+  if (!(await withinRateLimit("write"))) return TOO_MANY_CHANGES;
 
   if (
     !scheduleIdSchema.safeParse(scheduleId).success ||
