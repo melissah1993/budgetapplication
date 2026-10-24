@@ -54,7 +54,7 @@ export async function middleware(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.searchParams.set("redirect", pathname);
-    const redirect = Response.redirect(url);
+    const redirect = NextResponse.redirect(url);
     applySecurityHeaders(redirect, csp);
     return redirect;
   }
@@ -62,7 +62,7 @@ export async function middleware(request: NextRequest) {
   if (pathname === "/login" && user) {
     const url = request.nextUrl.clone();
     url.pathname = "/dashboard";
-    const redirect = Response.redirect(url);
+    const redirect = NextResponse.redirect(url);
     applySecurityHeaders(redirect, csp);
     return redirect;
   }
