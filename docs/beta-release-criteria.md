@@ -170,12 +170,12 @@ count as met once CI's `e2e` job passes them.
 | 6.5  | A user can export all of their data in a documented format, on demand.                                                    | Playwright                   |
 | 6.6  | Account deletion removes every user-owned row and is recorded in an audit log that contains no financial content.         | Integration test             |
 | 6.7  | Privacy policy and terms are published and linked from sign-up and the footer.                                            | Manual check                 |
-| 6.8  | Unhandled errors reach the monitoring service with no financial data in the payload.                                      | Manual check                 |
+| 6.8  | Unhandled errors reach the monitoring service with no financial data in the payload.                                      | Unit test                    |
 | 6.9  | A second user cannot read or modify the first user's data through any route, server action, or database function.         | Security test                |
 | 6.10 | The service-role key is absent from every client bundle.                                                                  | Build inspection             |
 | 6.11 | Every critical journey below passes on a 375px viewport.                                                                  | Playwright                   |
 | 6.12 | A private alpha with at least five users completes every critical journey with no financial-correctness defect open.      | Alpha log                    |
-| 6.13 | An error report triggered on a page full of transactions contains no amount, description, balance, or account identifier. | Manual check                 |
+| 6.13 | An error report triggered on a page full of transactions contains no amount, description, balance, or account identifier. | Unit test                    |
 | 6.14 | Account deletion leaves a deletion record (hashed id, time, reason) and no other row for that user.                       | Integration test             |
 | 6.15 | The privacy policy states what is collected, what is never collected, retention per data type, and backup limitations.    | Manual check                 |
 | 6.16 | No production secret is present in any developer environment file.                                                        | Manual check                 |

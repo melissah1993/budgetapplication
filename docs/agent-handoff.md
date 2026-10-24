@@ -25,13 +25,13 @@ What a coding agent needs to pick up Mission Control where the last session left
 | 3 Paychecks + bills       | Built and tested end to end: pay schedules, paydays marked received or skipped, recurring bills, bills assigned to paychecks, the obligations timeline, and the onboarding hand-offs (ONB-15 to ONB-17).                                                                                                                             |
 | 4 Safe to Spend           | The dashboard shows the amount once a spendable account, an upcoming paycheck, and a recurring bill exist. The horizon is the next paycheck. Stale balances are used and labeled.                                                                                                                                                    |
 | 5 Debts                   | `/debts` records a balance, minimum, and APR history, shows an interest-aware payoff projection, and flags deferred-interest balances at 90, 60, 30, 14, and 7 days. A linked debt-payoff goal reads that debt and its funding bucket. Original promo amount, start date, retroactive interest, and allocation rules are not stored. |
-| 6 Beta readiness          | Started. The amount is released, export and deletion are on Settings, and the privacy policy and terms are published. Error scrubbing, security headers and rate limits, the mobile pass, Stripe, and the private alpha are still open.                                                                                              |
+| 6 Beta readiness          | Started. The amount is released, export and deletion are on Settings, the privacy policy and terms are published, and unhandled errors are reported without page contents. Security headers and rate limits, the mobile pass, Stripe, and the private alpha are still open.                                                          |
 
 ---
 
 ## What to build next, in order
 
-Phase 6 is in progress, one pull request at a time, each stacked on the last. The Safe to Spend amount is released, the single-column foreign-key allowlist is checked in CI, Settings downloads a zip of the user's data, account deletion leaves a hash, a time, and a reason, and the privacy policy and terms are published. The next slice is error monitoring that scrubs financial data (criteria 6.8 and 6.13). Do not turn on `NEXT_PUBLIC_STATEMENT_ONBOARDING` in production; the user does that last.
+Phase 6 is in progress, one pull request at a time, each stacked on the last. The Safe to Spend amount is released, export and deletion are on Settings, the privacy policy and terms are published, and an unhandled error is reported as a route and an error name. The next slice is security headers and rate limits (criteria 6.9, 6.10, and G18). Do not turn on `NEXT_PUBLIC_STATEMENT_ONBOARDING` in production; the user does that last.
 
 ### 1. Phase 4: make Safe to Spend trustworthy, then release it
 
@@ -65,9 +65,7 @@ A debt-payoff goal can link one debt. The card shows that debt's balance, and th
 The tracker lists it all:
 
 - Stripe for the $2/month plan, with access controls;
-- error monitoring that scrubs financial data before it is sent;
-- error monitoring that scrubs financial data;
-- security headers and rate limits (G18);
+- security headers and rate limits (G18), including a second-user check and the service-role key absent from client bundles;
 - security testing against the threat model;
 - a mobile pass;
 - **last**, turning on `NEXT_PUBLIC_STATEMENT_ONBOARDING` in production. That's a Vercel setting, so the user does it.

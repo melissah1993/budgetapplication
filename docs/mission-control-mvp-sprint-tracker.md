@@ -261,21 +261,21 @@ optimizer UI is not part of the beta.
 
 ## Phase 6 — Beta Readiness
 
-| Item                                                                             | Status            |
-| -------------------------------------------------------------------------------- | ----------------- |
-| Stripe subscriptions, $2/month founding-member plan                              | Not started       |
-| Subscription access controls                                                     | Not started       |
-| Privacy policy and terms, including backup retention limits                      | Tested end-to-end |
-| Data export (user-initiated, streamed, not stored)                               | Tested end-to-end |
-| Account deletion, with a deletion record that outlives the account               | Tested end-to-end |
-| Error monitoring that scrubs financial data before sending                       | Not started       |
-| Security headers (CSP, frame-ancestors, referrer policy)                         | Not started       |
-| Security testing against the threat model in `privacy-architecture.md` §8        | Not started       |
-| Rate limits on write actions (G18)                                               | Not started       |
-| Financial calculation test review                                                | Reviewed          |
-| Mobile responsiveness pass                                                       | Not started       |
-| Turn on `NEXT_PUBLIC_STATEMENT_ONBOARDING` in production (Vercel, then redeploy) | Not started       |
-| Private alpha, then paid beta release                                            | Not started       |
+| Item                                                                             | Status              |
+| -------------------------------------------------------------------------------- | ------------------- |
+| Stripe subscriptions, $2/month founding-member plan                              | Not started         |
+| Subscription access controls                                                     | Not started         |
+| Privacy policy and terms, including backup retention limits                      | Tested end-to-end   |
+| Data export (user-initiated, streamed, not stored)                               | Tested end-to-end   |
+| Account deletion, with a deletion record that outlives the account               | Tested end-to-end   |
+| Error monitoring that scrubs financial data before sending                       | Persisted and wired |
+| Security headers (CSP, frame-ancestors, referrer policy)                         | Not started         |
+| Security testing against the threat model in `privacy-architecture.md` §8        | Not started         |
+| Rate limits on write actions (G18)                                               | Not started         |
+| Financial calculation test review                                                | Reviewed            |
+| Mobile responsiveness pass                                                       | Not started         |
+| Turn on `NEXT_PUBLIC_STATEMENT_ONBOARDING` in production (Vercel, then redeploy) | Not started         |
+| Private alpha, then paid beta release                                            | Not started         |
 
 Do not start Stripe work before Phases 1–5 meet their criteria.
 
@@ -340,9 +340,9 @@ obligations timeline, and the onboarding hand-offs (ONB-15 to ONB-17). Phases
 in `beta-release-criteria.md` still has to be checked off. Statement-first
 onboarding stays behind `NEXT_PUBLIC_STATEMENT_ONBOARDING`, off in production.
 
-**Next task:** error monitoring that scrubs financial data (criteria 6.8 and
-6.13). Then security headers and rate limits, the mobile pass, and Stripe.
-Turning on
+**Next task:** security headers (CSP, frame-ancestors, referrer policy) and rate
+limits on write actions (criteria 6.9, 6.10, and G18). Then the mobile pass
+and Stripe. Turning on
 `NEXT_PUBLIC_STATEMENT_ONBOARDING` in production stays last, and the user does
 it. The private alpha (criterion 6.12) needs five users and is not a code
 change.

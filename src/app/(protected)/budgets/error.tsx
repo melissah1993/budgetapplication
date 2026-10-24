@@ -2,12 +2,20 @@
 
 import { Button, Flash } from "@primer/react";
 import { PageHeader } from "@/components/ui/page-header";
+import { useReportError } from "@/lib/monitoring/use-report-error";
 
 /**
  * Shown when the plan cannot be loaded. Deliberately generic: the underlying
  * error may mention financial data and is not rendered.
  */
-export default function BudgetsError({ reset }: { reset: () => void }) {
+export default function BudgetsError({
+  error,
+  reset,
+}: {
+  error: Error & { digest?: string };
+  reset: () => void;
+}) {
+  useReportError(error);
   return (
     <>
       <PageHeader title="Budgets" />

@@ -45,8 +45,9 @@ export default function PrivacyPolicyPage() {
           approve are saved, under a label you choose, not the file name.
         </li>
         <li>
-          Financial data sent to an analytics service, an error-monitoring
-          service, or an AI service. None of those are installed.
+          Financial data in an analytics service, a third-party error monitor,
+          or an AI service. None of those are installed. An error the app
+          records itself is a route and an error name, not the page contents.
         </li>
       </ul>
       <p>
