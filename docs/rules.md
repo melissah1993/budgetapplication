@@ -224,7 +224,7 @@ Statement-first onboarding (`statement-onboarding.md`).
 14. Statement parsing happens in the browser where feasible. Server-side processing is in memory or ephemeral storage with guaranteed cleanup.
 15. Provider access tokens are encrypted with a key held outside the database, stored server-side apart from user-readable tables, and never returned to a client, logged, or sent to analytics.
 16. Financial data is never sent to a third-party AI service.
-17. Logs, telemetry, and error reports carry opaque ids, event names, and counts only. An unhandled error is reported as a route label, an error name, and sometimes a digest. The message, the stack, and the page contents are not included.
+17. Logs, telemetry, and error reports carry opaque ids, event names, and counts only. An unhandled error is reported as a route label, an error name, and sometimes a digest. The route label is one of the app's own routes, or `other`. The message, the stack, and the page contents are not included. The browser can send a report only from a signed-in session.
 18. Connecting a bank or importing data requires a plain-language consent that says what is kept and for how long.
 19. Users can disconnect a bank (revoking the provider token), export their data, and delete their account.
 20. Every response sends a content security policy whose script nonce changes per request, `frame-ancestors 'none'`, and `Referrer-Policy: no-referrer`. Styles allow inline rules because Primer injects them.

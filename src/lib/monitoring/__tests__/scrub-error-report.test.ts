@@ -1,5 +1,10 @@
+import { readdirSync, statSync } from "node:fs";
+import { join, relative, sep } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { scrubErrorReport } from "@/lib/monitoring/scrub-error-report";
+import {
+  ROUTE_LABELS,
+  scrubErrorReport,
+} from "@/lib/monitoring/scrub-error-report";
 import { recordErrorReport } from "@/server/monitoring/record-error-report";
 
 const PAGE = [
@@ -43,23 +48,48 @@ describe("scrubErrorReport", () => {
   it("keeps a route, an error name, a lettered code, and a digest", () => {
     expect(
       scrubErrorReport({
-        path: "/accounts/3f2b8c1e-9a4d-4e6f-8b2a-1c0d9e8f7a6b?last4=1234",
+        path: "/settings/export?last4=1234",
         errorName: "TypeError",
         errorCode: "P0002",
         digest: "abcDEF_12",
       }),
     ).toEqual({
-      route: "accounts.3f2b8c1e-9a4d-4e6f-8b2a-1c0d9e8f7a6b",
+      route: "settings.export",
       errorName: "TypeError",
       errorCode: "P0002",
       digest: "abcDEF_12",
     });
+    expect(scrubErrorReport({ path: "/" }).route).toBe("root");
   });
 
-  it("replaces a numeric path segment", () => {
-    expect(scrubErrorReport({ path: "/accounts/1234" }).route).toBe(
-      "accounts._",
-    );
+  it("reports a path the app does not serve as other", () => {
+    for (const path of [
+      "/groceries/weekly",
+      "/accounts/1234",
+      "/accounts/3f2b8c1e-9a4d-4e6f-8b2a-1c0d9e8f7a6b",
+    ]) {
+      expect(scrubErrorReport({ path }).route).toBe("other");
+    }
+  });
+
+  it("lists every page and route handler under src/app", () => {
+    const labels = new Set<string>();
+    const walk = (directory: string) => {
+      for (const name of readdirSync(directory)) {
+        const path = join(directory, name);
+        if (statSync(path).isDirectory()) {
+          if (name !== "__tests__") walk(path);
+        } else if (/^(page|route)\.tsx?$/.test(name)) {
+          const label = relative(join("src", "app"), directory)
+            .split(sep)
+            .filter((segment) => segment && !segment.startsWith("("))
+            .join(".");
+          labels.add(label || "root");
+        }
+      }
+    };
+    walk(join("src", "app"));
+    expect([...labels].sort()).toEqual([...ROUTE_LABELS].sort());
   });
 });
 
