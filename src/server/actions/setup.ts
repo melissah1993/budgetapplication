@@ -1,6 +1,10 @@
 "use server";
 
 import { getUser } from "@/lib/supabase/get-user";
+import {
+  TOO_MANY_CHANGES,
+  withinRateLimit,
+} from "@/server/security/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 import {
   setupFieldErrors,
@@ -70,6 +74,7 @@ export async function saveSetupPlan(
   if (!user) {
     return { ok: false, error: "You must be signed in to save your plan." };
   }
+  if (!(await withinRateLimit("write"))) return TOO_MANY_CHANGES;
 
   const parsed = setupPlanSchema.safeParse(plan);
   if (!parsed.success) {

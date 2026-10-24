@@ -3,7 +3,18 @@ import { NextResponse, type NextRequest } from "next/server";
 import { logWarning } from "@/lib/logger";
 import type { Database } from "@/types/database";
 
-export async function updateSession(request: NextRequest) {
+export async function updateSession(request: NextRequest, csp: string) {
+  // Next reads this request header and applies the nonce to its scripts.
+  // The header map freezes after the first `NextResponse.next`, so a later
+  // cookie refresh must not throw.
+  const stamp = (required: boolean) => {
+    try {
+      request.headers.set("content-security-policy", csp);
+    } catch (error) {
+      if (required) throw error;
+    }
+  };
+  stamp(true);
   let supabaseResponse = NextResponse.next({ request });
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -25,6 +36,7 @@ export async function updateSession(request: NextRequest) {
         cookiesToSet.forEach(({ name, value }) =>
           request.cookies.set(name, value),
         );
+        stamp(false);
         supabaseResponse = NextResponse.next({ request });
         cookiesToSet.forEach(({ name, value, options }) =>
           supabaseResponse.cookies.set(name, value, options),

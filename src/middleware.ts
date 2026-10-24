@@ -1,4 +1,9 @@
-import { type NextRequest } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
+import {
+  applySecurityHeaders,
+  contentSecurityPolicy,
+  randomNonce,
+} from "@/lib/security/content-security-policy";
 import { updateSession } from "@/lib/supabase/middleware";
 
 const protectedPrefixes = [
@@ -16,7 +21,12 @@ const protectedPrefixes = [
 ];
 
 export async function middleware(request: NextRequest) {
-  const { supabaseResponse, user } = await updateSession(request);
+  const csp = contentSecurityPolicy({
+    nonce: randomNonce(),
+    supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL,
+    development: process.env.NODE_ENV !== "production",
+  });
+  const { supabaseResponse, user } = await updateSession(request, csp);
   const { pathname } = request.nextUrl;
 
   const isProtected = protectedPrefixes.some(
@@ -27,15 +37,20 @@ export async function middleware(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.searchParams.set("redirect", pathname);
-    return Response.redirect(url);
+    const redirect = NextResponse.redirect(url);
+    applySecurityHeaders(redirect, csp);
+    return redirect;
   }
 
   if (pathname === "/login" && user) {
     const url = request.nextUrl.clone();
     url.pathname = "/dashboard";
-    return Response.redirect(url);
+    const redirect = NextResponse.redirect(url);
+    applySecurityHeaders(redirect, csp);
+    return redirect;
   }
 
+  applySecurityHeaders(supabaseResponse, csp);
   return supabaseResponse;
 }
 

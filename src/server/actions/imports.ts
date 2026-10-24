@@ -5,6 +5,10 @@ import { z } from "@/lib/validation/zod";
 import { ImportNotFoundError } from "@/server/repositories/imports-repository";
 
 import { getUser } from "@/lib/supabase/get-user";
+import {
+  TOO_MANY_CHANGES,
+  withinRateLimit,
+} from "@/server/security/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 import { logError, logEvent } from "@/lib/logger";
 import {
@@ -73,6 +77,7 @@ export async function deleteImportAction(
   if (!user) {
     return { ok: false, error: "You must be signed in to delete an import." };
   }
+  if (!(await withinRateLimit("write"))) return TOO_MANY_CHANGES;
   if (!importIdSchema.safeParse(importId).success) {
     return { ok: false, error: "That import could not be found." };
   }
@@ -112,6 +117,7 @@ export async function commitImportAction(
   if (!user) {
     return { ok: false, error: "You must be signed in to import statements." };
   }
+  if (!(await withinRateLimit("write"))) return TOO_MANY_CHANGES;
   const parsed = importBatchSchema.safeParse(input);
   if (!parsed.success) {
     return {
