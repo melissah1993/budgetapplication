@@ -77,7 +77,7 @@ G12 needs no code: point local development at local Supabase, keep production se
 | Budgets, goals, debts, pay schedules, bills              | Restricted     | Plan and obligation tables                        | Planning and projections            |
 | Merchant names and remembered rules (text patterns)      | Restricted     | `merchants`, `categorization_rules`               | Categorizing later imports          |
 | Staged import rows                                       | Restricted     | Not written; legacy rows purged (§3)              | —                                   |
-| Statement files (CSV now, PDF later)                     | Restricted     | **Not retained** (§3)                             | Parsing only                        |
+| Statement files (CSV or PDF)                             | Restricted     | **Not retained** (§3)                             | Parsing only                        |
 | Email address                                            | Confidential   | `auth.users`                                      | Sign-in, required notices           |
 | Account display name, institution, last four digits      | Confidential   | `financial_accounts`                              | Recognising accounts                |
 | Display name, timezone                                   | Confidential   | `profiles`                                        | Greeting, month boundaries          |
@@ -123,10 +123,16 @@ Statement-first onboarding uses this lifecycle and adds the plan to the same ato
 
 If client-side parsing proves impractical for a format, server-side parsing follows the PDF rules below.
 
-### Later: PDF
+### PDF (2026-10-25)
 
-- Prefer client-side text extraction (a browser PDF library) with the same "send normalized rows only" contract.
-- If server-side processing is unavoidable: process in memory in the request; if a temporary file is unavoidable, write it to an ephemeral directory and remove it in a `finally` block on every path, including errors and timeouts. No object storage bucket holds statements, even briefly.
+Built on the CSV lifecycle above, with the same "send normalized rows only" contract (`rules.md` Transactions #15):
+
+- **Read in the browser.** pdf.js (Mozilla, `pdfjs-dist`) is loaded from this site only when a PDF is chosen, and parses in a worker this site serves (`worker-src 'self'`). It reads text only: no fonts are installed, no scripts or forms run, and nothing is fetched.
+- **Into the CSV path.** The positioned text becomes a header and rows (`src/features/imports/pdf-statement-table.ts`), then the same column mapping, sample check, duplicate check, preview, and commit as a CSV. Rows are stored with `source = 'csv'`, which means "from a statement file" (`data-model.md`).
+- **Refused, not uploaded.** A password-protected PDF, a scan with no text, more than 60 pages, or more than 10 MB gets a plain message. There is no server-side or OCR fallback.
+
+If server-side processing ever becomes unavoidable: process in memory in the request; if a temporary file is unavoidable, write it to an ephemeral directory and remove it in a `finally` block on every path, including errors and timeouts. No object storage bucket holds statements, even briefly.
+
 - Never send a statement to an AI or OCR service that is not a contracted processor; a third-party OCR provider needs its own review and explicit consent.
 - PDF files and their text are never logged, and are never attached to error reports.
 
@@ -276,7 +282,7 @@ Manual, CSV, and Plaid records share one model. The source of a record changes h
 | Security headers                                             | Yes                                                             |                                       |
 | Plaid Sandbox proof of concept                               | Optional, off the critical path, after the foundation is stable |                                       |
 | Live Plaid connectivity                                      |                                                                 | Yes                                   |
-| PDF statement import                                         |                                                                 | Yes                                   |
+| PDF statement import, read in the browser                    | Yes (behind the statement onboarding switch, like CSV)          |                                       |
 | Delete an entire import                                      | Yes                                                             |                                       |
 | Undo or restore a deleted import                             |                                                                 | Yes                                   |
 | MFA                                                          |                                                                 | Yes                                   |
@@ -304,17 +310,17 @@ The privacy-first brief, item by item. "Beta" items are on the beta's critical p
 
 ### Statement imports
 
-| Requirement                                                    | Where                                     | Status                            |
-| -------------------------------------------------------------- | ----------------------------------------- | --------------------------------- |
-| CSV import in the beta                                         | §3; ONB-2 to ONB-14                       | Tested end-to-end (behind a flag) |
-| PDF import later                                               | §3 "Later: PDF"                           | Designed; post-beta               |
-| Never retain original statements                               | §3, §7                                    | In place                          |
-| Parse on the client where feasible                             | §3; `src/lib/csv`, `src/domain/ingestion` | In place                          |
-| Ephemeral server processing with guaranteed cleanup, if needed | §3 "Later: PDF"                           | Designed (CSV never needs it)     |
-| No file contents in logs; no statements to AI                  | §2.6, §2.7; lint and logger               | In place                          |
-| Validate, and require confirmation before committing           | §3.4–3.7; ONB-9                           | In place                          |
-| Store only normalized records                                  | §2.3, §2.4                                | In place                          |
-| Duplicates, transfer matching, corrections                     | §3; ONB-4, ONB-5; ledger corrections      | Tested end-to-end                 |
+| Requirement                                                    | Where                                                    | Status                                                  |
+| -------------------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------- |
+| CSV import in the beta                                         | §3; ONB-2 to ONB-14                                      | Tested end-to-end (behind a flag)                       |
+| PDF import                                                     | §3 "PDF"                                                 | Built and unit-tested; end-to-end in CI (behind a flag) |
+| Never retain original statements                               | §3, §7                                                   | In place                                                |
+| Parse on the client where feasible                             | §3; `src/lib/csv`, `src/lib/pdf`, `src/domain/ingestion` | In place                                                |
+| Ephemeral server processing with guaranteed cleanup, if needed | §3 "PDF"                                                 | Designed (neither CSV nor PDF needs it)                 |
+| No file contents in logs; no statements to AI                  | §2.6, §2.7; lint and logger                              | In place                                                |
+| Validate, and require confirmation before committing           | §3.4–3.7; ONB-9                                          | In place                                                |
+| Store only normalized records                                  | §2.3, §2.4                                               | In place                                                |
+| Duplicates, transfer matching, corrections                     | §3; ONB-4, ONB-5; ledger corrections                     | Tested end-to-end                                       |
 
 ### Data security
 

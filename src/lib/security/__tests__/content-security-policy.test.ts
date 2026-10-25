@@ -23,6 +23,15 @@ describe("contentSecurityPolicy", () => {
     expect(policy).toContain("ws://127.0.0.1:54321");
   });
 
+  it("allows workers from this site only, for reading statement PDFs", () => {
+    const policy = contentSecurityPolicy({
+      nonce: "abc123",
+      supabaseUrl: undefined,
+      development: false,
+    });
+    expect(policy.split("; ")).toContain("worker-src 'self'");
+  });
+
   it("allows eval only in development and a secure socket for hosted auth", () => {
     const policy = contentSecurityPolicy({
       nonce: randomNonce(),

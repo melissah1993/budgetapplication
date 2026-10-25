@@ -392,6 +392,15 @@ export function StatementCard({
                   ? ` · ${unreadable} ${unreadable === 1 ? "row" : "rows"} can't be read`
                   : ""}
               </p>
+              {draft.leftOutLines > 0 ? (
+                <Flash variant="warning">
+                  {draft.leftOutLines === 1
+                    ? "1 line starts with a date but has no amount on the same line, so it was left out."
+                    : `${draft.leftOutLines} lines start with a date but have no amount on the same line, so they were left out.`}{" "}
+                  Check the count against your statement, and add anything
+                  missing by hand.
+                </Flash>
+              ) : null}
               {preview.result.errors.length + draft.skippedLines.length > 0 ? (
                 <ul className={styles.rowErrors}>
                   {draft.skippedLines.slice(0, MAX_ROW_MESSAGES).map((line) => (
@@ -404,7 +413,7 @@ export function StatementCard({
                     .slice(0, MAX_ROW_MESSAGES)
                     .map((error) => (
                       <li key={`${error.line}-${error.field}`}>
-                        {rowErrorMessage(error)}
+                        {rowErrorMessage(error, draft.format)}
                       </li>
                     ))}
                 </ul>

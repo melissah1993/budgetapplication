@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  draftFromPdf,
   draftFromText,
   failedDraft,
   fileErrorMessage,
@@ -149,6 +150,113 @@ describe("mapping and readiness", () => {
     expect(
       rowErrorMessage({ line: 7, field: "amount", reason: "invalid" }),
     ).toBe("Line 7: the amount can't be read.");
+  });
+});
+
+describe("draftFromPdf", () => {
+  // Positioned text as pdf.js returns it; amounts right-aligned at x = 540.
+  const at = (text: string, x: number, y: number) => ({
+    text,
+    x,
+    y,
+    width: text.length * 5,
+  });
+  const amount = (text: string, y: number) =>
+    at(text, 540 - text.length * 5, y);
+  const row = (date: string, description: string, value: string, y: number) => [
+    at(date, 72, y),
+    at(description, 130, y),
+    amount(value, y),
+  ];
+
+  it("proposes the section headings as the direction when every amount is unsigned", () => {
+    const draft = draftFromPdf("p1", "checking.pdf", {
+      ok: true,
+      pages: [
+        {
+          items: [
+            at("Statement period 10/01/2026 through 10/31/2026", 72, 740),
+            at("DEPOSITS AND ADDITIONS", 72, 700),
+            ...row("10/15", "SYNTHETIC PAYROLL", "2,000.00", 685),
+            at("ATM & DEBIT CARD WITHDRAWALS", 72, 660),
+            ...row("10/16", "CORNER BAKERY", "12.50", 645),
+          ],
+        },
+      ],
+    });
+    expect(draft).toMatchObject({
+      format: "pdf",
+      fileError: null,
+      header: ["Date", "Description", "Amount", "Section"],
+      leftOutLines: 0,
+      mapping: {
+        dateColumn: 0,
+        dateOrder: "mdy",
+        descriptionColumns: [1],
+        amountLayout: "direction",
+        amountColumn: 2,
+        directionColumn: 3,
+        outflowValues: "ATM & DEBIT CARD WITHDRAWALS",
+        inflowValues: "DEPOSITS AND ADDITIONS",
+      },
+      periodStart: "2026-10-01",
+      periodEnd: "2026-10-31",
+    });
+    const read = previewStatement(draft).result!.transactions;
+    expect(
+      read.map((t) => [t.transaction.direction, t.transaction.amountCents]),
+    ).toEqual([
+      ["inflow", 200000n],
+      ["outflow", 1250n],
+    ]);
+    expect(readinessProblems(draft)).toEqual(["account", "sign"]);
+  });
+
+  it("keeps signed amounts as one signed column", () => {
+    const draft = draftFromPdf("p2", "card.pdf", {
+      ok: true,
+      pages: [
+        {
+          items: [
+            at("Closing date 10/14/2026", 72, 740),
+            ...row("10/02", "SYNTHETIC BOOKS", "19.99", 700),
+            ...row("10/05", "PAYMENT THANK YOU", "-200.00", 685),
+          ],
+        },
+      ],
+    });
+    expect(draft.mapping).toMatchObject({
+      amountLayout: "signed",
+      amountColumn: 2,
+      directionColumn: null,
+    });
+  });
+
+  it("turns a PDF that can't be used into a plain message", () => {
+    const locked = draftFromPdf("p3", "locked.pdf", {
+      ok: false,
+      error: "password",
+    });
+    expect(locked).toMatchObject({ format: "pdf", fileError: "pdf_password" });
+    expect(readinessProblems(locked)).toEqual(["file"]);
+    expect(fileErrorMessage("pdf_password")).toContain("password-protected");
+
+    const noYear = draftFromPdf("p4", "old.pdf", {
+      ok: true,
+      pages: [{ items: row("10/02", "SYNTHETIC GYM", "25.00", 700) }],
+    });
+    expect(noYear.fileError).toBe("pdf_no_year");
+    expect(fileErrorMessage("pdf_no_year")).toContain("no year");
+    expect(
+      draftFromPdf("p5", "scan.pdf", { ok: true, pages: [{ items: [] }] })
+        .fileError,
+    ).toBe("pdf_no_text");
+  });
+
+  it("names a PDF row by its place among the rows read", () => {
+    expect(
+      rowErrorMessage({ line: 3, field: "date", reason: "invalid" }, "pdf"),
+    ).toBe("Row 3: the date can't be read.");
   });
 });
 

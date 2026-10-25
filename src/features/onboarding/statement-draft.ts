@@ -22,6 +22,8 @@ import {
   type CsvRow,
 } from "@/lib/csv/parse-csv";
 import type { DateOrder } from "@/lib/dates/parse-statement-date";
+import type { PdfReadResult } from "@/lib/pdf/read-pdf-text";
+import { statementTableFromPdf } from "@/features/imports/pdf-statement-table";
 
 export type AmountLayout = "signed" | "split" | "direction";
 
@@ -43,16 +45,31 @@ export interface MappingDraft {
   statusColumn: number | null;
 }
 
+/** Why a chosen file can't be used. PDF problems are their own codes. */
+export type StatementFileError =
+  | CsvFileError
+  | "pdf_too_large"
+  | "pdf_password"
+  | "pdf_unreadable"
+  | "pdf_too_many_pages"
+  | "pdf_no_text"
+  | "pdf_no_rows"
+  | "pdf_no_year";
+
 export interface StatementDraft {
   id: string;
   /** Shown on this screen only, so the user can tell files apart. Never sent. */
   fileLabel: string;
+  /** A PDF is read into the same header and rows a CSV gives. */
+  format: "csv" | "pdf";
   accountId: string | null;
   header: string[];
   rows: CsvRow[];
   /** Rows the tokenizer left out (wrong number of cells), by line. */
   skippedLines: number[];
-  fileError: CsvFileError | null;
+  /** PDF lines that start with a date but have no amount; not read. */
+  leftOutLines: number;
+  fileError: StatementFileError | null;
   /** Date orders every sampled date fits; more than one means ask. */
   dateOrders: DateOrder[];
   mapping: MappingDraft;
@@ -80,20 +97,24 @@ export const EMPTY_MAPPING: MappingDraft = {
 
 /** Larger files are refused before they are read. */
 export const MAX_FILE_BYTES = CSV_MAX_CHARS;
+export { PDF_MAX_BYTES } from "@/lib/pdf/read-pdf-text";
 
 /** A draft for a file that could not be used at all. */
 export function failedDraft(
   id: string,
   fileLabel: string,
-  error: CsvFileError,
+  error: StatementFileError,
+  format: StatementDraft["format"] = "csv",
 ): StatementDraft {
   return {
     id,
     fileLabel,
+    format,
     accountId: null,
     header: [],
     rows: [],
     skippedLines: [],
+    leftOutLines: 0,
     fileError: error,
     dateOrders: [],
     mapping: EMPTY_MAPPING,
@@ -111,8 +132,105 @@ export function draftFromText(
 ): StatementDraft {
   const parsed = parseCsv(text);
   if (!parsed.ok) return failedDraft(id, fileLabel, parsed.error);
+  return draftFromTable(id, fileLabel, "csv", parsed.header, parsed.rows, {
+    skippedLines: parsed.issues.map((issue) => issue.line),
+    leftOutLines: 0,
+  });
+}
 
-  const suggestion = suggestMapping(parsed.header, parsed.rows);
+const PDF_READ_ERRORS = {
+  password: "pdf_password",
+  unreadable: "pdf_unreadable",
+  too_many_pages: "pdf_too_many_pages",
+} as const;
+
+const PDF_TABLE_ERRORS = {
+  no_text: "pdf_no_text",
+  no_rows: "pdf_no_rows",
+  no_year: "pdf_no_year",
+  too_many_rows: "too_many_rows",
+} as const;
+
+/**
+ * A PDF's text, read into the same header and rows a CSV gives. When every
+ * amount is unsigned and the statement's headings say the direction, the
+ * headings are proposed as the direction; the user still confirms the sign.
+ */
+export function draftFromPdf(
+  id: string,
+  fileLabel: string,
+  read: PdfReadResult,
+): StatementDraft {
+  if (!read.ok) {
+    return failedDraft(id, fileLabel, PDF_READ_ERRORS[read.error], "pdf");
+  }
+  const table = statementTableFromPdf(read.pages);
+  if (!table.ok) {
+    return failedDraft(id, fileLabel, PDF_TABLE_ERRORS[table.error], "pdf");
+  }
+  const draft = draftFromTable(
+    id,
+    fileLabel,
+    "pdf",
+    table.header,
+    table.rows,
+    { skippedLines: [], leftOutLines: table.leftOut },
+    // The printed period, so a full month counts as full; the user can change it.
+    table.period,
+  );
+  const directions = sectionDirections(draft);
+  return directions ? updateMapping(draft, directions) : draft;
+}
+
+const INFLOW_SECTION =
+  /deposit|credit|addition|refund|interest paid|interest earned|incoming/i;
+const OUTFLOW_SECTION =
+  /withdrawal|debit|purchase|\bchecks?\b|\bfees?\b|charge|subtraction|outgoing|\batm\b|cash advance/i;
+
+/**
+ * Section headings as the direction, when the suggested amount column is
+ * all unsigned and every heading reads as money in or out. Money in is
+ * tested first: "Payments and other credits" on a card is money in.
+ * "Payments" alone is money out of checking but money into a card, so it is
+ * never guessed; the user enters it.
+ */
+function sectionDirections(
+  draft: StatementDraft,
+): Partial<MappingDraft> | null {
+  const section = draft.header.indexOf("Section");
+  const amount = draft.mapping.amountColumn;
+  if (section === -1 || draft.mapping.amountLayout !== "signed") return null;
+  if (amount === null) return null;
+  const signed = draft.rows.some((row) =>
+    /^[-(]|-$/.test((row.cells[amount] ?? "").trim()),
+  );
+  if (signed) return null;
+  const outflow: string[] = [];
+  const inflow: string[] = [];
+  for (const name of new Set(draft.rows.map((row) => row.cells[section]!))) {
+    if (INFLOW_SECTION.test(name)) inflow.push(name);
+    else if (OUTFLOW_SECTION.test(name)) outflow.push(name);
+    else return null;
+  }
+  if (outflow.length === 0 || inflow.length === 0) return null;
+  return {
+    amountLayout: "direction",
+    directionColumn: section,
+    outflowValues: outflow.join(", "),
+    inflowValues: inflow.join(", "),
+  };
+}
+
+function draftFromTable(
+  id: string,
+  fileLabel: string,
+  format: StatementDraft["format"],
+  header: string[],
+  rows: CsvRow[],
+  left: { skippedLines: number[]; leftOutLines: number },
+  period: { start: string; end: string } | null = null,
+): StatementDraft {
+  const suggestion = suggestMapping(header, rows);
   const mapping: MappingDraft = {
     ...EMPTY_MAPPING,
     dateColumn: suggestion.dateColumn,
@@ -137,16 +255,17 @@ export function draftFromText(
   const draft: StatementDraft = {
     id,
     fileLabel,
+    format,
     accountId: null,
-    header: parsed.header,
-    rows: parsed.rows,
-    skippedLines: parsed.issues.map((issue) => issue.line),
+    header,
+    rows,
+    ...left,
     fileError: null,
     dateOrders: suggestion.dateOrders,
     mapping,
     signConfirmed: false,
-    periodStart: "",
-    periodEnd: "",
+    periodStart: period?.start ?? "",
+    periodEnd: period?.end ?? "",
   };
   return withDefaultPeriod(draft);
 }
@@ -302,8 +421,22 @@ export function readinessProblems(draft: StatementDraft): ReadinessProblem[] {
 
 // --- Messages: plain language, never a cell value ------------------------------
 
-export function fileErrorMessage(error: CsvFileError): string {
+export function fileErrorMessage(error: StatementFileError): string {
   switch (error) {
+    case "pdf_too_large":
+      return "This PDF is larger than 10 MB. Download a single statement and try again.";
+    case "pdf_password":
+      return "This PDF is password-protected. Save a copy without a password, or download the statement as CSV.";
+    case "pdf_unreadable":
+      return "This PDF can't be opened. It may be damaged, or not a PDF.";
+    case "pdf_too_many_pages":
+      return "This PDF has more than 60 pages. Download one statement at a time.";
+    case "pdf_no_text":
+      return "This PDF has no text to read. It may be a scan or photo; download the statement from your bank's website instead.";
+    case "pdf_no_rows":
+      return "No transactions were found in this PDF. Transactions are read from lines that start with a date and end with an amount; try your bank's CSV download instead.";
+    case "pdf_no_year":
+      return "The dates in this PDF have no year, and no statement period with a year was found.";
     case "empty":
       return "This file has no rows.";
     case "binary":
@@ -341,19 +474,24 @@ const FIELD_NAMES: Record<CsvRowError["field"], string> = {
   direction: "direction",
 };
 
-export function rowErrorMessage(error: CsvRowError): string {
+/** A CSV row is named by its file line; a PDF row by its place among the rows read. */
+export function rowErrorMessage(
+  error: CsvRowError,
+  format: StatementDraft["format"] = "csv",
+): string {
   const field = FIELD_NAMES[error.field];
+  const where = `${format === "pdf" ? "Row" : "Line"} ${error.line}`;
   switch (error.reason) {
     case "missing":
-      return `Line ${error.line}: no ${field}.`;
+      return `${where}: no ${field}.`;
     case "invalid":
-      return `Line ${error.line}: the ${field} can't be read.`;
+      return `${where}: the ${field} can't be read.`;
     case "too_long":
-      return `Line ${error.line}: the ${field} is too long.`;
+      return `${where}: the ${field} is too long.`;
     case "both_columns_filled":
-      return `Line ${error.line}: both money out and money in are filled in.`;
+      return `${where}: both money out and money in are filled in.`;
     case "unknown_direction":
-      return `Line ${error.line}: the direction isn't one of the values you entered.`;
+      return `${where}: the direction isn't one of the values you entered.`;
   }
 }
 
