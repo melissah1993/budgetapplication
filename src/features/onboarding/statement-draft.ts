@@ -168,10 +168,16 @@ export function draftFromPdf(
   if (!table.ok) {
     return failedDraft(id, fileLabel, PDF_TABLE_ERRORS[table.error], "pdf");
   }
-  const draft = draftFromTable(id, fileLabel, "pdf", table.header, table.rows, {
-    skippedLines: [],
-    leftOutLines: table.leftOut,
-  });
+  const draft = draftFromTable(
+    id,
+    fileLabel,
+    "pdf",
+    table.header,
+    table.rows,
+    { skippedLines: [], leftOutLines: table.leftOut },
+    // The printed period, so a full month counts as full; the user can change it.
+    table.period,
+  );
   const directions = sectionDirections(draft);
   return directions ? updateMapping(draft, directions) : draft;
 }
@@ -222,6 +228,7 @@ function draftFromTable(
   header: string[],
   rows: CsvRow[],
   left: { skippedLines: number[]; leftOutLines: number },
+  period: { start: string; end: string } | null = null,
 ): StatementDraft {
   const suggestion = suggestMapping(header, rows);
   const mapping: MappingDraft = {
@@ -257,8 +264,8 @@ function draftFromTable(
     dateOrders: suggestion.dateOrders,
     mapping,
     signConfirmed: false,
-    periodStart: "",
-    periodEnd: "",
+    periodStart: period?.start ?? "",
+    periodEnd: period?.end ?? "",
   };
   return withDefaultPeriod(draft);
 }

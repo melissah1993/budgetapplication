@@ -35,6 +35,8 @@ export type PdfTableResult =
       rows: CsvRow[];
       /** Lines that start with a date but have no amount; not read. */
       leftOut: number;
+      /** The statement period as printed, YYYY-MM-DD, when one line gives both ends. */
+      period: { start: string; end: string } | null;
     }
   | { ok: false; error: PdfTableError };
 
@@ -397,6 +399,38 @@ function referenceDate(
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
+const MAX_PERIOD_DAYS = 100;
+
+/**
+ * "Statement period 09/01/2026 - 09/30/2026": the first labelled line with
+ * two dates a plausible statement apart.
+ */
+function printedPeriod(
+  lines: readonly Line[],
+): { start: string; end: string } | null {
+  for (const line of lines) {
+    if (!PERIOD_LABEL.test(line.text) || anyAmount(line.words)) continue;
+    const dates: { year: number; month: number; day: number }[] = [];
+    for (let i = 0; i < line.words.length; i += 1) {
+      const found = readDate(line.words, i);
+      if (found?.date.year != null) {
+        dates.push({ ...found.date, year: found.date.year });
+        i += found.used - 1;
+      }
+    }
+    if (dates.length !== 2) continue;
+    const [start, end] = dates as [(typeof dates)[0], (typeof dates)[0]];
+    const days =
+      (Date.UTC(end.year, end.month - 1, end.day) -
+        Date.UTC(start.year, start.month - 1, start.day)) /
+      86_400_000;
+    if (days < 0 || days > MAX_PERIOD_DAYS) continue;
+    const iso = (d: typeof start) => `${d.year}-${pad(d.month)}-${pad(d.day)}`;
+    return { start: iso(start), end: iso(end) };
+  }
+  return null;
+}
+
 /** The date as a cell the date parser reads, with the year filled in. */
 function dateCell(
   date: DateToken,
@@ -622,5 +656,5 @@ export function statementTableFromPdf(
     ...amountNames,
     ...(withSection ? ["Section"] : []),
   ];
-  return { ok: true, header, rows, leftOut };
+  return { ok: true, header, rows, leftOut, period: printedPeriod(lines) };
 }

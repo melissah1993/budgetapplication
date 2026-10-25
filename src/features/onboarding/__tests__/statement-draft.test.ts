@@ -199,8 +199,8 @@ describe("draftFromPdf", () => {
         outflowValues: "ATM & DEBIT CARD WITHDRAWALS",
         inflowValues: "DEPOSITS AND ADDITIONS",
       },
-      periodStart: "2026-10-15",
-      periodEnd: "2026-10-16",
+      periodStart: "2026-10-01",
+      periodEnd: "2026-10-31",
     });
     const read = previewStatement(draft).result!.transactions;
     expect(

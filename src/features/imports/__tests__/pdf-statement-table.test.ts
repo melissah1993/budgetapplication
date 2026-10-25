@@ -63,6 +63,7 @@ describe("statementTableFromPdf", () => {
         },
       ],
       leftOut: 0,
+      period: { start: "2026-09-15", end: "2026-10-14" },
     });
   });
 
@@ -171,6 +172,7 @@ describe("statementTableFromPdf", () => {
       ],
       // The Zelle row wraps its amount onto the next line.
       leftOut: 1,
+      period: { start: "2026-10-01", end: "2026-10-31" },
     });
   });
 
@@ -213,6 +215,7 @@ describe("statementTableFromPdf", () => {
         },
       ],
       leftOut: 0,
+      period: { start: "2026-09-01", end: "2026-09-30" },
     });
   });
 
@@ -244,6 +247,7 @@ describe("statementTableFromPdf", () => {
         },
       ],
       leftOut: 0,
+      period: null,
     });
   });
 
