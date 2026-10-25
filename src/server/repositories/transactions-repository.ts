@@ -2,6 +2,7 @@ import {
   LEDGER_GROUP_TYPES,
   type LedgerGroup,
 } from "@/domain/cash-flow/ledger";
+import { toDbCents } from "@/lib/money/serialize";
 import type { AppSupabaseClient } from "@/server/supabase-client";
 import type { Json } from "@/types/database";
 import type {
@@ -60,6 +61,35 @@ export interface TransactionsRepository {
     changes: Json,
     rule: Json | null,
   ): Promise<number>;
+  /**
+   * Inserts rows typed in by hand, in one statement, so both sides of a
+   * movement are saved together or not at all.
+   */
+  insertManualTransactions(
+    userId: string,
+    rows: readonly ManualTransactionWrite[],
+  ): Promise<void>;
+  /** One of the user's rows, as voiding a manual entry needs it. */
+  findForVoid(userId: string, id: string): Promise<VoidTarget | null>;
+}
+
+export interface ManualTransactionWrite {
+  id: string;
+  accountId: string;
+  transactionType: TransactionType;
+  amountCents: bigint;
+  /** YYYY-MM-DD; stored at noon UTC like an imported row. */
+  occurredOn: string;
+  description: string;
+  bucketId: string | null;
+  transferPairId: string | null;
+}
+
+export interface VoidTarget {
+  id: string;
+  source: RecordSource;
+  status: TransactionStatus;
+  transferPairId: string | null;
 }
 
 export interface PendingCashMovementRecord {
@@ -186,6 +216,45 @@ export class SupabaseTransactionsRepository implements TransactionsRepository {
       throw new Error("Failed to correct transactions.");
     }
     return data;
+  }
+
+  async insertManualTransactions(
+    userId: string,
+    rows: readonly ManualTransactionWrite[],
+  ): Promise<void> {
+    const { error } = await this.client.from("transactions").insert(
+      rows.map((row) => ({
+        id: row.id,
+        user_id: userId,
+        account_id: row.accountId,
+        transaction_type: row.transactionType,
+        status: "settled" as const,
+        amount_cents: toDbCents(row.amountCents),
+        occurred_at: `${row.occurredOn}T12:00:00.000Z`,
+        description: row.description,
+        bucket_id: row.bucketId,
+        transfer_pair_id: row.transferPairId,
+        source: "manual" as const,
+      })),
+    );
+    if (error) throw new Error("Failed to add the transaction.");
+  }
+
+  async findForVoid(userId: string, id: string): Promise<VoidTarget | null> {
+    const { data, error } = await this.client
+      .from("transactions")
+      .select("id, source, status, transfer_pair_id")
+      .eq("user_id", userId)
+      .eq("id", id)
+      .maybeSingle();
+    if (error) throw new Error("Failed to load the transaction.");
+    if (!data) return null;
+    return {
+      id: data.id,
+      source: data.source,
+      status: data.status,
+      transferPairId: data.transfer_pair_id,
+    };
   }
 
   async listLedgerMonth(

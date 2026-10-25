@@ -17,6 +17,7 @@ import {
   ArrowRightIcon,
   ListUnorderedIcon,
   PencilIcon,
+  PlusIcon,
   SearchIcon,
 } from "@primer/octicons-react";
 import { Card } from "@/components/ui/card";
@@ -30,6 +31,8 @@ import {
   type LedgerRowView,
   type LedgerViewModel,
 } from "@/features/transactions";
+import { ledgerHref } from "@/lib/validation/ledger";
+import { AddTransactionDialog } from "./add-transaction-dialog";
 import { TransactionEditDialog } from "./transaction-edit-dialog";
 import styles from "./transactions.module.css";
 
@@ -47,19 +50,68 @@ export function LedgerView(model: LedgerViewModel) {
   const [query, setQuery] = useState("");
   const [shown, setShown] = useState(PAGE);
   const [editing, setEditing] = useState<LedgerRowView | null>(null);
+  const [adding, setAdding] = useState(false);
   const router = useRouter();
+
+  const addButton = model.entry ? (
+    <Button
+      variant="primary"
+      leadingVisual={PlusIcon}
+      onClick={() => setAdding(true)}
+    >
+      Add transaction
+    </Button>
+  ) : null;
+
+  const addDialog =
+    adding && model.entry ? (
+      <AddTransactionDialog
+        options={model.entry}
+        buckets={model.editBuckets}
+        initialAccountId={model.filter.account || null}
+        onClose={() => setAdding(false)}
+        onSaved={(occurredOn) => {
+          setAdding(false);
+          // Show the entry's month, unfiltered, so the new row is in view.
+          router.push(
+            ledgerHref({
+              month: occurredOn.slice(0, 7),
+              accountId: null,
+              bucket: null,
+              show: "all",
+            }),
+          );
+          router.refresh();
+        }}
+      />
+    ) : null;
 
   if (!model.hasTransactions) {
     return (
       <>
-        <PageHeader title="Transactions" description={DESCRIPTION} />
+        <PageHeader
+          title="Transactions"
+          description={DESCRIPTION}
+          actions={addButton}
+        />
         <EmptyState
           variant="outlined"
           icon={ListUnorderedIcon}
           title="No transactions yet"
-          description="Transactions you import from your statements appear here."
-          action={<NextLink href="/imports">Go to Imports</NextLink>}
+          description={
+            model.entry
+              ? "Add a transaction yourself, or import a statement."
+              : "Add an account first, then add transactions or import a statement."
+          }
+          action={
+            model.entry ? (
+              <NextLink href="/imports">Go to Imports</NextLink>
+            ) : (
+              <NextLink href="/accounts">Go to Accounts</NextLink>
+            )
+          }
         />
+        {addDialog}
       </>
     );
   }
@@ -72,7 +124,11 @@ export function LedgerView(model: LedgerViewModel) {
 
   return (
     <>
-      <PageHeader title="Transactions" description={DESCRIPTION} />
+      <PageHeader
+        title="Transactions"
+        description={DESCRIPTION}
+        actions={addButton}
+      />
 
       <Form
         // Remount on every navigation so the selects show the current filter.
@@ -320,6 +376,7 @@ export function LedgerView(model: LedgerViewModel) {
           }}
         />
       ) : null}
+      {addDialog}
 
       {matching.length > shown ? (
         <Button className={styles.more} onClick={() => setShown(shown + PAGE)}>

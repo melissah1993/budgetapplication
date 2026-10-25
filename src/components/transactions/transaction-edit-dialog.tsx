@@ -8,7 +8,10 @@ import {
   type LedgerRowView,
 } from "@/features/transactions";
 import type { CorrectionInput } from "@/lib/validation/correction";
-import { correctTransactionsAction } from "@/server/actions/transactions";
+import {
+  correctTransactionsAction,
+  voidManualTransactionAction,
+} from "@/server/actions/transactions";
 import type { TransactionType } from "@/types/finance";
 import styles from "./transactions.module.css";
 
@@ -50,7 +53,22 @@ export function TransactionEditDialog({
   const [applyToOthers, setApplyToOthers] = useState(false);
   const [remember, setRemember] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [confirmingVoid, setConfirmingVoid] = useState(false);
   const [pending, startTransition] = useTransition();
+
+  function voidEntry() {
+    if (pending) return;
+    setError(null);
+    startTransition(async () => {
+      const result = await voidManualTransactionAction(row.id);
+      if (result.ok) {
+        onSaved();
+        return;
+      }
+      setError(result.error);
+      setConfirmingVoid(false);
+    });
+  }
 
   const typeChanged = type !== start.type;
   const bucketAllowed = takesBucket(type);
@@ -99,18 +117,56 @@ export function TransactionEditDialog({
       title="Edit transaction"
       onClose={onClose}
       width="large"
-      footerButtons={[
-        { content: "Cancel", onClick: onClose, disabled: pending },
-        {
-          content: "Save changes",
-          buttonType: "primary",
-          onClick: save,
-          loading: pending,
-        },
-      ]}
+      footerButtons={
+        confirmingVoid
+          ? [
+              {
+                content: "Keep it",
+                onClick: () => setConfirmingVoid(false),
+                disabled: pending,
+              },
+              {
+                content: "Void entry",
+                buttonType: "danger",
+                onClick: voidEntry,
+                loading: pending,
+              },
+            ]
+          : [
+              ...(start.voidable
+                ? [
+                    {
+                      content: "Void entry",
+                      buttonType: "danger" as const,
+                      onClick: () => setConfirmingVoid(true),
+                      disabled: pending,
+                    },
+                  ]
+                : []),
+              { content: "Cancel", onClick: onClose, disabled: pending },
+              {
+                content: "Save changes",
+                buttonType: "primary" as const,
+                onClick: save,
+                loading: pending,
+              },
+            ]
+      }
     >
       <div className={styles.dialogBody}>
         {error ? <Flash variant="danger">{error}</Flash> : null}
+        {confirmingVoid ? (
+          <Flash variant="warning">
+            Void this entry? It stays in the ledger marked voided and stops
+            counting.
+            {row.edit.type === "transfer_in" ||
+            row.edit.type === "transfer_out" ||
+            row.edit.type === "credit_card_payment" ||
+            row.edit.type === "debt_payment"
+              ? " The other account's side is voided with it."
+              : ""}
+          </Flash>
+        ) : null}
 
         <dl className={styles.facts}>
           <div>
@@ -126,13 +182,19 @@ export function TransactionEditDialog({
             <dd>{row.account}</dd>
           </div>
           <div className={styles.factWide}>
-            <dt>Description from your bank</dt>
+            <dt>
+              {start.entered
+                ? "Your description"
+                : "Description from your bank"}
+            </dt>
             <dd>{row.raw ?? row.merchant}</dd>
           </div>
         </dl>
         <p className={styles.caption}>
-          The bank&apos;s description, date, and amount stay as imported. Every
-          change you make here is recorded.
+          {start.entered
+            ? "You added this transaction. To change its date or amount, void it and add it again."
+            : "The bank's description, date, and amount stay as imported."}{" "}
+          Every change you make here is recorded.
         </p>
 
         <FormControl>

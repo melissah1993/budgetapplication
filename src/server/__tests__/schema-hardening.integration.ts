@@ -34,11 +34,13 @@ const SCRIPTS = [
   ["imports (ONB-1)", "scripts/imports.integration.sql"],
   ["onboarding (ONB-9)", "scripts/onboarding.integration.sql"],
   ["transaction corrections (2.10)", "scripts/transactions.integration.sql"],
+  ["manual transactions", "scripts/manual-transactions.integration.sql"],
   ["pay schedules (US-070)", "scripts/paychecks.integration.sql"],
   ["recurring bills (3.4–3.8)", "scripts/bills.integration.sql"],
   ["promotional balances (5.7)", "scripts/promotions.integration.sql"],
   ["account deletion (6.6, 6.14)", "scripts/account-deletion.integration.sql"],
   ["tenant foreign keys (6.17)", "scripts/tenant-fk-allowlist.integration.sql"],
+  ["rate limits", "scripts/rate-limit.integration.sql"],
 ] as const;
 
 describe.skipIf(!container)("schema hardening", () => {

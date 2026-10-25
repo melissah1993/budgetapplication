@@ -6,6 +6,14 @@
 import { isLiabilityType } from "@/domain/accounts/account-roles";
 import { normalizeMerchant } from "@/domain/categorization/normalize-merchant";
 import { correctionTypes } from "@/domain/cash-flow/corrections";
+import {
+  MANUAL_MOVEMENT_KINDS,
+  isMovementKind,
+  manualKindsFor,
+  movementTargetFits,
+  type ManualEntryKind,
+  type ManualMovementKind,
+} from "@/domain/cash-flow/manual-entry";
 import { summarizeMonthlyCashFlow } from "@/domain/cash-flow/summarize-month";
 import {
   ledgerDirection,
@@ -20,6 +28,7 @@ import { formatCents, formatSignedCents } from "@/lib/money/format";
 import { ledgerHref, type LedgerFilter } from "@/lib/validation/ledger";
 import type {
   AccountType,
+  RecordSource,
   TransactionStatus,
   TransactionType,
 } from "@/types/finance";
@@ -38,9 +47,12 @@ export interface LedgerSourceRecord {
   rawDescription: string | null;
   isExcludedFromSpending: boolean;
   transferPairId: string | null;
+  source: RecordSource;
 }
 
 export interface LedgerSource {
+  /** Today in the user's timezone: the latest date an entry may have. */
+  today: string;
   span: { first: string; last: string } | null;
   filter: LedgerFilter;
   records: LedgerSourceRecord[];
@@ -89,6 +101,28 @@ export interface LedgerRowEdit {
   countsTowardSpending: boolean;
   /** The normalized merchant, to offer the same change on its other rows. */
   merchantKey: string;
+  /** Typed in by the user, so its date and amount are what they entered. */
+  entered: boolean;
+  /** An entered row that isn't voided yet can be voided. */
+  voidable: boolean;
+}
+
+export interface ManualKindOption {
+  value: ManualEntryKind;
+  label: string;
+  /** Money moved to a second account of the user's. */
+  movement: boolean;
+  takesBucket: boolean;
+}
+
+/** What the "Add transaction" form offers. */
+export interface ManualEntryOptions {
+  /** Open accounts, each with the kinds that can start from it. */
+  accounts: Array<LedgerOption & { kinds: ManualKindOption[] }>;
+  /** Open accounts each movement can reach; the form leaves out the source. */
+  targets: Record<ManualMovementKind, LedgerOption[]>;
+  /** The latest date allowed, and the form's starting date. */
+  today: string;
 }
 
 export interface LedgerOption {
@@ -115,6 +149,8 @@ export interface LedgerViewModel {
   rows: LedgerRowView[];
   /** Active buckets: the only ones a correction can move rows into. */
   editBuckets: LedgerOption[];
+  /** Null when there is no open account to add a transaction to. */
+  entry: ManualEntryOptions | null;
   truncated: boolean;
   summary: Array<{ label: string; value: string; caption: string }>;
   previousMonthHref: string | null;
@@ -135,6 +171,20 @@ const TYPE_LABELS: Record<TransactionType, string> = {
   reimbursement: "Reimbursement",
   cash_withdrawal: "Cash withdrawal",
   other: "Other",
+};
+
+/** How the add form names each kind; movements say where the money went. */
+const KIND_LABELS: Record<ManualEntryKind, string> = {
+  purchase: "Purchase",
+  fee: "Fee",
+  interest: "Interest charged",
+  cash_withdrawal: "Cash withdrawal",
+  income: "Income",
+  refund: "Refund",
+  reimbursement: "Reimbursement received",
+  transfer: "Transfer to another account",
+  credit_card_payment: "Credit card payment",
+  debt_payment: "Loan payment",
 };
 
 const FLAGS: Record<
@@ -168,6 +218,49 @@ function monthsBetween(first: string, last: string): string[] {
     }
   }
   return months;
+}
+
+function accountLabel(account: LedgerSource["accounts"][number]): string {
+  return account.maskedIdentifier
+    ? `${account.name} •••• ${account.maskedIdentifier}`
+    : account.name;
+}
+
+function manualEntryOptions(source: LedgerSource): ManualEntryOptions | null {
+  const open = source.accounts.filter((account) => account.closedAt === null);
+  if (open.length === 0) return null;
+  const targets = Object.fromEntries(
+    MANUAL_MOVEMENT_KINDS.map((kind) => [
+      kind,
+      open
+        .filter((account) => movementTargetFits(kind, account.accountType))
+        .map((account) => ({
+          value: account.id,
+          label: accountLabel(account),
+        })),
+    ]),
+  ) as Record<ManualMovementKind, LedgerOption[]>;
+  return {
+    accounts: open.map((account) => ({
+      value: account.id,
+      label: accountLabel(account),
+      kinds: manualKindsFor(account.accountType)
+        // A movement is offered only when some other account can receive it.
+        .filter(
+          (kind) =>
+            !isMovementKind(kind) ||
+            targets[kind].some((target) => target.value !== account.id),
+        )
+        .map((kind) => ({
+          value: kind,
+          label: KIND_LABELS[kind],
+          movement: isMovementKind(kind),
+          takesBucket: !isMovementKind(kind) && takesBucket(kind),
+        })),
+    })),
+    targets,
+    today: source.today,
+  };
 }
 
 export function buildLedgerViewModel(source: LedgerSource): LedgerViewModel {
@@ -229,6 +322,8 @@ export function buildLedgerViewModel(source: LedgerSource): LedgerViewModel {
         merchantKey: normalizeMerchant(
           record.rawDescription ?? record.description ?? "",
         ).key,
+        entered: record.source === "manual",
+        voidable: record.source === "manual" && record.status !== "void",
       },
     };
   });
@@ -302,6 +397,7 @@ export function buildLedgerViewModel(source: LedgerSource): LedgerViewModel {
     editBuckets: source.buckets
       .filter((b) => !b.archived)
       .map((b) => ({ value: b.id, label: b.name })),
+    entry: manualEntryOptions(source),
     truncated: source.truncated,
     summary: source.span
       ? [

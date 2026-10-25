@@ -26,11 +26,13 @@ function row(
     rawDescription: null,
     isExcludedFromSpending: false,
     transferPairId: null,
+    source: "csv",
     ...fields,
   };
 }
 
 const SOURCE: LedgerSource = {
+  today: "2026-10-24",
   span: { first: "2026-07-01", last: "2026-10-15" },
   filter: { month: "2026-09", accountId: null, bucket: null, show: "all" },
   truncated: false,
@@ -234,5 +236,94 @@ describe("buildLedgerViewModel", () => {
     expect(empty.hasTransactions).toBe(false);
     expect(empty.summary).toEqual([]);
     expect(empty.monthLabel).toBeNull();
+  });
+});
+
+describe("manual entry (rules.md Transactions #14)", () => {
+  const SAVINGS = "3f2b8c1e-9a4d-4e6f-8b2a-1c0d9e8f7a62";
+  const OPEN_CARD = "3f2b8c1e-9a4d-4e6f-8b2a-1c0d9e8f7a64";
+
+  it("offers only open accounts, and a movement only when it has somewhere to go", () => {
+    const entry = buildLedgerViewModel(SOURCE).entry!;
+    expect(entry.today).toBe("2026-10-24");
+    expect(entry.accounts.map((a) => a.label)).toEqual([
+      "Everyday checking •••• 1234",
+    ]);
+    const kinds = entry.accounts[0]!.kinds.map((k) => k.value);
+    expect(kinds).toContain("purchase");
+    expect(kinds).not.toContain("transfer");
+    expect(kinds).not.toContain("credit_card_payment");
+  });
+
+  it("lists the accounts a transfer or card payment can reach", () => {
+    const entry = buildLedgerViewModel({
+      ...SOURCE,
+      accounts: [
+        ...SOURCE.accounts,
+        {
+          id: SAVINGS,
+          name: "Rainy day",
+          accountType: "savings",
+          maskedIdentifier: null,
+          closedAt: null,
+        },
+        {
+          id: OPEN_CARD,
+          name: "Everyday card",
+          accountType: "credit_card",
+          maskedIdentifier: "9876",
+          closedAt: null,
+        },
+      ],
+    }).entry!;
+    expect(entry.targets.transfer.map((t) => t.value)).toEqual([
+      CHECKING,
+      SAVINGS,
+    ]);
+    expect(entry.targets.credit_card_payment.map((t) => t.value)).toEqual([
+      OPEN_CARD,
+    ]);
+    expect(entry.targets.debt_payment).toEqual([]);
+    const checking = entry.accounts.find((a) => a.value === CHECKING)!;
+    expect(checking.kinds.find((k) => k.value === "transfer")).toEqual({
+      value: "transfer",
+      label: "Transfer to another account",
+      movement: true,
+      takesBucket: false,
+    });
+    expect(checking.kinds.map((k) => k.value)).not.toContain("debt_payment");
+    const card = entry.accounts.find((a) => a.value === OPEN_CARD)!;
+    expect(card.kinds.map((k) => k.value)).toEqual([
+      "purchase",
+      "fee",
+      "interest",
+      "cash_withdrawal",
+      "refund",
+    ]);
+  });
+
+  it("has nothing to offer without an open account", () => {
+    expect(
+      buildLedgerViewModel({ ...SOURCE, accounts: [SOURCE.accounts[1]!] })
+        .entry,
+    ).toBeNull();
+  });
+
+  it("marks a row the user added as voidable until it is voided", () => {
+    const model = buildLedgerViewModel({
+      ...SOURCE,
+      records: [
+        row("typed", { source: "manual", description: "Corner bakery" }),
+        row("gone", { source: "manual", status: "void" }),
+        row("imported", {}),
+      ],
+    });
+    expect(
+      model.rows.map((r) => [r.id, r.edit.entered, r.edit.voidable]),
+    ).toEqual([
+      ["typed", true, true],
+      ["gone", true, false],
+      ["imported", false, false],
+    ]);
   });
 });

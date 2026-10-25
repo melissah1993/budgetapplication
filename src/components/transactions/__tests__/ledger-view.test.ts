@@ -10,6 +10,8 @@ import {
 // The edit dialog imports a server action; rendering must not load the server.
 vi.mock("@/server/actions/transactions", () => ({
   correctTransactionsAction: vi.fn(),
+  addManualTransactionAction: vi.fn(),
+  voidManualTransactionAction: vi.fn(),
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 
@@ -36,6 +38,7 @@ function text(markup: string) {
 }
 
 const SOURCE: LedgerSource = {
+  today: "2026-10-24",
   span: { first: "2026-09-01", last: "2026-09-30" },
   filter: { month: "2026-09", accountId: null, bucket: null, show: "all" },
   truncated: false,
@@ -62,6 +65,7 @@ const SOURCE: LedgerSource = {
       rawDescription: "ACME WIDGETS 00042",
       isExcludedFromSpending: false,
       transferPairId: null,
+      source: "csv",
     },
   ],
 };
@@ -105,6 +109,7 @@ describe("LedgerView", () => {
     );
     expect(html).toContain("No transactions yet");
     expect(html).toContain("Go to Imports");
+    expect(html).toContain("Add transaction");
   });
 
   it("says when the filters match nothing this month", () => {
@@ -122,5 +127,35 @@ describe("LedgerView", () => {
     );
     expect(html).toContain("No transactions match these filters this month.");
     expect(html).toContain("Clear filters");
+  });
+});
+
+describe("LedgerView add button", () => {
+  it("offers to add a transaction when there is an open account", () => {
+    const html = text(
+      renderToStaticMarkup(
+        createElement(LedgerView, buildLedgerViewModel(SOURCE)),
+      ),
+    );
+    expect(html).toContain("Add transaction");
+  });
+
+  it("points to Accounts instead when there is no open account", () => {
+    const html = text(
+      renderToStaticMarkup(
+        createElement(
+          LedgerView,
+          buildLedgerViewModel({
+            ...SOURCE,
+            accounts: [],
+            span: null,
+            filter: { ...SOURCE.filter, month: null },
+            records: [],
+          }),
+        ),
+      ),
+    );
+    expect(html).not.toContain("Add transaction");
+    expect(html).toContain("Go to Accounts");
   });
 });
