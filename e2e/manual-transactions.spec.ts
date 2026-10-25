@@ -65,7 +65,7 @@ function spendingTotal(page: Page) {
   return page
     .getByRole("list", { name: /^Totals for/ })
     .getByRole("listitem")
-    .filter({ hasText: "Spending" });
+    .filter({ has: page.getByText("Spending", { exact: true }) });
 }
 
 test("a user adds, sees, and voids transactions by hand", async ({ page }) => {
