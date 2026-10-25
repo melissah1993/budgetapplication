@@ -204,6 +204,15 @@ Migration `20261020120000_transaction_corrections.sql` (rules.md Transactions #1
 - **Remembered rules stay the user's own** (migration `20261023120000_tenant_scoped_rules.sql`, SEC-1). `categorization_rules.bucket_id` and `merchant_id`, and `merchant_aliases.merchant_id`, reference `(user_id, id)`, so a rule can't point at another user's row. The `categorization_rules_guard` trigger also refuses a saved or re-pointed rule whose bucket isn't one of its owner's active buckets (`23503`), on every write path. Archiving a bucket later leaves its rules in place; imports apply only active buckets.
   - The app sends the normalized merchant key as the pattern.
 
+### Manual transactions
+
+`rules.md` Transactions #14. No migration: the app inserts under RLS, and the existing composite keys keep every link the caller's own.
+
+- A manual row has `source = 'manual'`, `status = 'settled'`, no `import_id`, no `dedup_hash`, and no `raw_description`. `description` is what the user typed (1–120 characters). `occurred_at` is noon UTC on the chosen date, like an imported row.
+- A transfer, card payment, or loan payment is two rows in one `INSERT`, each naming the other in `transfer_pair_id`: `transfer_out` and `transfer_in`, or the payment type on both. Neither takes a bucket.
+- A mistaken entry is voided through `correct_transactions` with `{"status": "void"}`, with its pair, so `audit_transaction_correction` records it. It is never deleted.
+- The service checks the kind against the account type, the destination of a movement, an active bucket, and a date no later than today (`src/domain/cash-flow/manual-entry.ts`). `scripts/manual-transactions.integration.sql` covers the database side.
+
 ### Bucket plan vs period instance
 
 - The recurring plan lives on the bucket: `default_monthly_target_cents` and `default_cap_type`.

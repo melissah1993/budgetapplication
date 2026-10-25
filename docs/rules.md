@@ -40,6 +40,7 @@
 11. Every transaction must retain its original imported description.
 12. Editing a transaction must create an audit trail.
 13. A user can delete an import. Its transactions are removed together, and the deletion is audited with ids and counts only.
+14. A user can add a transaction by hand. Spending and money in are one row on one open account. Money moved between two of the user's own accounts (a transfer, a card payment, or a loan payment) is two linked rows, one on each account, saved together. A manual entry is settled, dated no later than today in the user's timezone, and leaves account balances as last confirmed. A mistaken entry is voided, with the other side of a movement, never deleted; the void is audited. Only an imported row's bank facts are fixed (#11); a manual entry's date and amount are corrected by voiding it and adding it again.
 
 ## Reimbursements
 

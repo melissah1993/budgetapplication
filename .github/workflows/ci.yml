@@ -170,6 +170,14 @@ jobs:
             psql -U postgres -d postgres -v ON_ERROR_STOP=1 \
             < scripts/account-deletion.integration.sql
 
+      # Transactions #14: manual entries post only to the caller's own
+      # accounts, a movement's two rows insert together, and voids are audited.
+      - name: Manual transactions integration tests
+        run: |
+          docker exec -i supabase_db_mission-control \
+            psql -U postgres -d postgres -v ON_ERROR_STOP=1 \
+            < scripts/manual-transactions.integration.sql
+
       # G18: changes and error reports are limited per user, counted in
       # Postgres, and the count cannot be read or reset by its owner.
       - name: Rate limit integration tests

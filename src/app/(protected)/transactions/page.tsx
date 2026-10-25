@@ -4,6 +4,7 @@ import { getUser } from "@/lib/supabase/get-user";
 import { createClient } from "@/lib/supabase/server";
 import { parseLedgerFilter } from "@/lib/validation/ledger";
 import { LedgerService } from "@/server/services/ledger-service";
+import { resolveUserToday } from "@/server/services/user-today";
 import type { AppSupabaseClient } from "@/server/supabase-client";
 
 export default async function TransactionsPage({
@@ -18,10 +19,10 @@ export default async function TransactionsPage({
 
   const filter = parseLedgerFilter(await searchParams);
   const supabase = (await createClient()) as unknown as AppSupabaseClient;
-  const data = await LedgerService.withSupabaseClient(supabase).view(
-    user.id,
-    filter,
-  );
+  const [data, today] = await Promise.all([
+    LedgerService.withSupabaseClient(supabase).view(user.id, filter),
+    resolveUserToday(supabase, user.id, new Date()),
+  ]);
 
-  return <LedgerView {...buildLedgerViewModel(data)} />;
+  return <LedgerView {...buildLedgerViewModel({ ...data, today })} />;
 }
