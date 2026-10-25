@@ -174,7 +174,7 @@ Migration `20261022120000_recurring_bills.sql` (criteria 3.4–3.8):
 
 Migration `20261015180000_canonical_transactions.sql` (ONB-1). Design: [statement-onboarding.md](statement-onboarding.md) §3.
 
-- `transactions.source` (`record_source`: manual, csv, plaid) records how a row arrived and never changes a calculation. A CSV row always has an `import_id` and nothing else does (CHECK). Only a `plaid` row may carry `external_id`, the provider's id, unique per account.
+- `transactions.source` (`record_source`: manual, csv, plaid) records how a row arrived and never changes a calculation. A CSV row always has an `import_id` and nothing else does (CHECK). `csv` means "from a statement file": rows read from a PDF statement are `csv` too (`rules.md` Transactions #15). Only a `plaid` row may carry `external_id`, the provider's id, unique per account.
 - Deleting an `imported_files` row deletes its transactions (`rules.md` Transactions #13). A transfer partner outside the import keeps its row and loses its pair link.
 - Dedup lives on the ledger: unique `(user_id, account_id, dedup_hash)` among rows that are not void. The hash includes an occurrence ordinal, so identical real purchases on one day stay distinct.
 - `dedup_hash` is lowercase hex SHA-256 of the JSON array `["mc-dedup-v1", account id, date, direction, amount cents, description, ordinal]`. The description is NFC, whitespace-collapsed, trimmed, and lowercased; the ordinal counts identical rows within one statement from 0. Stored hashes depend on this format, so it never changes in place: a new format takes a new version prefix (`src/domain/ingestion/dedup.ts`, ONB-4). Pending rows are not hashed or committed.

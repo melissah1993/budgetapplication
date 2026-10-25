@@ -8,6 +8,7 @@ import { StatementCard } from "@/components/setup/import/statement-card";
 import { StatementsStep } from "@/components/setup/import/statements-step";
 import {
   CONSENT_POINTS,
+  draftFromPdf,
   draftFromText,
   type OnboardingAccount,
 } from "@/features/onboarding";
@@ -110,7 +111,7 @@ describe("StatementsStep and StatementCard", () => {
     );
     expect(text(html)).toContain("not uploaded");
     expect(text(html)).toContain("No statements yet");
-    expect(html).toContain('accept=".csv,text/csv"');
+    expect(html).toContain('accept=".csv,text/csv,.pdf,application/pdf"');
   });
 
   it("shows a mapped statement with samples to confirm and what is still to do", () => {
@@ -136,6 +137,45 @@ describe("StatementsStep and StatementCard", () => {
     expect(html).toContain("2 transactions read");
     expect(html).toContain("Choose the account this statement is from.");
     expect(html).toContain("Confirm the sample rows read the right way round.");
+  });
+
+  it("says how many PDF lines with a date but no amount were left out", () => {
+    const at = (text: string, x: number, y: number) => ({
+      text,
+      x,
+      y,
+      width: text.length * 5,
+    });
+    const draft = draftFromPdf("p1", "statement.pdf", {
+      ok: true,
+      pages: [
+        {
+          items: [
+            at("Closing date 10/14/2026", 72, 740),
+            at("09/22", 72, 700),
+            at("SYNTHETIC BOOKS", 130, 700),
+            at("19.99", 515, 700),
+            at("10/13", 72, 685),
+            at("ZELLE PAYMENT TO", 130, 685),
+          ],
+        },
+      ],
+    });
+    const html = text(
+      renderToStaticMarkup(
+        createElement(StatementCard, {
+          draft,
+          accounts: ACCOUNTS,
+          onChange: noop,
+          onRemove: noop,
+        }),
+      ),
+    );
+    expect(html).toContain("statement.pdf");
+    expect(html).toContain("1 transactions read");
+    expect(html).toContain(
+      "1 line starts with a date but has no amount on the same line, so it was left out.",
+    );
   });
 
   it("shows a file problem in plain words and nothing else", () => {

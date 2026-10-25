@@ -41,6 +41,7 @@
 12. Editing a transaction must create an audit trail.
 13. A user can delete an import. Its transactions are removed together, and the deletion is audited with ids and counts only.
 14. A user can add a transaction by hand. Spending and money in are one row on one open account. Money moved between two of the user's own accounts (a transfer, a card payment, or a loan payment) is two linked rows, one on each account, saved together. A manual entry is settled, dated no later than today in the user's timezone, and leaves account balances as last confirmed. A mistaken entry is voided, with the other side of a movement, never deleted; the void is audited. Only an imported row's bank facts are fixed (#11); a manual entry's date and amount are corrected by voiding it and adding it again.
+15. A statement can be imported as a PDF as well as a CSV. Its text is read in the browser; nothing about the file is sent until the user approves the rows, exactly as for a CSV. A line that starts with a date and ends with one or more amounts is a row. Balance and total lines are not transactions. A line that starts with a date but has no amount on it is not guessed at; the number of such lines is shown so the user can add them by hand. A date printed without a year takes the year of the statement period printed on the document, or the year before if the date falls after the period ends; a document that prints no year at all is refused. The user matches the columns and confirms the sign as for a CSV. A PDF that is password-protected, has no text (a scan), has more than 60 pages, or is larger than 10 MB is refused with a plain message and is never sent to an OCR or AI service.
 
 ## Reimbursements
 
@@ -228,7 +229,7 @@ Statement-first onboarding (`statement-onboarding.md`).
 17. Logs, telemetry, and error reports carry opaque ids, event names, and counts only. An unhandled error is reported as a route label, an error name, and sometimes a digest. The route label is one of the app's own routes, or `other`. The message, the stack, and the page contents are not included. The browser can send a report only from a signed-in session.
 18. Connecting a bank or importing data requires a plain-language consent that says what is kept and for how long.
 19. Users can disconnect a bank (revoking the provider token), export their data, and delete their account.
-20. Every response sends a content security policy whose script nonce changes per request, `frame-ancestors 'none'`, and `Referrer-Policy: no-referrer`. Styles allow inline rules because Primer injects them.
+20. Every response sends a content security policy whose script nonce changes per request, `frame-ancestors 'none'`, and `Referrer-Policy: no-referrer`. Styles allow inline rules because Primer injects them. Workers load only from the app's own origin; the PDF reader (Transactions #15) runs in one.
 21. A signed-in user can make 60 changes and send 10 error reports a minute. The count is kept in the database, so every server instance shares it. A change over the limit saves nothing and returns "Too many changes. Wait a minute and try again." If the count cannot be read, the change goes ahead.
 
 Design and retention schedule: `privacy-architecture.md`.

@@ -45,6 +45,8 @@ export function contentSecurityPolicy(options: {
     "img-src 'self' data: blob:",
     "font-src 'self'",
     `connect-src ${[...connect].join(" ")}`,
+    // pdf.js reads a chosen statement PDF in a worker served from this site.
+    "worker-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
