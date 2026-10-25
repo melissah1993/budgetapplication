@@ -40,6 +40,7 @@ const SCRIPTS = [
   ["promotional balances (5.7)", "scripts/promotions.integration.sql"],
   ["account deletion (6.6, 6.14)", "scripts/account-deletion.integration.sql"],
   ["tenant foreign keys (6.17)", "scripts/tenant-fk-allowlist.integration.sql"],
+  ["rate limits", "scripts/rate-limit.integration.sql"],
 ] as const;
 
 describe.skipIf(!container)("schema hardening", () => {
