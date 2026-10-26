@@ -212,6 +212,8 @@ describe("buildDashboardViewModel — goals", () => {
       amountLabel: "$500.00 / $2,000.00",
       progress: 25,
       fundingLabel: "Funded by Travel",
+      monthlyFunding: "$200.00 / mo",
+      trackLabel: "On track",
       forecastLabel: "Projected Jun 13, 2027 · On track",
     });
   });

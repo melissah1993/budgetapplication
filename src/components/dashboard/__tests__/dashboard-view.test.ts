@@ -78,5 +78,94 @@ describe("DashboardView", () => {
 
     expect(html).toContain("Discretionary budget remaining: $180.00");
     expect(html).toContain("$180.00 left");
+    expect(html).toContain("Within plan");
+    expect(html).toContain("$120.00 actual");
+  });
+
+  it("does not present a transfer as income or spending", () => {
+    const html = renderToStaticMarkup(
+      createElement(DashboardView, {
+        ...buildDashboardViewModel({
+          setupIncomplete: false,
+          safeToSpend: {
+            status: "unavailable",
+            missing: ["spendable_account"],
+          },
+          budget: calculateBudgetRemaining({
+            periodId: "11111111-1111-1111-1111-111111111111",
+            targets: [
+              {
+                bucketId: DINING,
+                bucketType: "discretionary",
+                name: "Dining",
+                plannedCents: 30_000n,
+              },
+            ],
+            spendEntries: [],
+          }),
+          goals: [],
+          activity: {
+            reportingMonth: "2026-10",
+            currentMonth: "2026-10",
+            span: { first: "2026-10-01", last: "2026-10-02" },
+            buckets: [{ id: DINING, name: "Dining" }],
+            months: [
+              {
+                month: "2026-10",
+                truncated: false,
+                transactions: [
+                  {
+                    id: "transfer",
+                    transactionType: "transfer_out",
+                    amountCents: 25_000n,
+                    occurredAt: "2026-10-02",
+                    accountId: "account",
+                    bucketId: null,
+                    status: "settled",
+                  },
+                ],
+              },
+            ],
+          },
+        }),
+      }),
+    );
+
+    expect(html).toContain("No income recorded for this month.");
+    expect(html).toContain("No spending recorded for this month.");
+    expect(html).toContain("not counted as income or spending");
+    expect(html).not.toContain("$250.00");
+    expect(html.toLowerCase()).not.toContain("remaining");
+  });
+
+  it("shows previous and next month only as links that go somewhere", () => {
+    const html = renderToStaticMarkup(
+      createElement(DashboardView, {
+        ...buildDashboardViewModel({
+          setupIncomplete: false,
+          safeToSpend: { status: "unavailable", missing: [] },
+          budget: null,
+          goals: [],
+          activity: {
+            reportingMonth: "2026-09",
+            currentMonth: "2026-10",
+            span: { first: "2026-08-01", last: "2026-10-01" },
+            buckets: [],
+            months: [],
+          },
+        }),
+      }),
+    );
+
+    expect(html).toContain("September 2026");
+    expect(html).toContain('href="/dashboard?month=2026-08"');
+    expect(html).toMatch(/href="\/dashboard"/);
+    expect(html).toContain("Previous month");
+    expect(html).toContain("Next month");
+    expect(html).toContain(
+      "Changing the reporting month does not change the plan.",
+    );
+    expect(html).not.toContain("Import");
+    expect(html.toLowerCase()).not.toContain("remaining");
   });
 });

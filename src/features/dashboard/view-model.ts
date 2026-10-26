@@ -2,7 +2,24 @@ import type {
   SafeToSpendAssessment,
   SafeToSpendRequirement,
 } from "@/domain/cash-flow/safe-to-spend-readiness";
-import { formatGoalTrajectory } from "@/features/goals/trajectory-display";
+import type { AccountGroupSummary } from "@/domain/accounts/account-roles";
+import type { FundedBill } from "@/domain/cash-flow/bill-funding";
+import type { PayScheduleRecord } from "@/domain/paychecks/schedule";
+import {
+  cashPosition,
+  incomeExpenseSeries,
+  monthMetrics,
+  planMonthNote,
+  reportingPeriod,
+  spendingBreakdown,
+  upcomingBills,
+  formatShare,
+  type DashboardActivityInput,
+} from "./activity";
+import {
+  formatGoalTrajectory,
+  goalTrajectoryStatusLabel,
+} from "@/features/goals/trajectory-display";
 import {
   DEBT_FORECAST_UNAVAILABLE,
   NO_FUNDING_SOURCE,
@@ -12,6 +29,7 @@ import { formatCents } from "@/lib/money/format";
 import type {
   BucketType,
   BudgetRemainingResult,
+  FinancialAccountRecord,
   GoalSummary,
 } from "@/types/finance";
 import type {
@@ -93,7 +111,29 @@ function toBudgetView(
       name: bucket.name,
       typeLabel: BUCKET_TYPE_LABELS[bucket.bucketType],
       planned: formatCents(bucket.plannedCents),
-      remaining: tracking ? formatCents(bucket.remainingCents) : null,
+      remaining:
+        tracking && bucket.overageCents === 0n
+          ? formatCents(bucket.remainingCents)
+          : null,
+      ...(tracking
+        ? {
+            actual: formatCents(bucket.settledSpendCents),
+            percent:
+              bucket.plannedCents > 0n
+                ? Number(
+                    (bucket.settledSpendCents * 10000n) / bucket.plannedCents,
+                  ) / 100
+                : null,
+            percentLabel:
+              bucket.plannedCents > 0n
+                ? formatShare(bucket.settledSpendCents, bucket.plannedCents)
+                : null,
+            usageLabel: bucket.overageCents > 0n ? "Over plan" : "Within plan",
+            ...(bucket.overageCents > 0n
+              ? { overLabel: `${formatCents(bucket.overageCents)} over` }
+              : {}),
+          }
+        : {}),
     })),
   };
 }
@@ -104,11 +144,29 @@ function progressPercent(current: bigint, target: bigint): number {
   return Math.max(0, Math.min(100, percent));
 }
 
+function monthlyFunding(goal: GoalSummary): string | null {
+  if (goal.fundingBuckets.length === 0) return null;
+  const bucket = goal.fundingBuckets[0];
+  if (goal.fundingBuckets.length === 1 && bucket) {
+    return `${formatCents(bucket.recurringCommittedCents)} / mo`;
+  }
+  return goal.fundingBuckets
+    .map(
+      (bucket) =>
+        `${bucket.bucketName} ${formatCents(bucket.recurringCommittedCents)} / mo`,
+    )
+    .join(", ");
+}
+
 function toGoalView(goal: GoalSummary): GoalView {
   const fundingLabel =
     goal.fundingBuckets.length > 0
       ? `Funded by ${goal.fundingBuckets.map((bucket) => bucket.bucketName).join(", ")}`
       : NO_FUNDING_SOURCE;
+  const trackLabel =
+    goal.forecast.status === "available"
+      ? goalTrajectoryStatusLabel(goal.forecast.trajectory.status)
+      : null;
 
   // A debt goal is a balance to eliminate, not an amount to accumulate. Show
   // it as that, with no progress bar — a real payoff picture needs the
@@ -125,6 +183,8 @@ function toGoalView(goal: GoalSummary): GoalView {
           : startingBalance,
       progress: null,
       fundingLabel,
+      monthlyFunding: monthlyFunding(goal),
+      trackLabel,
       forecastLabel: DEBT_FORECAST_UNAVAILABLE,
     };
   }
@@ -136,6 +196,8 @@ function toGoalView(goal: GoalSummary): GoalView {
     amountLabel: `${formatCents(fundedCents)} / ${formatCents(targetCents)}`,
     progress: progressPercent(fundedCents, targetCents),
     fundingLabel,
+    monthlyFunding: monthlyFunding(goal),
+    trackLabel,
     // An unfunded goal has no projection; its funding label already says why.
     forecastLabel:
       goal.forecast.status === "available"
@@ -154,11 +216,34 @@ export function buildDashboardViewModel(input: {
   /** Null when setup is incomplete — there is no plan to read yet. */
   budget: BudgetRemainingResult | null;
   goals: GoalSummary[];
+  /** Open-account groups. Omit when accounts were not loaded. */
+  cashGroups?: readonly AccountGroupSummary[] | null;
+  activity?: DashboardActivityInput | null;
+  bills?: {
+    bills: readonly FundedBill[];
+    accounts: readonly FinancialAccountRecord[];
+    schedules: readonly PayScheduleRecord[];
+  } | null;
+  /** The user's calendar date, for upcoming bills. */
+  asOfDate?: string | null;
+  canImport?: boolean;
 }): DashboardViewModel {
+  const activity = input.activity ?? null;
+  const metrics = monthMetrics(activity);
   return {
     setupIncomplete: input.setupIncomplete,
+    period: reportingPeriod(activity),
+    canImport: input.canImport ?? false,
+    cash: cashPosition(input.cashGroups ?? null),
+    income: metrics.income,
+    spending: metrics.spending,
+    exclusionNote: metrics.exclusionNote,
     safeToSpend: toSafeToSpendView(input.safeToSpend),
+    spendingBreakdown: spendingBreakdown(activity),
+    flow: incomeExpenseSeries(activity),
+    planMonthNote: planMonthNote(activity),
     budget: toBudgetView(input.setupIncomplete, input.budget),
+    bills: upcomingBills(input.bills ?? null, input.asOfDate ?? null),
     goals: input.goals.map(toGoalView),
   };
 }
