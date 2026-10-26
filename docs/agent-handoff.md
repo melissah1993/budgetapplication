@@ -95,7 +95,7 @@ The tracker lists it all:
 
 ## Database and migrations
 
-- **Never run migrations, seeds, or `db:reset` against `.env.local`.** It points at the **hosted production** project. Migrations are applied by CI, and by Supabase's preview branch per PR.
+- **Never point anything at production from a developer machine.** Until G12 is done, `.env.local` may still hold the **hosted production** project, and the Supabase CLI may still be linked to it (`supabase/.temp/project-ref`); check both before any database command. Production is migrated only by `db-migrate.yml` from `main`. Previews use one shared **staging** project, migrated by `db-migrate-staging.yml` (`architecture.md` → Environments; setup in `local-development.md`). `pnpm db:reset` and `pnpm db:types` act on local Supabase only, and `pnpm seed:demo` refuses any target but local or staging.
 - **New user-owned table:** enable RLS, add four policies, and `GRANT` to `authenticated` and `service_role`. A from-scratch database grants nothing by default.
 - **Tenant-scoped foreign keys (G17):** reference `(user_id, id)`, adding a `UNIQUE (user_id, id)` on the target if it's missing.
   - Use `ON DELETE SET NULL (column)` so only that column is cleared.
@@ -139,7 +139,7 @@ The tracker lists it all:
 - **Commit with the repository's configured `git config user.email`.** Commits from the user's other address are blocked by Vercel.
 - **Attribution:** commit messages end with the `Co-Authored-By` line, and PR descriptions end with the "Generated with Claude Code" line.
 - **Stacked PRs.** When several open PRs edit the tracker, stack them on each other's branches and say the merge order.
-- **Supabase preview branches have a concurrency limit.** Several open PRs with migrations can make the Vercel preview fail for reasons unrelated to the code.
+- **Previews share the staging database.** Per-PR Supabase branches hit the plan's branch limit ("Database branch limit reached") and are being turned off. A PR's migration reaches staging before review; if it changes or is dropped, reset staging with `db-reset-staging.yml`.
 - **Vercel and Supabase bot comments need no reply.**
 - **Flaky end-to-end retries** in the accounts, bucket, or goal tests were the stale-save bug, fixed in PR #51. If they return, check for a Suspense boundary first.
 
@@ -163,7 +163,7 @@ The machine runs Windows with Git Bash and PowerShell.
 
 ## Waiting on the user
 
-- **Rotate production secrets (G12).** Keep them only in Vercel and GitHub, and off the development machine.
+- **Set up staging and rotate production secrets (G12).** Steps in `local-development.md` → Setting up staging. Until then, previews have no database of their own and production keys are on the development machine.
 - **Turn on `NEXT_PUBLIC_STATEMENT_ONBOARDING` in Vercel and redeploy,** last, just before the private alpha.
 - **Decisions still to make:**
   - how to handle pending authorizations (Phase 4);
