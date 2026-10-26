@@ -182,10 +182,11 @@ test("bills record what's due, from which account, and feed Safe to Spend", asyn
   await page.goto("/dashboard");
   await expect(page.getByText("Inputs on file")).toHaveCount(0);
   await expect(page.getByText("Not enough data yet")).toHaveCount(0);
-  await expect(page.getByText("$1,050.00")).toBeVisible();
-  await expect(page.getByText("until your next paycheck")).toBeVisible();
-  await expect(page.getByText("Rent")).toBeVisible();
-  await expect(page.getByText("-$1,450.00")).toBeVisible();
+  const safeToSpend = page.getByRole("region", { name: "Safe to spend" });
+  await expect(safeToSpend.getByText("$1,050.00")).toBeVisible();
+  await expect(safeToSpend.getByText("until your next paycheck")).toBeVisible();
+  await expect(safeToSpend.getByText("Rent")).toBeVisible();
+  await expect(safeToSpend.getByText("-$1,450.00")).toBeVisible();
 
   // --- Edit, pause, and delete ----------------------------------------------
   await page.goto("/bills");

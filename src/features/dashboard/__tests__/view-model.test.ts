@@ -133,6 +133,7 @@ describe("buildDashboardViewModel — monthly plan", () => {
       status: "planned",
       totalPlanned: "$500.00",
       discretionaryRemaining: null,
+      discretionaryOver: null,
       buckets: [
         {
           id: DINING,

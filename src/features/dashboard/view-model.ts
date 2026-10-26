@@ -103,9 +103,14 @@ function toBudgetView(
   return {
     status: tracking ? "tracking" : "planned",
     totalPlanned: formatCents(budget.totalPlannedCents),
-    discretionaryRemaining: tracking
-      ? formatCents(budget.discretionaryRemainingCents)
-      : null,
+    discretionaryRemaining:
+      tracking && budget.discretionaryRemainingCents >= 0n
+        ? formatCents(budget.discretionaryRemainingCents)
+        : null,
+    discretionaryOver:
+      tracking && budget.discretionaryRemainingCents < 0n
+        ? `${formatCents(-budget.discretionaryRemainingCents)} over`
+        : null,
     buckets: budget.buckets.map((bucket) => ({
       id: bucket.bucketId,
       name: bucket.name,
@@ -234,7 +239,15 @@ export function buildDashboardViewModel(input: {
     setupIncomplete: input.setupIncomplete,
     period: reportingPeriod(activity),
     canImport: input.canImport ?? false,
-    cash: cashPosition(input.cashGroups ?? null),
+    cash: cashPosition(
+      input.cashGroups ?? null,
+      activity
+        ? {
+            reportingMonth: activity.reportingMonth,
+            currentMonth: activity.currentMonth,
+          }
+        : undefined,
+    ),
     income: metrics.income,
     spending: metrics.spending,
     exclusionNote: metrics.exclusionNote,

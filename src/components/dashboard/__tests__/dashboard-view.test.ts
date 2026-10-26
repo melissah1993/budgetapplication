@@ -82,6 +82,20 @@ describe("DashboardView", () => {
     expect(html).toContain("$120.00 actual");
   });
 
+  it("says the discretionary plan is over instead of a negative remaining", () => {
+    const html = render([
+      {
+        bucketId: DINING,
+        amountCents: 50_000n,
+        transactionType: "purchase",
+        status: "settled",
+      },
+    ]);
+
+    expect(html).toContain("Discretionary budget: $200.00 over");
+    expect(html).not.toContain("remaining: -");
+  });
+
   it("does not present a transfer as income or spending", () => {
     const html = renderToStaticMarkup(
       createElement(DashboardView, {

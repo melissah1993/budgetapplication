@@ -51,6 +51,8 @@ export type BudgetView =
       totalPlanned: string;
       /** Null in the `planned` state for the same reason as `remaining`. */
       discretionaryRemaining: string | null;
+      /** Set when discretionary spending is past the plan. */
+      discretionaryOver: string | null;
       buckets: PlannedBucketView[];
     };
 
@@ -89,15 +91,23 @@ export type CashPositionView =
       total: string;
       caption: string;
       protectedSavings: string | null;
+      /** Cash is the latest confirmed balance, not a historical month. */
+      timingLabel: "Today";
+      /** Set when the open month is not the current month. */
+      periodNote: string | null;
     };
 
 export type MonthMetricView =
-  | { status: "unavailable"; message: string }
+  | { status: "unavailable"; message: string; truncated: boolean }
   | {
       status: "actual";
       amount: string;
-      /** Month-over-month, only when the previous month was also measured. */
+      /**
+       * Month-over-month, only when both months are complete and measured.
+       * The current month is still in progress, so it is not compared.
+       */
       comparison: string | null;
+      truncated: boolean;
     };
 
 export interface SpendingSliceView {
@@ -134,7 +144,12 @@ export interface FlowMonthView {
 
 export type FlowSeriesView =
   | { status: "empty"; message: string }
-  | { status: "actual"; months: FlowMonthView[]; summary: string };
+  | {
+      status: "actual";
+      months: FlowMonthView[];
+      summary: string;
+      truncated: boolean;
+    };
 
 export interface UpcomingBillItemView {
   id: string;

@@ -272,21 +272,24 @@
   padding-bottom: 0;
 }
 
-.goalTop {
+.goalTop,
+.billTop {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: var(--mc-space-4);
 }
 
-.goalName {
+.goalName,
+.billName {
   min-width: 0;
   font-size: 0.875rem;
   font-weight: 600;
   overflow-wrap: anywhere;
 }
 
-.goalNote {
+.goalNote,
+.billNote {
   font-size: 0.8125rem;
   line-height: 1.5;
   color: var(--fgColor-muted);

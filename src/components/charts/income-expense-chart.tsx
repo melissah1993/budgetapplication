@@ -167,28 +167,33 @@ export function IncomeExpenseChart({
           />
           Spending
         </li>
+        <li className={`${styles.keyItem} ${styles.netKey}`}>
+          Net, under each month
+        </li>
       </ul>
-      <table className={styles.srOnly}>
-        <caption>{summary}</caption>
-        <thead>
-          <tr>
-            <th scope="col">Month</th>
-            <th scope="col">Income</th>
-            <th scope="col">Spending</th>
-            <th scope="col">Net</th>
-          </tr>
-        </thead>
-        <tbody>
-          {months.map((month) => (
-            <tr key={month.key}>
-              <td>{month.label}</td>
-              <td>{month.income}</td>
-              <td>{month.spending}</td>
-              <td>{month.net}</td>
+      <div className={styles.srOnly}>
+        <table>
+          <caption>{summary}</caption>
+          <thead>
+            <tr>
+              <th scope="col">Month</th>
+              <th scope="col">Income</th>
+              <th scope="col">Spending</th>
+              <th scope="col">Net</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {months.map((month) => (
+              <tr key={month.key}>
+                <td>{month.label}</td>
+                <td>{month.income}</td>
+                <td>{month.spending}</td>
+                <td>{month.net}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </figure>
   );
 }

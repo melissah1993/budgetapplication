@@ -79,11 +79,13 @@ describe("dashboard activity", () => {
       status: "actual",
       amount: "$2,000.00",
       comparison: null,
+      truncated: false,
     });
     expect(view.spending).toEqual({
       status: "actual",
       amount: "$45.00",
       comparison: null,
+      truncated: false,
     });
     expect(view.exclusionNote).toBeNull();
     if (view.spendingBreakdown.status !== "ready") {
@@ -120,11 +122,34 @@ describe("dashboard activity", () => {
     expect(withHistory.income).toEqual({
       status: "unavailable",
       message: "No income recorded for this month.",
+      truncated: false,
     });
     expect(withHistory.spending).toMatchObject({
       status: "actual",
       amount: "$50.00",
-      comparison: "$30.00 more than September",
+      comparison: null,
+    });
+
+    const closedMonth = model({
+      activity: activity(
+        [
+          {
+            month: "2026-08",
+            truncated: false,
+            transactions: [row("2026-08", "purchase", 2_000n)],
+          },
+          {
+            month: "2026-09",
+            truncated: false,
+            transactions: [row("2026-09", "purchase", 5_000n)],
+          },
+        ],
+        "2026-09",
+      ),
+    });
+    expect(closedMonth.spending).toMatchObject({
+      amount: "$50.00",
+      comparison: "$30.00 more than August",
     });
 
     const noHistory = model({
@@ -137,6 +162,25 @@ describe("dashboard activity", () => {
       ]),
     });
     expect(noHistory.spending).toMatchObject({ comparison: null });
+  });
+
+  it("marks income, spending, and the chart when the ledger month was cut off", () => {
+    const view = model({
+      activity: activity(
+        [
+          {
+            month: "2026-09",
+            truncated: true,
+            transactions: [row("2026-09", "purchase", 2_000n)],
+          },
+        ],
+        "2026-09",
+      ),
+    });
+    expect(view.income).toMatchObject({ truncated: true });
+    expect(view.spending).toMatchObject({ truncated: true });
+    expect(view.spendingBreakdown).toMatchObject({ truncated: true });
+    expect(view.flow).toMatchObject({ status: "actual", truncated: true });
   });
 
   it("shows a negative net and omits months with no recorded activity", () => {
@@ -224,6 +268,21 @@ describe("dashboard activity", () => {
     expect(shown).toMatchObject({
       status: "available",
       total: "$125.00",
+      timingLabel: "Today",
+      periodNote: null,
+    });
+
+    const earlier = model({
+      cashGroups: [spendable],
+      activity: activity(
+        [{ month: "2026-06", truncated: false, transactions: [] }],
+        "2026-06",
+      ),
+    }).cash;
+    expect(earlier).toMatchObject({
+      timingLabel: "Today",
+      periodNote:
+        "This is today's balance, not the balance at the end of the reporting month.",
     });
   });
 
@@ -257,6 +316,8 @@ describe("dashboard activity", () => {
       overLabel: "$20.00 over",
       percentLabel: "166.66%",
     });
+    expect(view.discretionaryRemaining).toBeNull();
+    expect(view.discretionaryOver).toBe("$20.00 over");
   });
 
   it("says zero spending only when refunds netted a measured month to zero", () => {

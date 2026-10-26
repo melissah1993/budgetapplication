@@ -113,25 +113,27 @@ export function SpendingDonutChart({
           ))}
         </ul>
       </div>
-      <table className={styles.srOnly}>
-        <caption>{summary}</caption>
-        <thead>
-          <tr>
-            <th scope="col">Category</th>
-            <th scope="col">Amount</th>
-            <th scope="col">Share</th>
-          </tr>
-        </thead>
-        <tbody>
-          {slices.map((slice) => (
-            <tr key={slice.id}>
-              <td>{slice.name}</td>
-              <td>{slice.amount}</td>
-              <td>{slice.percentLabel}</td>
+      <div className={styles.srOnly}>
+        <table>
+          <caption>{summary}</caption>
+          <thead>
+            <tr>
+              <th scope="col">Category</th>
+              <th scope="col">Amount</th>
+              <th scope="col">Share</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {slices.map((slice) => (
+              <tr key={slice.id}>
+                <td>{slice.name}</td>
+                <td>{slice.amount}</td>
+                <td>{slice.percentLabel}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </figure>
   );
 }

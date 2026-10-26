@@ -254,6 +254,10 @@
     display: none;
   }
 
+  .netKey {
+    display: none;
+  }
+
   .compareTop {
     flex-direction: column;
     align-items: flex-start;

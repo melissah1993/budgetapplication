@@ -50,23 +50,25 @@ export function CashFlowForecastChart({
       >
         <polyline className={styles.forecastLine} points={points} />
       </svg>
-      <table className={styles.srOnly}>
-        <caption>Projected balances. These figures are a projection.</caption>
-        <thead>
-          <tr>
-            <th scope="col">Point</th>
-            <th scope="col">Projected amount</th>
-          </tr>
-        </thead>
-        <tbody>
-          {series.map((point) => (
-            <tr key={point.label}>
-              <td>{point.label}</td>
-              <td>{point.amount}</td>
+      <div className={styles.srOnly}>
+        <table>
+          <caption>Projected balances. These figures are a projection.</caption>
+          <thead>
+            <tr>
+              <th scope="col">Point</th>
+              <th scope="col">Projected amount</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {series.map((point) => (
+              <tr key={point.label}>
+                <td>{point.label}</td>
+                <td>{point.amount}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </figure>
   );
 }

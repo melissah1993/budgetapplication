@@ -92,6 +92,7 @@ function groupTotal(
 
 export function cashPosition(
   groups: readonly AccountGroupSummary[] | null,
+  months?: { reportingMonth: string; currentMonth: string },
 ): CashPositionView {
   const protectedTotal =
     groups === null ? null : groupTotal(groups, "protected");
@@ -118,12 +119,19 @@ export function cashPosition(
     };
   }
 
+  const periodNote =
+    months && months.reportingMonth !== months.currentMonth
+      ? "This is today's balance, not the balance at the end of the reporting month."
+      : null;
+
   return {
     status: "available",
     total: formatCents((spendable ?? 0n) + (other ?? 0n)),
     caption:
       "Checking and other cash accounts, as last confirmed. Emergency savings and debt are not included.",
     protectedSavings,
+    timingLabel: "Today",
+    periodNote,
   };
 }
 
@@ -183,8 +191,16 @@ export function monthMetrics(activity: DashboardActivityInput | null): {
 } {
   if (!activity) {
     return {
-      income: { status: "unavailable", message: NO_TRANSACTIONS },
-      spending: { status: "unavailable", message: NO_TRANSACTIONS },
+      income: {
+        status: "unavailable",
+        message: NO_TRANSACTIONS,
+        truncated: false,
+      },
+      spending: {
+        status: "unavailable",
+        message: NO_TRANSACTIONS,
+        truncated: false,
+      },
       exclusionNote: null,
     };
   }
@@ -192,20 +208,31 @@ export function monthMetrics(activity: DashboardActivityInput | null): {
   const selected = monthOf(activity, activity.reportingMonth);
   if (!selected) {
     return {
-      income: { status: "unavailable", message: NO_TRANSACTIONS },
-      spending: { status: "unavailable", message: NO_TRANSACTIONS },
+      income: {
+        status: "unavailable",
+        message: NO_TRANSACTIONS,
+        truncated: false,
+      },
+      spending: {
+        status: "unavailable",
+        message: NO_TRANSACTIONS,
+        truncated: false,
+      },
       exclusionNote: null,
     };
   }
 
   const summary = summarizeMonthlyCashFlow(selected.transactions);
   const flags = measured(selected.transactions);
+  const truncated = selected.truncated;
   const previousMonth = shiftIsoMonth(activity.reportingMonth, -1);
   const previous = monthOf(activity, previousMonth);
   const previousFlags = previous ? measured(previous.transactions) : null;
   const previousSummary = previous
     ? summarizeMonthlyCashFlow(previous.transactions)
     : null;
+  // A month still in progress is not comparable to a finished month.
+  const comparable = activity.reportingMonth !== activity.currentMonth;
 
   return {
     income: flags.income
@@ -213,34 +240,38 @@ export function monthMetrics(activity: DashboardActivityInput | null): {
           status: "actual",
           amount: formatCents(summary.incomeCents),
           comparison:
-            previousFlags?.income && previousSummary
+            comparable && previousFlags?.income && previousSummary
               ? comparison(
                   summary.incomeCents,
                   previousSummary.incomeCents,
                   previousMonth,
                 )
               : null,
+          truncated,
         }
       : {
           status: "unavailable",
           message: "No income recorded for this month.",
+          truncated,
         },
     spending: flags.spending
       ? {
           status: "actual",
           amount: formatCents(summary.spendingCents),
           comparison:
-            previousFlags?.spending && previousSummary
+            comparable && previousFlags?.spending && previousSummary
               ? comparison(
                   summary.spendingCents,
                   previousSummary.spendingCents,
                   previousMonth,
                 )
               : null,
+          truncated,
         }
       : {
           status: "unavailable",
           message: "No spending recorded for this month.",
+          truncated,
         },
     exclusionNote:
       flags.excluded && !flags.income && !flags.spending
@@ -388,7 +419,12 @@ export function incomeExpenseSeries(
     )
     .join(". ");
 
-  return { status: "actual", months, summary };
+  return {
+    status: "actual",
+    months,
+    summary,
+    truncated: measuredMonths.some((month) => month.truncated),
+  };
 }
 
 export function upcomingBills(

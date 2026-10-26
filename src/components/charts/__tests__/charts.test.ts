@@ -10,6 +10,12 @@ import {
   SpendingDonutChart,
   SpendingTooltipContent,
 } from "@/components/charts/spending-donut-chart";
+import styles from "@/components/charts/charts.module.css";
+
+function expectClippedTable(html: string) {
+  expect(html).toContain(`<div class="${styles.srOnly}"><table`);
+  expect(html).not.toContain(`<table class="${styles.srOnly}"`);
+}
 
 const dining = {
   id: "dining",
@@ -41,6 +47,7 @@ describe("dashboard charts", () => {
     );
     expect(html).toContain("<polyline");
     expect(html).toContain("Projected amount");
+    expectClippedTable(html);
     expect(html).toContain("$10.00");
     expect(html).toContain("Nov 15");
   });
@@ -70,6 +77,7 @@ describe("dashboard charts", () => {
       'href="/transactions?month=2026-10&amp;bucket=none"',
     );
     expect(html).toContain("recharts");
+    expectClippedTable(html);
   });
 
   it("labels a category hover as actual dollars, not the slice angle", () => {
@@ -106,6 +114,8 @@ describe("dashboard charts", () => {
     expect(html).toContain("Income");
     expect(html).toContain("Spending");
     expect(html).toContain("<table");
+    expect(html).toContain("Net, under each month");
+    expectClippedTable(html);
     expect(html).not.toContain(">25<");
     expect(html).not.toContain(">100<");
   });

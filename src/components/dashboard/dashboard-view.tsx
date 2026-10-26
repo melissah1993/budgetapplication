@@ -9,7 +9,6 @@ import {
   CreditCardIcon,
 } from "@primer/octicons-react";
 import { BudgetComparisonChart } from "@/components/charts/budget-comparison-chart";
-import { CashFlowForecastChart } from "@/components/charts/cash-flow-forecast-chart";
 import { GoalProgressVisualization } from "@/components/charts/goal-progress";
 import { IncomeExpenseChart } from "@/components/charts/income-expense-chart";
 import { SpendingDonutChart } from "@/components/charts/spending-donut-chart";
@@ -30,6 +29,9 @@ import type {
   UpcomingBillsView,
 } from "@/features/dashboard";
 import styles from "./dashboard.module.css";
+
+const TRUNCATION_NOTE =
+  "This month has more transactions than this view loads, so the total can be short.";
 
 export type DashboardViewProps = DashboardViewModel;
 
@@ -171,9 +173,12 @@ function CashCard({ cash }: { cash: CashPositionView }) {
       </h2>
       {cash.status === "available" ? (
         <>
-          <p className={styles.classification}>Actual</p>
+          <p className={styles.classification}>{cash.timingLabel}</p>
           <FinancialMetric size="small">{cash.total}</FinancialMetric>
           <p className={styles.caption}>{cash.caption}</p>
+          {cash.periodNote ? (
+            <p className={styles.caption}>{cash.periodNote}</p>
+          ) : null}
         </>
       ) : (
         <>
@@ -211,10 +216,16 @@ function ActivityCard({
           {metric.comparison ? (
             <p className={styles.caption}>{metric.comparison}</p>
           ) : null}
+          {metric.truncated ? (
+            <p className={styles.caption}>{TRUNCATION_NOTE}</p>
+          ) : null}
         </>
       ) : (
         <p className={styles.unavailable}>{metric.message}</p>
       )}
+      {metric.status === "unavailable" && metric.truncated ? (
+        <p className={styles.caption}>{TRUNCATION_NOTE}</p>
+      ) : null}
     </Card>
   );
 }
@@ -236,10 +247,7 @@ function SpendingCard({ spending }: { spending: SpendingBreakdownView }) {
           <FinancialMetric size="small">{spending.total}</FinancialMetric>
           <p className={styles.classification}>Actual</p>
           {spending.truncated ? (
-            <p className={styles.caption}>
-              This month has more transactions than this view loads, so the
-              total can be short.
-            </p>
+            <p className={styles.caption}>{TRUNCATION_NOTE}</p>
           ) : null}
           {spending.note ? (
             <p className={styles.caption}>{spending.note}</p>
@@ -267,7 +275,12 @@ function FlowCard({ flow }: { flow: FlowSeriesView }) {
       {flow.status === "empty" ? (
         <p className={styles.unavailable}>{flow.message}</p>
       ) : (
-        <IncomeExpenseChart months={flow.months} summary={flow.summary} />
+        <>
+          {flow.truncated ? (
+            <p className={styles.caption}>{TRUNCATION_NOTE}</p>
+          ) : null}
+          <IncomeExpenseChart months={flow.months} summary={flow.summary} />
+        </>
       )}
     </Card>
   );
@@ -305,7 +318,13 @@ function PlannedAllocationCard({
             {budget.totalPlanned}
           </FinancialMetric>
           <p className={styles.caption}>
-            {budget.discretionaryRemaining === null ? (
+            {budget.discretionaryOver ? (
+              <>
+                Planned across your buckets this month. Discretionary budget:{" "}
+                {budget.discretionaryOver} — a different number than safe to
+                spend.
+              </>
+            ) : budget.discretionaryRemaining === null ? (
               <>
                 Planned across your buckets this month. This is your plan, not
                 what you have spent. Spending data starts after your first
@@ -369,16 +388,16 @@ function BillsCard({ bills }: { bills: UpcomingBillsView }) {
         <ul className={styles.rows}>
           {bills.items.map((bill) => (
             <li key={bill.id} className={styles.bill}>
-              <div className={styles.goalTop}>
-                <span className={styles.goalName}>{bill.name}</span>
+              <div className={styles.billTop}>
+                <span className={styles.billName}>{bill.name}</span>
                 <span className={styles.num}>
                   {bill.amount}
                   {bill.estimateLabel ? ` ${bill.estimateLabel}` : ""}
                 </span>
               </div>
-              <span className={styles.goalNote}>{bill.dueLabel}</span>
-              <span className={styles.goalNote}>{bill.accountLabel}</span>
-              <span className={styles.goalNote}>{bill.statusLabel}</span>
+              <span className={styles.billNote}>{bill.dueLabel}</span>
+              <span className={styles.billNote}>{bill.accountLabel}</span>
+              <span className={styles.billNote}>{bill.statusLabel}</span>
             </li>
           ))}
         </ul>
@@ -540,13 +559,6 @@ export function DashboardView({
               ))}
             </ul>
           )}
-        </Card>
-
-        <Card as="section" aria-labelledby="forecast-heading">
-          <h2 id="forecast-heading" className={styles.cardTitle}>
-            Cash-flow forecast
-          </h2>
-          <CashFlowForecastChart series={null} />
         </Card>
       </div>
     </>
