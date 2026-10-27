@@ -6,7 +6,10 @@ import {
   type LedgerRecord,
   type TransactionsRepository,
 } from "@/server/repositories/transactions-repository";
-import { LedgerService } from "@/server/services/ledger-service";
+import {
+  LedgerService,
+  ledgerWindowMonths,
+} from "@/server/services/ledger-service";
 import type { AppSupabaseClient } from "@/server/supabase-client";
 
 // Synthetic ids and amounts only.
@@ -109,6 +112,43 @@ describe("LedgerService.view", () => {
     );
     expect(data.truncated).toBe(true);
     expect(data.records).toHaveLength(LEDGER_MONTH_LIMIT);
+  });
+});
+
+describe("LedgerService.dashboardWindow", () => {
+  it("reads only months that already have transactions, six at most", async () => {
+    const span = { first: "2026-07-03", last: "2026-10-15" };
+    const transactions = new FakeTransactions(span);
+    const data = await new LedgerService(
+      transactions,
+      accounts,
+      budgets,
+    ).dashboardWindow(USER, "2026-10");
+
+    expect(ledgerWindowMonths("2026-10", span)).toEqual([
+      "2026-07",
+      "2026-08",
+      "2026-09",
+      "2026-10",
+    ]);
+    expect(data.span).toEqual(span);
+    expect(transactions.queries.map((query) => query.month)).toEqual([
+      "2026-07",
+      "2026-08",
+      "2026-09",
+      "2026-10",
+    ]);
+  });
+
+  it("reads nothing when the ledger is empty", async () => {
+    const transactions = new FakeTransactions(null);
+    const data = await new LedgerService(
+      transactions,
+      accounts,
+      budgets,
+    ).dashboardWindow(USER, "2026-10");
+    expect(data.months).toEqual([]);
+    expect(transactions.queries).toEqual([]);
   });
 });
 

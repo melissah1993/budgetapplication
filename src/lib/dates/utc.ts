@@ -24,6 +24,18 @@ export function monthBounds(
   return { start, end };
 }
 
+/** Moves `YYYY-MM` by whole months. January minus one is the previous December. */
+export function shiftIsoMonth(month: string, delta: number): string {
+  const match = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(month);
+  if (!match) return month;
+  const shifted = new Date(
+    Date.UTC(Number(match[1]), Number(match[2]) - 1 + delta, 1),
+  );
+  const year = shifted.getUTCFullYear();
+  const nextMonth = String(shifted.getUTCMonth() + 1).padStart(2, "0");
+  return `${year}-${nextMonth}`;
+}
+
 export function daysBetweenIsoDates(
   fromIsoDate: string,
   toIsoDate: string,
