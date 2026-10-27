@@ -23,6 +23,7 @@ export const ROUTE_LABELS = [
   "goals",
   "imports",
   "login",
+  "login.update-password",
   "paychecks",
   "privacy",
   "settings",

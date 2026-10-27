@@ -73,7 +73,10 @@ describe("EXPORT_TABLES", () => {
   it("names every table, so a new one cannot be left out of the export", () => {
     /** Tables that are not the user's own data. */
     type NotExported =
-      "account_deletions" | "account_deletion_attempts" | "rate_limit_windows";
+      | "account_deletions"
+      | "account_deletion_attempts"
+      | "rate_limit_windows"
+      | "password_reset_grants";
     expectTypeOf<
       Exclude<keyof Database["public"]["Tables"], ExportTableName | NotExported>
     >().toEqualTypeOf<never>();

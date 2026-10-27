@@ -18,7 +18,13 @@ import {
   GoalIcon,
   ShieldLockIcon,
 } from "@primer/octicons-react";
-import { login, signup } from "@/server/actions/auth";
+import {
+  login,
+  requestPasswordReset,
+  signup,
+  updatePassword,
+} from "@/server/actions/auth";
+import { EXPIRED_RESET_MESSAGE } from "@/lib/auth/messages";
 import { BrandLockup } from "@/components/brand/brand-mark";
 import { ThemeToggle } from "@/components/settings/theme-toggle";
 import type { ColorModePreference } from "@/lib/theme/color-mode";
@@ -33,9 +39,9 @@ const highlights = [
 ];
 
 /**
- * Disabled while the request is in flight. A second click on "Create account"
- * asks Supabase for a second confirmation email, which it refuses for a
- * minute — and that refusal used to be shown as an error.
+ * Disabled while the request is in flight. A second click asks Supabase for
+ * another email, which it refuses for a minute — and that refusal used to be
+ * shown as an error.
  */
 function SubmitButton({ label }: { label: string }) {
   const { pending } = useFormStatus();
@@ -53,21 +59,48 @@ function SubmitButton({ label }: { label: string }) {
   );
 }
 
+export type LoginMode = "signin" | "signup" | "reset" | "update";
+
 interface LoginConsoleProps {
-  isSignup: boolean;
+  mode: LoginMode;
   colorMode: ColorModePreference;
   error?: string;
   notice?: string;
   redirect?: string;
+  /** The reset link did not leave a session, so a new password cannot be saved. */
+  linkExpired?: boolean;
 }
 
 export function LoginConsole({
-  isSignup,
+  mode,
   colorMode,
   error,
   notice,
   redirect,
+  linkExpired = false,
 }: LoginConsoleProps) {
+  const expired = mode === "update" && linkExpired;
+  const heading =
+    mode === "signup"
+      ? "Create your account"
+      : mode === "reset"
+        ? "Reset your password"
+        : mode === "update"
+          ? expired
+            ? "This link no longer works"
+            : "Choose a new password"
+          : "Sign in";
+  const lede =
+    mode === "signup"
+      ? "Create an account to get started."
+      : mode === "reset"
+        ? "Enter your email. If an account exists for it, we'll send a link to choose a new password."
+        : mode === "update"
+          ? expired
+            ? EXPIRED_RESET_MESSAGE
+            : "This replaces the password on your account."
+          : "Sign in to your account.";
+
   return (
     <main className={styles.scene}>
       <SpaceBackdrop />
@@ -105,16 +138,14 @@ export function LoginConsole({
 
         <Card as="section" padding="large" className={styles.formCard}>
           <Heading as="h2" variant="medium">
-            {isSignup ? "Create your account" : "Sign in"}
+            {heading}
           </Heading>
           <Text as="p" className={styles.formLede}>
-            {isSignup
-              ? "Create an account to get started."
-              : "Sign in to your account."}
+            {lede}
           </Text>
 
           <div aria-live="polite">
-            {error ? (
+            {!expired && error ? (
               <Flash variant="danger" className={styles.flash}>
                 {error}
               </Flash>
@@ -127,51 +158,147 @@ export function LoginConsole({
             ) : null}
           </div>
 
-          <form action={isSignup ? signup : login} className={styles.form}>
-            <input type="hidden" name="redirect" value={redirect ?? ""} />
+          {mode === "reset" ? (
+            <form action={requestPasswordReset} className={styles.form}>
+              <FormControl required>
+                <FormControl.Label>Email</FormControl.Label>
+                <TextInput
+                  name="email"
+                  type="email"
+                  autoComplete="email"
+                  spellCheck={false}
+                  leadingVisual={MailIcon}
+                  placeholder="you@example.com"
+                  size="large"
+                  block
+                />
+              </FormControl>
+              <SubmitButton label="Send reset link" />
+            </form>
+          ) : null}
 
-            <FormControl required>
-              <FormControl.Label>Email</FormControl.Label>
-              <TextInput
-                name="email"
-                type="email"
-                autoComplete="email"
-                spellCheck={false}
-                leadingVisual={MailIcon}
-                placeholder="you@example.com"
-                size="large"
-                block
+          {mode === "update" && !expired ? (
+            <form action={updatePassword} className={styles.form}>
+              <FormControl required>
+                <FormControl.Label>New password</FormControl.Label>
+                <TextInput
+                  name="password"
+                  type="password"
+                  minLength={8}
+                  autoComplete="new-password"
+                  leadingVisual={LockIcon}
+                  placeholder="At least 8 characters"
+                  size="large"
+                  block
+                />
+                <FormControl.Caption>Minimum 8 characters.</FormControl.Caption>
+              </FormControl>
+              <FormControl required>
+                <FormControl.Label>Confirm password</FormControl.Label>
+                <TextInput
+                  name="confirm"
+                  type="password"
+                  minLength={8}
+                  autoComplete="new-password"
+                  leadingVisual={LockIcon}
+                  placeholder="Type it again"
+                  size="large"
+                  block
+                />
+              </FormControl>
+              <SubmitButton label="Save new password" />
+            </form>
+          ) : null}
+
+          {mode === "signin" || mode === "signup" ? (
+            <form
+              action={mode === "signup" ? signup : login}
+              className={styles.form}
+            >
+              <input type="hidden" name="redirect" value={redirect ?? ""} />
+
+              <FormControl required>
+                <FormControl.Label>Email</FormControl.Label>
+                <TextInput
+                  name="email"
+                  type="email"
+                  autoComplete="email"
+                  spellCheck={false}
+                  leadingVisual={MailIcon}
+                  placeholder="you@example.com"
+                  size="large"
+                  block
+                />
+              </FormControl>
+
+              <FormControl required>
+                <FormControl.Label>Password</FormControl.Label>
+                <TextInput
+                  name="password"
+                  type="password"
+                  minLength={8}
+                  autoComplete={
+                    mode === "signup" ? "new-password" : "current-password"
+                  }
+                  leadingVisual={LockIcon}
+                  placeholder="At least 8 characters"
+                  size="large"
+                  block
+                />
+                <FormControl.Caption>Minimum 8 characters.</FormControl.Caption>
+              </FormControl>
+
+              {mode === "signin" ? (
+                <p className={styles.forgot}>
+                  <Link as={NextLink} href="/login?mode=reset">
+                    Forgot your password?
+                  </Link>
+                </p>
+              ) : null}
+
+              <SubmitButton
+                label={mode === "signup" ? "Create account" : "Sign in"}
               />
-            </FormControl>
-
-            <FormControl required>
-              <FormControl.Label>Password</FormControl.Label>
-              <TextInput
-                name="password"
-                type="password"
-                minLength={8}
-                autoComplete={isSignup ? "new-password" : "current-password"}
-                leadingVisual={LockIcon}
-                placeholder="At least 8 characters"
-                size="large"
-                block
-              />
-              <FormControl.Caption>Minimum 8 characters.</FormControl.Caption>
-            </FormControl>
-
-            <SubmitButton label={isSignup ? "Create account" : "Sign in"} />
-          </form>
+            </form>
+          ) : null}
 
           <p className={styles.switch}>
-            {isSignup ? "Already have an account? " : "New here? "}
-            <Link
-              as={NextLink}
-              href={isSignup ? "/login" : "/login?mode=signup"}
-            >
-              {isSignup ? "Sign in" : "Sign up"}
-            </Link>
+            {mode === "signup" ? (
+              <>
+                Already have an account?{" "}
+                <Link as={NextLink} href="/login">
+                  Sign in
+                </Link>
+              </>
+            ) : mode === "signin" ? (
+              <>
+                New here?{" "}
+                <Link as={NextLink} href="/login?mode=signup">
+                  Sign up
+                </Link>
+              </>
+            ) : expired ? (
+              <>
+                <Link as={NextLink} href="/login?mode=reset">
+                  Request a new link
+                </Link>
+                <span className={styles.switchLine}>
+                  <Link as={NextLink} href="/login">
+                    Back to sign in
+                  </Link>
+                </span>
+              </>
+            ) : mode === "reset" ? (
+              <Link as={NextLink} href="/login">
+                Back to sign in
+              </Link>
+            ) : (
+              <Link as={NextLink} href="/dashboard">
+                Go to the dashboard
+              </Link>
+            )}
           </p>
-          {isSignup ? (
+          {mode === "signup" ? (
             <p className={styles.legal}>
               By creating an account you agree to the{" "}
               <Link as={NextLink} href="/terms">

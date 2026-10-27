@@ -298,7 +298,7 @@ Visual direction:
 - brand lockup, one plain value statement, and three plain highlights beside a single form card
 - no animation
 
-Copy is plain: Email, Password, Sign in, Create account, Sign up. No themed labels.
+Copy is plain: Email, Password, Sign in, Create account, Sign up, and the password reset labels (Forgot your password?, Send reset link, New password, Confirm password, Save new password). No themed labels. Reset does not say whether the email has an account. The reset link works once.
 
 ## Bucket Manager
 
