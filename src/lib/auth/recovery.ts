@@ -11,6 +11,9 @@ import { safeRedirectPath } from "@/lib/auth/safe-redirect";
 /** Where a reset email returns after `/auth/callback` exchanges its code. */
 export const PASSWORD_UPDATE_PATH = "/login/update-password";
 
+/** How long after a reset link is opened the new password can be saved. */
+export const RECOVERY_WINDOW_SECONDS = 15 * 60;
+
 const PASSWORD_MISMATCH =
   "Those passwords don't match. Type the same password in both fields.";
 
@@ -36,6 +39,28 @@ export function isPasswordUpdatePath(value: unknown): boolean {
   } catch {
     return false;
   }
+}
+
+/**
+ * Whether a session's sign-in methods (the `amr` claim) include a reset link
+ * opened within the window. Saving the password replaces that session with a
+ * normal sign-in, so an ordinary session never gets the form.
+ */
+export function isRecentRecovery(amr: unknown, nowSeconds: number): boolean {
+  if (!Array.isArray(amr)) return false;
+  return amr.some((entry: unknown) => {
+    if (typeof entry !== "object" || entry === null) return false;
+    const { method, timestamp } = entry as {
+      method?: unknown;
+      timestamp?: unknown;
+    };
+    return (
+      method === "recovery" &&
+      typeof timestamp === "number" &&
+      timestamp <= nowSeconds &&
+      nowSeconds - timestamp < RECOVERY_WINDOW_SECONDS
+    );
+  });
 }
 
 /**
@@ -131,9 +156,8 @@ export function resetRequestRedirect(input: {
 export function passwordUpdateRedirect(input: {
   password: unknown;
   confirm: unknown;
-  hasSession: boolean;
-  /** False once the link's one-time grant is missing or already spent. */
-  hasGrant: boolean;
+  /** False once the reset link's session is gone, replaced, or too old. */
+  hasRecoverySession: boolean;
   updateError: AuthErrorLike | null;
   onboarded: boolean;
 }): string {
@@ -141,7 +165,7 @@ export function passwordUpdateRedirect(input: {
   if (!parsed.ok) {
     return `/login/update-password?error=${encodeURIComponent(parsed.message)}`;
   }
-  if (!input.hasSession || !input.hasGrant) {
+  if (!input.hasRecoverySession) {
     return `/login/update-password?error=${encodeURIComponent(EXPIRED_RESET_MESSAGE)}`;
   }
   if (input.updateError) {

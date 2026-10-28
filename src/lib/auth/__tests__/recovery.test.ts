@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 import { EXPIRED_RESET_MESSAGE, RESET_SENT_NOTICE } from "@/lib/auth/messages";
 import {
   isPasswordUpdatePath,
+  isRecentRecovery,
   parseNewPassword,
   parseResetEmail,
   passwordUpdateRedirect,
+  RECOVERY_WINDOW_SECONDS,
   resetRequestRedirect,
   resetWasAccepted,
 } from "@/lib/auth/recovery";
@@ -119,8 +121,7 @@ describe("new passwords", () => {
     const url = passwordUpdateRedirect({
       password: PASSWORD,
       confirm: other,
-      hasSession: true,
-      hasGrant: true,
+      hasRecoverySession: true,
       updateError: null,
       onboarded: true,
     });
@@ -134,8 +135,7 @@ describe("new passwords", () => {
     const url = passwordUpdateRedirect({
       password: "short",
       confirm: "short",
-      hasSession: true,
-      hasGrant: true,
+      hasRecoverySession: true,
       updateError: null,
       onboarded: true,
     });
@@ -157,8 +157,7 @@ describe("new passwords", () => {
     const url = passwordUpdateRedirect({
       password: PASSWORD,
       confirm: PASSWORD,
-      hasSession: false,
-      hasGrant: false,
+      hasRecoverySession: false,
       updateError: null,
       onboarded: true,
     });
@@ -172,8 +171,7 @@ describe("new passwords", () => {
       passwordUpdateRedirect({
         password: PASSWORD,
         confirm: PASSWORD,
-        hasSession: true,
-        hasGrant: true,
+        hasRecoverySession: true,
         updateError: null,
         onboarded: false,
       }),
@@ -182,8 +180,7 @@ describe("new passwords", () => {
       passwordUpdateRedirect({
         password: PASSWORD,
         confirm: PASSWORD,
-        hasSession: true,
-        hasGrant: true,
+        hasRecoverySession: true,
         updateError: null,
         onboarded: true,
       }),
@@ -194,8 +191,7 @@ describe("new passwords", () => {
     const url = passwordUpdateRedirect({
       password: PASSWORD,
       confirm: PASSWORD,
-      hasSession: true,
-      hasGrant: true,
+      hasRecoverySession: true,
       updateError: { code: "same_password", message: PASSWORD },
       onboarded: true,
     });
@@ -203,20 +199,44 @@ describe("new passwords", () => {
     expect(text).toContain("different from your current one");
     expect(text).not.toContain(PASSWORD);
   });
+});
 
-  it("refuses a second save after the link's grant is spent", () => {
-    const url = passwordUpdateRedirect({
-      password: PASSWORD,
-      confirm: PASSWORD,
-      hasSession: true,
-      hasGrant: false,
-      updateError: null,
-      onboarded: true,
-    });
-    const text = decodeURIComponent(url);
-    expect(text).toContain(EXPIRED_RESET_MESSAGE);
-    expect(text).not.toContain(PASSWORD);
-    expect(text).not.toContain("/dashboard");
+describe("isRecentRecovery", () => {
+  const NOW = 1_800_000_000;
+
+  it("accepts a session opened from a reset link in the last 15 minutes", () => {
+    expect(
+      isRecentRecovery([{ method: "recovery", timestamp: NOW - 60 }], NOW),
+    ).toBe(true);
+    expect(
+      isRecentRecovery(
+        [{ method: "recovery", timestamp: NOW - RECOVERY_WINDOW_SECONDS + 1 }],
+        NOW,
+      ),
+    ).toBe(true);
+  });
+
+  it("refuses a reset link opened 15 minutes ago or more", () => {
+    expect(
+      isRecentRecovery(
+        [{ method: "recovery", timestamp: NOW - RECOVERY_WINDOW_SECONDS }],
+        NOW,
+      ),
+    ).toBe(false);
+  });
+
+  it("refuses an ordinary sign-in", () => {
+    expect(
+      isRecentRecovery([{ method: "password", timestamp: NOW - 60 }], NOW),
+    ).toBe(false);
+    expect(isRecentRecovery(["recovery"], NOW)).toBe(false);
+    expect(isRecentRecovery(undefined, NOW)).toBe(false);
+  });
+
+  it("refuses a timestamp from the future", () => {
+    expect(
+      isRecentRecovery([{ method: "recovery", timestamp: NOW + 60 }], NOW),
+    ).toBe(false);
   });
 });
 

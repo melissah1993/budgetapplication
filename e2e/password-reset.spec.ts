@@ -105,6 +105,13 @@ test("a reset link saves a new password once", async ({ page }) => {
   await expect(page).toHaveURL(/\/login/);
   await signIn(page, email, NEW_PASSWORD);
   await expect(page).toHaveURL(/\/setup/);
+
+  // An ordinary sign-in does not get the form.
+  await page.goto("/login/update-password");
+  await expect(
+    page.getByText(/This reset link was already used or has expired/),
+  ).toBeVisible();
+  await expect(page.getByLabel("New password")).toHaveCount(0);
 });
 
 test("a newer link works after an earlier one was opened elsewhere", async ({

@@ -78,7 +78,7 @@ setup.
 | First-run setup wizard (buckets, goals, review)     | Persisted and wired |
 | Placeholder routes for unbuilt sections             | UI only             |
 
-Sign-in can email a password reset link (`/login?mode=reset`). The link returns through `/auth/callback` to `/login/update-password` and works once: a second click does not sign anyone in, and the new password can be saved only from that first opening. The notice does not say whether the email has an account.
+Sign-in can email a password reset link (`/login?mode=reset`). The link returns through `/auth/callback` to `/login/update-password` and works once: a second click does not sign anyone in. The new-password form appears only for the session that link started, within 15 minutes, and saving signs out every session. The notice does not say whether the email has an account.
 
 ### Sprint 1B — Buckets → Goals
 

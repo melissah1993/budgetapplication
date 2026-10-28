@@ -17,35 +17,34 @@ SQL migrations under `supabase/migrations/` are the source of truth for Postgres
 
 ## Core entities
 
-| Table                       | Purpose                                                                                                          |
-| --------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `profiles`                  | User settings: timezone, `required_cash_buffer_cents`                                                            |
-| `account_deletions`         | Hash of a deleted user id, the time, and a reason. No financial columns, no foreign key to the user              |
-| `account_deletion_attempts` | Failed password attempts at deleting the account, per user, for the 15-minute limit                              |
-| `rate_limit_windows`        | Changes and error reports in the current minute, per user, for the rate limit. Not exported                      |
-| `password_reset_grants`     | Hash of the one-time cookie from an opened password-reset link. Not the link, not the password, and not exported |
-| `financial_accounts`        | Asset/liability accounts; `current_balance_cents` is a **cache**                                                 |
-| `account_balance_snapshots` | Point-in-time balances for reconciliation / as-of reads                                                          |
-| `budget_buckets`            | Purpose buckets (essential / discretionary / debt / savings / goal)                                              |
-| `budget_periods`            | Monthly or paycheck budget headers                                                                               |
-| `budget_bucket_targets`     | Planned amount, cap, rollover per bucket per period                                                              |
-| `merchants`                 | Normalized merchant identity per user                                                                            |
-| `merchant_aliases`          | Raw description patterns → merchant                                                                              |
-| `categorization_rules`      | Deterministic type / merchant / bucket suggestions                                                               |
-| `transactions`              | Typed ledger entries (committed)                                                                                 |
-| `recurring_bills`           | Recurring obligations with estimates and paycheck strategy                                                       |
-| `paycheck_schedules`        | Cadence + anchor for expected pay                                                                                |
-| `paychecks`                 | Expected vs actual paycheck instances                                                                            |
-| `paycheck_allocations`      | Funding lines to bill / bucket / goal / debt                                                                     |
-| `debts`                     | Revolving and installment balances                                                                               |
-| `debt_promotions`           | Remaining promo balance, expiration, and deferred-interest flag                                                  |
-| `debt_payments`             | Minimum vs extra payment records                                                                                 |
-| `goals`                     | Savings / payoff / sinking targets (evolved from `savings_goals`)                                                |
-| `goal_contributions`        | Explicit funding toward goals                                                                                    |
-| `reimbursements`            | Expected vs received (partial supported)                                                                         |
-| `imported_files`            | One row per import: neutral label, purpose, per-account coverage                                                 |
-| `import_rows`               | Retired: accepts no rows (the preview stays in the browser)                                                      |
-| `audit_events`              | Import commits, corrections, deletes (opaque IDs)                                                                |
+| Table                       | Purpose                                                                                             |
+| --------------------------- | --------------------------------------------------------------------------------------------------- |
+| `profiles`                  | User settings: timezone, `required_cash_buffer_cents`                                               |
+| `account_deletions`         | Hash of a deleted user id, the time, and a reason. No financial columns, no foreign key to the user |
+| `account_deletion_attempts` | Failed password attempts at deleting the account, per user, for the 15-minute limit                 |
+| `rate_limit_windows`        | Changes and error reports in the current minute, per user, for the rate limit. Not exported         |
+| `financial_accounts`        | Asset/liability accounts; `current_balance_cents` is a **cache**                                    |
+| `account_balance_snapshots` | Point-in-time balances for reconciliation / as-of reads                                             |
+| `budget_buckets`            | Purpose buckets (essential / discretionary / debt / savings / goal)                                 |
+| `budget_periods`            | Monthly or paycheck budget headers                                                                  |
+| `budget_bucket_targets`     | Planned amount, cap, rollover per bucket per period                                                 |
+| `merchants`                 | Normalized merchant identity per user                                                               |
+| `merchant_aliases`          | Raw description patterns → merchant                                                                 |
+| `categorization_rules`      | Deterministic type / merchant / bucket suggestions                                                  |
+| `transactions`              | Typed ledger entries (committed)                                                                    |
+| `recurring_bills`           | Recurring obligations with estimates and paycheck strategy                                          |
+| `paycheck_schedules`        | Cadence + anchor for expected pay                                                                   |
+| `paychecks`                 | Expected vs actual paycheck instances                                                               |
+| `paycheck_allocations`      | Funding lines to bill / bucket / goal / debt                                                        |
+| `debts`                     | Revolving and installment balances                                                                  |
+| `debt_promotions`           | Remaining promo balance, expiration, and deferred-interest flag                                     |
+| `debt_payments`             | Minimum vs extra payment records                                                                    |
+| `goals`                     | Savings / payoff / sinking targets (evolved from `savings_goals`)                                   |
+| `goal_contributions`        | Explicit funding toward goals                                                                       |
+| `reimbursements`            | Expected vs received (partial supported)                                                            |
+| `imported_files`            | One row per import: neutral label, purpose, per-account coverage                                    |
+| `import_rows`               | Retired: accepts no rows (the preview stays in the browser)                                         |
+| `audit_events`              | Import commits, corrections, deletes (opaque IDs)                                                   |
 
 ### Legacy (migrated, not used by app paths)
 

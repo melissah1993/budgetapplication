@@ -1140,27 +1140,6 @@ export type Database = {
         }
         Relationships: []
       }
-      password_reset_grants: {
-        Row: {
-          consumed_at: string | null
-          created_at: string
-          token_hash: string
-          user_id: string
-        }
-        Insert: {
-          consumed_at?: string | null
-          created_at?: string
-          token_hash: string
-          user_id: string
-        }
-        Update: {
-          consumed_at?: string | null
-          created_at?: string
-          token_hash?: string
-          user_id?: string
-        }
-        Relationships: []
-      }
       paychecks: {
         Row: {
           actual_amount_cents: number | null
@@ -1623,14 +1602,6 @@ export type Database = {
         Args: { p_batch: Json; p_month: number; p_plan: Json; p_year: number }
         Returns: Json
       }
-      begin_password_reset_grant: {
-        Args: { p_token_hash: string }
-        Returns: boolean
-      }
-      consume_password_reset_grant: {
-        Args: { p_token_hash: string }
-        Returns: boolean
-      }
       consume_rate_limit: {
         Args: { p_kind: string }
         Returns: boolean
@@ -1646,10 +1617,6 @@ export type Database = {
       delete_own_account: {
         Args: { p_password: string; p_reason: string }
         Returns: string
-      }
-      release_password_reset_grant: {
-        Args: { p_token_hash: string }
-        Returns: boolean
       }
       save_setup_plan: {
         Args: { p_month: number; p_plan: Json; p_year: number }

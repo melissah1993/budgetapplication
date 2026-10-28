@@ -1,6 +1,6 @@
 "use server";
 
-import { headers, cookies } from "next/headers";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import {
   authErrorMessage,
@@ -14,11 +14,7 @@ import {
   passwordUpdateRedirect,
   resetRequestRedirect,
 } from "@/lib/auth/recovery";
-import {
-  RESET_GRANT_COOKIE,
-  resetGrantCookieOptions,
-  resetGrantHash,
-} from "@/lib/auth/reset-grant";
+import { recoveryUser } from "@/lib/auth/recovery-session";
 import { safeRedirectPath } from "@/lib/auth/safe-redirect";
 import { resolveSiteOrigin } from "@/lib/auth/site-origin";
 import { createClient } from "@/lib/supabase/server";
@@ -148,8 +144,7 @@ export async function updatePassword(formData: FormData) {
       passwordUpdateRedirect({
         password,
         confirm,
-        hasSession: false,
-        hasGrant: false,
+        hasRecoverySession: false,
         updateError: null,
         onboarded: false,
       }),
@@ -157,38 +152,14 @@ export async function updatePassword(formData: FormData) {
   }
 
   const supabase = (await createClient()) as unknown as AppSupabaseClient;
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  const cookieStore = await cookies();
-  const grantHash = resetGrantHash(cookieStore.get(RESET_GRANT_COOKIE)?.value);
+  const user = await recoveryUser(supabase, new Date());
 
-  if (!user || !grantHash) {
-    cookieStore.set(RESET_GRANT_COOKIE, "", resetGrantCookieOptions(0));
+  if (!user) {
     redirect(
       passwordUpdateRedirect({
         password,
         confirm,
-        hasSession: Boolean(user),
-        hasGrant: false,
-        updateError: null,
-        onboarded: false,
-      }),
-    );
-  }
-
-  const { data: consumed, error: consumeError } = await supabase.rpc(
-    "consume_password_reset_grant",
-    { p_token_hash: grantHash },
-  );
-  if (consumeError || consumed !== true) {
-    cookieStore.set(RESET_GRANT_COOKIE, "", resetGrantCookieOptions(0));
-    redirect(
-      passwordUpdateRedirect({
-        password,
-        confirm,
-        hasSession: true,
-        hasGrant: false,
+        hasRecoverySession: false,
         updateError: null,
         onboarded: false,
       }),
@@ -199,26 +170,17 @@ export async function updatePassword(formData: FormData) {
     password: parsed.password,
   });
   if (error) {
-    const { data: restored } = await supabase.rpc(
-      "release_password_reset_grant",
-      { p_token_hash: grantHash },
-    );
-    if (restored !== true) {
-      cookieStore.set(RESET_GRANT_COOKIE, "", resetGrantCookieOptions(0));
-    }
     redirect(
       passwordUpdateRedirect({
         password,
         confirm,
-        hasSession: true,
-        hasGrant: restored === true,
+        hasRecoverySession: true,
         updateError: error,
         onboarded: false,
       }),
     );
   }
 
-  cookieStore.set(RESET_GRANT_COOKIE, "", resetGrantCookieOptions(0));
   const onboarded = await hasCompletedSetup(supabase, user.id);
   // The recovery session came from the link. End it everywhere, then sign in
   // with the password that was just saved so the link's session is gone.
