@@ -49,17 +49,26 @@ function waitSeconds(message: string | undefined): number | null {
   return match ? Number(match[1]) : null;
 }
 
+/**
+ * Supabase's per-address cooldown: a second email to one address within a
+ * minute. The first email has already gone out.
+ */
+export function isShortEmailCooldown(error: AuthErrorLike): boolean {
+  const seconds = waitSeconds(error.message);
+  return (
+    (error.code === "over_email_send_rate_limit" || !error.code) &&
+    seconds !== null &&
+    seconds < 120
+  );
+}
+
 /** A message safe and useful to show for a failed auth request. */
 export function authErrorMessage(error: AuthErrorLike, flow: AuthFlow): string {
   switch (error.code) {
-    case "over_email_send_rate_limit": {
-      // Usually a second request for the same address within a minute: the
-      // first email has already gone out.
-      const seconds = waitSeconds(error.message);
-      return seconds !== null && seconds < 120
+    case "over_email_send_rate_limit":
+      return isShortEmailCooldown(error)
         ? shortCooldown(flow)
         : "We've sent too many emails to this address for now. Check your inbox and spam folder for the link, or try again later.";
-    }
     case "over_request_rate_limit":
       return "Too many attempts in a short time. Wait a minute, then try again.";
     case "email_not_confirmed":

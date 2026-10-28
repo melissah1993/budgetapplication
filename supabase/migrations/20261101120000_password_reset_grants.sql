@@ -31,8 +31,10 @@ CREATE POLICY password_reset_grants_update ON public.password_reset_grants
 CREATE POLICY password_reset_grants_delete ON public.password_reset_grants
   FOR DELETE USING (false);
 
--- Opens a grant for the signed-in user. An open, unexpired grant is left
--- alone, so a second presentation of a link cannot replace the first one.
+-- Opens a grant for the signed-in user, replacing any earlier one. Supabase
+-- exchanges each emailed link once, so a call here always follows a new link.
+-- The newest link wins: an earlier opening (another device, a closed tab)
+-- can no longer save a password, and nobody waits out the 15 minutes.
 -- Returns whether this hash is the grant that can still be used.
 CREATE FUNCTION public.begin_password_reset_grant(p_token_hash text)
 RETURNS boolean
@@ -57,10 +59,7 @@ BEGIN
   ON CONFLICT (user_id) DO UPDATE
     SET token_hash = EXCLUDED.token_hash,
         created_at = pg_catalog.now(),
-        consumed_at = NULL
-    WHERE public.password_reset_grants.consumed_at IS NOT NULL
-       OR public.password_reset_grants.created_at
-            <= pg_catalog.now() - interval '15 minutes';
+        consumed_at = NULL;
 
   RETURN EXISTS (
     SELECT 1

@@ -67,8 +67,8 @@ SELECT pg_temp.expect_error(
 RESET ROLE;
 COMMIT;
 
--- The first open wins. A second hash cannot replace it, and the owner
--- cannot read or edit the row.
+-- The newest open wins: a second link replaces the first, which can no
+-- longer be consumed. The owner cannot read or edit the row.
 BEGIN;
 SELECT set_config(
   'request.jwt.claims',
@@ -81,8 +81,16 @@ SELECT pg_temp.expect_true(
   'the first open is the grant'
 );
 SELECT pg_temp.expect_true(
-  public.begin_password_reset_grant(repeat('cd', 32)) = false,
-  'a second open does not replace the first grant'
+  public.begin_password_reset_grant(repeat('cd', 32)),
+  'a second link replaces the first grant'
+);
+SELECT pg_temp.expect_true(
+  public.consume_password_reset_grant(repeat('ab', 32)) = false,
+  'the replaced grant cannot be consumed'
+);
+SELECT pg_temp.expect_true(
+  public.begin_password_reset_grant(repeat('ab', 32)),
+  'a third link replaces it again'
 );
 SELECT pg_temp.expect_error(
   $$SELECT public.begin_password_reset_grant('short')$$,

@@ -2,6 +2,7 @@ import { z } from "@/lib/validation/zod";
 import {
   authErrorMessage,
   EXPIRED_RESET_MESSAGE,
+  isShortEmailCooldown,
   RESET_SENT_NOTICE,
   type AuthErrorLike,
 } from "@/lib/auth/messages";
@@ -40,10 +41,13 @@ export function isPasswordUpdatePath(value: unknown): boolean {
 /**
  * A missing account is not an error we can show. Supabase sometimes reports
  * it, and sometimes stays quiet; either way the person sees the same notice.
+ * The per-address cooldown gets that notice too: Supabase applies it only to
+ * addresses that have an account, so a different message would reveal one.
  */
 export function resetWasAccepted(error: AuthErrorLike | null): boolean {
   if (!error) return true;
   if (error.code === "user_not_found") return true;
+  if (isShortEmailCooldown(error)) return true;
   if (error.code) return false;
   const message = error.message?.toLowerCase() ?? "";
   if (!message) return false;

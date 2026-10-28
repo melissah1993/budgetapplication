@@ -45,15 +45,37 @@ describe("reset requests", () => {
       origin: "https://app.example.test",
       error: {
         code: "over_email_send_rate_limit",
-        message:
-          "For security purposes, you can only request this after 59 seconds.",
+        message: "Email rate limit exceeded",
       },
     });
     const text = decodeURIComponent(url);
-    expect(text).toContain("password reset email");
-    expect(text).not.toContain("confirmation email");
+    expect(url).toContain("error=");
+    expect(text).toContain("too many emails");
     expect(text).not.toContain(EMAIL);
-    expect(text).not.toMatch(/59|security purposes/);
+  });
+
+  // Supabase applies the one-minute cooldown only to addresses that have an
+  // account, so its own message would reveal that one exists.
+  it("uses the same notice for the per-address cooldown", () => {
+    for (const error of [
+      {
+        code: "over_email_send_rate_limit",
+        message:
+          "For security purposes, you can only request this after 59 seconds.",
+      },
+      {
+        message:
+          "For security purposes, you can only request this after 42 seconds.",
+      },
+    ]) {
+      const url = resetRequestRedirect({
+        email: EMAIL,
+        origin: "https://app.example.test",
+        error,
+      });
+      expect(decodeURIComponent(url)).toContain(RESET_SENT_NOTICE);
+      expect(url).not.toContain("error=");
+    }
   });
 
   it("does not repeat an invalid address back", () => {
