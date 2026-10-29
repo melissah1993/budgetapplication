@@ -1,0 +1,74 @@
+name: Deploy database migrations to staging
+
+# Staging is the database Vercel previews use: synthetic data only, never a
+# copy of production (local-development.md "Environments"). A pull request
+# that adds a migration applies it here so its preview has the schema it
+# needs; main applies it again so staging matches what was merged.
+# Production is migrated only from main, by db-migrate.yml.
+
+on:
+  pull_request:
+    paths:
+      - "supabase/migrations/**"
+  push:
+    branches: [main]
+    paths:
+      - "supabase/migrations/**"
+  workflow_dispatch:
+
+concurrency:
+  group: staging-database
+  cancel-in-progress: false
+
+env:
+  # Not a secret: it is in every response's content security policy. A
+  # staging job must never be pointed at it.
+  PRODUCTION_PROJECT_REF: wcawwufnncalvvkquzeo
+
+jobs:
+  migrate:
+    # Pull requests from forks get no secrets, and this repository takes none.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - name: Check the staging environment
+        id: target
+        env:
+          STAGING_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
+        run: |
+          if [ -z "$STAGING_PROJECT_ID" ]; then
+            echo "::notice::No staging project is configured yet; skipping."
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "$STAGING_PROJECT_ID" = "$PRODUCTION_PROJECT_REF" ]; then
+            echo "::error::The staging environment points at production."
+            exit 1
+          fi
+          echo "configured=true" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        if: steps.target.outputs.configured == 'true'
+
+      - uses: supabase/setup-cli@v1
+        if: steps.target.outputs.configured == 'true'
+        with:
+          version: 2.111.0
+
+      - name: Link the staging project
+        if: steps.target.outputs.configured == 'true'
+        run: supabase link --project-ref "$SUPABASE_PROJECT_ID"
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+
+      # --include-all: another open pull request may have applied a newer
+      # migration first.
+      - name: Push migrations
+        if: steps.target.outputs.configured == 'true'
+        run: supabase db push --include-all
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}

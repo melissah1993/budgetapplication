@@ -476,13 +476,15 @@ migrations. Make it blocking once it reports clean.
 
 ## Environments
 
-- local
-- preview
-- production
+| Environment | Database                                         | Data           | Migrations                                                                                                             |
+| ----------- | ------------------------------------------------ | -------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Local       | Local Supabase in Docker (`pnpm supabase:start`) | Synthetic only | `pnpm db:reset`                                                                                                        |
+| Preview     | The staging project, shared by every preview     | Synthetic only | `db-migrate-staging.yml`: a pull request that adds a migration, then `main`; reset by hand with `db-reset-staging.yml` |
+| Production  | The production project                           | Real           | `db-migrate.yml`, from `main` only                                                                                     |
 
-Each environment must use separate Supabase projects or local instances.
+Each environment uses its own Supabase project or local instance. No production data in previews, and no production keys on a developer machine (`privacy-architecture.md` G12). Previews share one staging project rather than a database branch per pull request: branches hit the plan's branch limit and failed previews for reasons unrelated to the code.
 
-No production data in previews.
+Vercel holds the keys: the **Preview** environment gets the staging URL and anon key, **Production** the production ones. GitHub holds the migration secrets in the `staging` and `production` environments.
 
 ## Deployment
 
@@ -500,7 +502,7 @@ Do not self-host initially. Home infrastructure adds operational work without va
 The sign-up action asks Supabase to link its confirmation email back to the deployment the person signed up on (`/auth/callback?next=/setup`), or to `NEXT_PUBLIC_SITE_URL` when that is set. Supabase only follows a link it is allowed to, so the hosted project needs these settings in the Supabase dashboard under Authentication → URL Configuration:
 
 - **Site URL**: the production address people use. This is the fallback for any link the app does not set.
-- **Redirect URLs**: `<production address>/auth/callback`, plus `http://localhost:3000/auth/callback` for local work. Add Vercel preview addresses only if previews are meant to be used for sign-up.
+- **Redirect URLs**: `<production address>/auth/callback` only. Local work uses local Supabase, and previews use the staging project, whose Redirect URLs list the preview addresses (`https://*-melissah1993s-projects.vercel.app/auth/callback`) instead.
 
 Vercel preview deployments are protected by Vercel's own sign-in by default. A confirmation link that points at a preview address therefore lands on Vercel's login page, not the app.
 

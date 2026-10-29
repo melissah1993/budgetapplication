@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { seedTarget } from "../src/lib/supabase/seed-target";
 import type { Database } from "../src/types/database";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -9,6 +10,13 @@ if (!url || !serviceRoleKey || !demoUserId) {
   console.error(
     "Set NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, and DEMO_USER_ID before running seed:demo.",
   );
+  process.exit(1);
+}
+
+// Synthetic data goes to local Supabase or staging, never production.
+const target = seedTarget(url, process.env.STAGING_PROJECT_REF);
+if (!target.ok) {
+  console.error(target.reason);
   process.exit(1);
 }
 
