@@ -1,4 +1,3 @@
-import { z } from "@/lib/validation/zod";
 import {
   authErrorMessage,
   EXPIRED_RESET_MESSAGE,
@@ -7,6 +6,11 @@ import {
   type AuthErrorLike,
 } from "@/lib/auth/messages";
 import { safeRedirectPath } from "@/lib/auth/safe-redirect";
+import {
+  emailSchema,
+  newPasswordErrorMessage,
+  newPasswordSchema,
+} from "@/lib/validation/credentials";
 
 /** Where a reset email returns after `/auth/callback` exchanges its code. */
 export const PASSWORD_UPDATE_PATH = "/login/update-password";
@@ -16,17 +20,6 @@ export const RECOVERY_WINDOW_SECONDS = 15 * 60;
 
 const PASSWORD_MISMATCH =
   "Those passwords don't match. Type the same password in both fields.";
-
-const emailSchema = z
-  .string()
-  .trim()
-  .email("Enter a valid email address.")
-  .max(320, "Enter a valid email address.");
-
-const passwordSchema = z
-  .string()
-  .min(8, "Choose a stronger password: at least 8 characters.")
-  .max(72, "Choose a password of at most 72 characters.");
 
 export function isPasswordUpdatePath(value: unknown): boolean {
   const path = safeRedirectPath(value);
@@ -99,26 +92,10 @@ export function parseNewPassword(
   password: unknown,
   confirm: unknown,
 ): { ok: true; password: string } | { ok: false; message: string } {
-  if (typeof password !== "string" || typeof confirm !== "string") {
-    return {
-      ok: false,
-      message: "Choose a stronger password: at least 8 characters.",
-    };
-  }
-  const parsed = passwordSchema.safeParse(password);
+  // The same rule as sign-up (rules.md Security #23).
+  const parsed = newPasswordSchema.safeParse(password);
   if (!parsed.success) {
-    return {
-      ok: false,
-      message:
-        parsed.error.issues[0]?.message ??
-        "Choose a stronger password: at least 8 characters.",
-    };
-  }
-  if (new TextEncoder().encode(parsed.data).length > 72) {
-    return {
-      ok: false,
-      message: "Choose a password of at most 72 characters.",
-    };
+    return { ok: false, message: newPasswordErrorMessage(parsed.error) };
   }
   if (parsed.data !== confirm) {
     return { ok: false, message: PASSWORD_MISMATCH };
