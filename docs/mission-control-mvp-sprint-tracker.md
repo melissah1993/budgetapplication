@@ -273,7 +273,9 @@ optimizer UI is not part of the beta.
 | Data export (user-initiated, streamed, not stored)                               | Tested end-to-end   |
 | Account deletion, with a deletion record that outlives the account               | Tested end-to-end   |
 | Error monitoring that scrubs financial data before sending                       | Persisted and wired |
-| Security headers (CSP, frame-ancestors, referrer policy)                         | Persisted and wired |
+| Security headers (CSP, frame-ancestors, referrer policy, HSTS, permissions)      | Persisted and wired |
+| Patched framework, http-only sessions, bounded request arrays (G19–G21, G23)     | Persisted and wired |
+| Per-visitor sign-in rate limit: Vercel firewall rule (G22)                       | Not started         |
 | Security testing against the threat model in `privacy-architecture.md` §8        | Persisted and wired |
 | Rate limits on write actions (G18)                                               | Persisted and wired |
 | Financial calculation test review                                                | Reviewed            |

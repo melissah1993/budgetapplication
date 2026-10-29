@@ -18,6 +18,11 @@ import { recoveryUser } from "@/lib/auth/recovery-session";
 import { safeRedirectPath } from "@/lib/auth/safe-redirect";
 import { resolveSiteOrigin } from "@/lib/auth/site-origin";
 import { createClient } from "@/lib/supabase/server";
+import {
+  signInSchema,
+  signUpErrorMessage,
+  signUpSchema,
+} from "@/lib/validation/credentials";
 import type { AppSupabaseClient } from "@/server/supabase-client";
 
 /**
@@ -39,16 +44,25 @@ async function hasCompletedSetup(
 }
 
 export async function login(formData: FormData) {
-  const email = formData.get("email") as string;
-  const password = formData.get("password") as string;
+  const credentials = signInSchema.safeParse({
+    email: formData.get("email"),
+    password: formData.get("password"),
+  });
   // Only a path on this site: an absolute URL here would be an open redirect.
   const requestedRedirect = safeRedirectPath(formData.get("redirect"));
 
+  if (!credentials.success) {
+    redirect(
+      `/login?error=${encodeURIComponent(
+        authErrorMessage({ code: "invalid_credentials" }, "login"),
+      )}`,
+    );
+  }
+
   const supabase = await createClient();
-  const { data, error } = await supabase.auth.signInWithPassword({
-    email,
-    password,
-  });
+  const { data, error } = await supabase.auth.signInWithPassword(
+    credentials.data,
+  );
 
   if (error) {
     redirect(
@@ -74,8 +88,15 @@ export async function login(formData: FormData) {
 }
 
 export async function signup(formData: FormData) {
-  const email = formData.get("email") as string;
-  const password = formData.get("password") as string;
+  const credentials = signUpSchema.safeParse({
+    email: formData.get("email"),
+    password: formData.get("password"),
+  });
+  if (!credentials.success) {
+    redirect(
+      `/login?error=${encodeURIComponent(signUpErrorMessage(credentials.error))}&mode=signup`,
+    );
+  }
 
   // The confirmation email links back to the deployment the person signed up
   // on. Without this Supabase uses its project-wide "Site URL", which can be a
@@ -87,8 +108,7 @@ export async function signup(formData: FormData) {
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
-    email,
-    password,
+    ...credentials.data,
     options: origin
       ? { emailRedirectTo: `${origin}/auth/callback?next=/setup` }
       : undefined,

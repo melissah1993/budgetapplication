@@ -44,10 +44,14 @@ additional_redirect_urls = ["http://127.0.0.1:3000/auth/callback**", "http://loc
 jwt_expiry = 3600
 enable_signup = true
 enable_anonymous_sign_ins = false
+# The sign-up form asks for 8; this makes the Auth API itself refuse fewer.
+minimum_password_length = 8
 
 [auth.email]
 enable_signup = true
 double_confirm_changes = true
+# Changing a password needs a recent sign-in, so an old stolen session cannot.
+secure_password_change = true
 enable_confirmations = false
 
 [edge_runtime]

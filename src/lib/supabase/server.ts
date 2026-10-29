@@ -1,6 +1,7 @@
 import { createServerClient, type SetAllCookies } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import type { Database } from "@/types/database";
+import { sessionCookieOptions } from "./cookie-options";
 
 export async function createClient() {
   const cookieStore = await cookies();
@@ -15,6 +16,7 @@ export async function createClient() {
   }
 
   return createServerClient<Database>(supabaseUrl, supabaseAnonKey, {
+    cookieOptions: sessionCookieOptions(process.env),
     cookies: {
       getAll() {
         return cookieStore.getAll();

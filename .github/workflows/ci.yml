@@ -24,6 +24,12 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # Fails on a critical advisory in anything the app ships, such as the
+      # Next.js remote-code-execution fixes in 15.5.28. Lower severities are
+      # listed in privacy-architecture.md (G19, G20) and patched on review.
+      - name: No critical advisories in production dependencies
+        run: pnpm audit --prod --audit-level critical
+
       - name: Format check
         run: pnpm format:check
 

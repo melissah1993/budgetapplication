@@ -2,6 +2,7 @@ import { createServerClient, type SetAllCookies } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { logWarning } from "@/lib/logger";
 import type { Database } from "@/types/database";
+import { sessionCookieOptions } from "./cookie-options";
 
 export async function updateSession(request: NextRequest, csp: string) {
   // Next reads this request header and applies the nonce to its scripts.
@@ -28,6 +29,7 @@ export async function updateSession(request: NextRequest, csp: string) {
   }
 
   const supabase = createServerClient<Database>(supabaseUrl, supabaseAnonKey, {
+    cookieOptions: sessionCookieOptions(process.env),
     cookies: {
       getAll() {
         return request.cookies.getAll();
