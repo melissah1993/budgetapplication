@@ -23,6 +23,8 @@ Signup triggers:
 
 Local Supabase has email confirmation turned off (`supabase/config.toml`), so signing up goes straight to setup. The hosted project sends a confirmation email; see Deployment > Sign-up emails in `architecture.md`.
 
+Forgot password is on the sign-in page. Local reset emails show up in Mailpit at http://127.0.0.1:54324. The link comes back through `/auth/callback`, works once, and then asks for a new password.
+
 ## Optional synthetic demo data
 
 ```bash

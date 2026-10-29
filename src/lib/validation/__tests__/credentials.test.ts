@@ -51,6 +51,12 @@ describe("signUpSchema", () => {
     );
   });
 
+  it("asks for the minimum when the password is missing", () => {
+    expect(signUpMessage({ email: EMAIL, password: null })).toBe(
+      "Choose a stronger password: at least 8 characters.",
+    );
+  });
+
   it("refuses an invalid email without repeating it", () => {
     const message = signUpMessage({
       email: "not-an-email",

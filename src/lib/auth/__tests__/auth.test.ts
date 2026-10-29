@@ -66,6 +66,38 @@ describe("authErrorMessage", () => {
         "signup",
       ),
     ).toBe("We couldn't create your account. Please try again.");
+    expect(
+      authErrorMessage(
+        { code: "something_new", message: "internal detail" },
+        "recovery",
+      ),
+    ).toBe("We couldn't reset your password. Please try again.");
+  });
+
+  it("describes a reset email cooldown without calling it a confirmation", () => {
+    const message = authErrorMessage(
+      {
+        code: "over_email_send_rate_limit",
+        message:
+          "For security purposes, you can only request this after 59 seconds.",
+      },
+      "recovery",
+    );
+    expect(message).toContain("password reset email");
+    expect(message).not.toContain("confirmation email");
+    expect(message).not.toMatch(/59|security purposes/);
+  });
+
+  it("tells a person with an expired reset link to request another", () => {
+    expect(authErrorMessage({ code: "otp_expired" }, "recovery")).toContain(
+      "already used",
+    );
+    expect(
+      authErrorMessage({ code: "bad_code_verifier" }, "recovery"),
+    ).toContain("same browser");
+    expect(authErrorMessage({ code: "same_password" }, "recovery")).toContain(
+      "different from your current one",
+    );
   });
 });
 

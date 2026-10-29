@@ -4,21 +4,8 @@ import {
   contentSecurityPolicy,
   randomNonce,
 } from "@/lib/security/content-security-policy";
+import { authRedirectTarget } from "@/lib/auth/gate";
 import { updateSession } from "@/lib/supabase/middleware";
-
-const protectedPrefixes = [
-  "/dashboard",
-  "/setup",
-  "/transactions",
-  "/paychecks",
-  "/bills",
-  "/debts",
-  "/budgets",
-  "/accounts",
-  "/goals",
-  "/imports",
-  "/settings",
-];
 
 export async function middleware(request: NextRequest) {
   const csp = contentSecurityPolicy({
@@ -28,12 +15,9 @@ export async function middleware(request: NextRequest) {
   });
   const { supabaseResponse, user } = await updateSession(request, csp);
   const { pathname } = request.nextUrl;
+  const target = authRedirectTarget(pathname, Boolean(user));
 
-  const isProtected = protectedPrefixes.some(
-    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
-  );
-
-  if (isProtected && !user) {
+  if (target === "/login") {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.searchParams.set("redirect", pathname);
@@ -42,7 +26,7 @@ export async function middleware(request: NextRequest) {
     return redirect;
   }
 
-  if (pathname === "/login" && user) {
+  if (target === "/dashboard") {
     const url = request.nextUrl.clone();
     url.pathname = "/dashboard";
     const redirect = NextResponse.redirect(url);

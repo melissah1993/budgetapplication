@@ -95,6 +95,12 @@
   gap: var(--mc-space-4);
 }
 
+.forgot {
+  margin: 0;
+  font-size: 0.875rem;
+  text-align: right;
+}
+
 .switch {
   margin: var(--mc-space-5) 0 0;
   padding-top: var(--mc-space-4);
@@ -102,6 +108,11 @@
   font-size: 0.875rem;
   text-align: center;
   color: var(--fgColor-muted);
+}
+
+.switchLine {
+  display: block;
+  margin-top: var(--mc-space-2);
 }
 
 .legal {

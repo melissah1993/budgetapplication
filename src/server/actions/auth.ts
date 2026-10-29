@@ -2,7 +2,19 @@
 
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { authErrorMessage } from "@/lib/auth/messages";
+import {
+  authErrorMessage,
+  PASSWORD_SAVED_NOTICE,
+  type AuthErrorLike,
+} from "@/lib/auth/messages";
+import {
+  PASSWORD_UPDATE_PATH,
+  parseNewPassword,
+  parseResetEmail,
+  passwordUpdateRedirect,
+  resetRequestRedirect,
+} from "@/lib/auth/recovery";
+import { recoveryUser } from "@/lib/auth/recovery-session";
 import { safeRedirectPath } from "@/lib/auth/safe-redirect";
 import { resolveSiteOrigin } from "@/lib/auth/site-origin";
 import { createClient } from "@/lib/supabase/server";
@@ -119,6 +131,91 @@ export async function signup(formData: FormData) {
 
   // Otherwise they're signed in immediately — start the first-run setup.
   redirect("/setup");
+}
+
+export async function requestPasswordReset(formData: FormData) {
+  const email = formData.get("email");
+  const parsed = parseResetEmail(email);
+  const origin = resolveSiteOrigin(
+    await headers(),
+    process.env.NEXT_PUBLIC_SITE_URL,
+  );
+
+  // Missing accounts get the same notice as real ones. Do not log the address.
+  let error: AuthErrorLike | null = null;
+  if (parsed.ok && origin) {
+    const supabase = await createClient();
+    const result = await supabase.auth.resetPasswordForEmail(parsed.email, {
+      redirectTo: `${origin}/auth/callback?next=${PASSWORD_UPDATE_PATH}`,
+    });
+    error = result.error;
+  }
+
+  redirect(resetRequestRedirect({ email, origin, error }));
+}
+
+export async function updatePassword(formData: FormData) {
+  const password = formData.get("password");
+  const confirm = formData.get("confirm");
+  const parsed = parseNewPassword(password, confirm);
+
+  if (!parsed.ok) {
+    redirect(
+      passwordUpdateRedirect({
+        password,
+        confirm,
+        hasRecoverySession: false,
+        updateError: null,
+        onboarded: false,
+      }),
+    );
+  }
+
+  const supabase = (await createClient()) as unknown as AppSupabaseClient;
+  const user = await recoveryUser(supabase, new Date());
+
+  if (!user) {
+    redirect(
+      passwordUpdateRedirect({
+        password,
+        confirm,
+        hasRecoverySession: false,
+        updateError: null,
+        onboarded: false,
+      }),
+    );
+  }
+
+  const { error } = await supabase.auth.updateUser({
+    password: parsed.password,
+  });
+  if (error) {
+    redirect(
+      passwordUpdateRedirect({
+        password,
+        confirm,
+        hasRecoverySession: true,
+        updateError: error,
+        onboarded: false,
+      }),
+    );
+  }
+
+  const onboarded = await hasCompletedSetup(supabase, user.id);
+  // The recovery session came from the link. End it everywhere, then sign in
+  // with the password that was just saved so the link's session is gone.
+  await supabase.auth.signOut({ scope: "global" });
+  if (!user.email) {
+    redirect(`/login?notice=${encodeURIComponent(PASSWORD_SAVED_NOTICE)}`);
+  }
+  const { error: signInError } = await supabase.auth.signInWithPassword({
+    email: user.email,
+    password: parsed.password,
+  });
+  if (signInError) {
+    redirect(`/login?notice=${encodeURIComponent(PASSWORD_SAVED_NOTICE)}`);
+  }
+  redirect(onboarded ? "/dashboard" : "/setup");
 }
 
 export async function logout() {
