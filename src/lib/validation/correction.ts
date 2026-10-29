@@ -1,4 +1,4 @@
-import { z } from "@/lib/validation/zod";
+import { boundedArray, z } from "@/lib/validation/zod";
 import { TRANSACTION_TYPES } from "./import";
 
 /** Most rows one correction may change (the RPC's own limit). */
@@ -10,7 +10,7 @@ export const CORRECTION_MAX_ROWS = 500;
  */
 export const correctionSchema = z
   .object({
-    ids: z.array(z.string().uuid()).min(1).max(CORRECTION_MAX_ROWS),
+    ids: boundedArray(z.string().uuid(), { min: 1, max: CORRECTION_MAX_ROWS }),
     bucketId: z.string().uuid().nullable().optional(),
     transactionType: z.enum(TRANSACTION_TYPES).optional(),
     /** True marks the rows reviewed; false puts them back for review. */

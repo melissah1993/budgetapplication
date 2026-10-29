@@ -1,15 +1,93 @@
-/* Dashboard layout. Surfaces come from the Card primitive; this file owns
-   only the grid and the row/list treatments inside the cards. */
+/* Dashboard layout. Surfaces come from the Card primitive. */
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: var(--mc-space-4);
+  align-items: start;
+  margin-bottom: var(--mc-space-4);
+}
 
 .grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--mc-space-5);
+  gap: var(--mc-space-4);
   align-items: start;
 }
 
-.span2 {
+.spanAll {
   grid-column: 1 / -1;
+}
+
+.banner {
+  margin-bottom: var(--mc-space-4);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mc-space-3);
+  margin: calc(var(--mc-space-4) * -1) 0 var(--mc-space-4);
+}
+
+.monthNav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mc-space-3);
+}
+
+.monthNav a,
+.sectionHead a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+.monthLabel {
+  font-size: 0.875rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mc-space-3);
+}
+
+.action {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2rem;
+  padding: 0 var(--mc-space-3);
+  border-radius: var(--mc-radius-control);
+  background: var(--button-primary-bgColor-rest);
+  color: #fff;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.action:hover {
+  background: var(--button-primary-bgColor-hover);
+  text-decoration: none;
+}
+
+.action:focus-visible,
+.monthNav a:focus-visible {
+  outline: 2px solid var(--focus-outlineColor);
+  outline-offset: 2px;
+}
+
+.sectionHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--mc-space-3);
 }
 
 .cardTitle {
@@ -20,17 +98,28 @@
   color: var(--fgColor-muted);
 }
 
+.classification {
+  margin: var(--mc-space-2) 0 0;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: var(--fgColor-muted);
+}
+
+.unavailable {
+  margin: var(--mc-space-3) 0 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
 .hero {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: var(--mc-space-6);
+  gap: var(--mc-space-5);
   align-items: start;
 }
 
-.heroMetric {
-  margin-top: var(--mc-space-2);
-}
-
+.heroMetric,
 .cardMetric {
   margin-top: var(--mc-space-2);
 }
@@ -47,11 +136,11 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--mc-space-2);
-  margin-top: var(--mc-space-4);
+  margin-top: var(--mc-space-3);
 }
 
 .breakdown {
-  padding-left: var(--mc-space-6);
+  padding-left: var(--mc-space-5);
   border-left: 1px solid var(--borderColor-muted);
 }
 
@@ -98,7 +187,7 @@
 }
 
 .warnings {
-  margin-top: var(--mc-space-5);
+  margin-top: var(--mc-space-4);
 }
 
 .warningBody {
@@ -124,7 +213,6 @@
   list-style: disc;
 }
 
-/* Inputs safe-to-spend is waiting on, in its unavailable state. */
 .needed {
   margin-top: var(--mc-space-4);
   font-size: 0.8125rem;
@@ -165,7 +253,8 @@
   list-style: none;
 }
 
-.goal {
+.goal,
+.bill {
   display: flex;
   flex-direction: column;
   gap: 0.375rem;
@@ -173,29 +262,34 @@
   border-top: 1px solid var(--borderColor-muted);
 }
 
-.goal:first-child {
+.goal:first-child,
+.bill:first-child {
   border-top: none;
 }
 
-.goal:last-child {
+.goal:last-child,
+.bill:last-child {
   padding-bottom: 0;
 }
 
-.goalTop {
+.goalTop,
+.billTop {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: var(--mc-space-4);
 }
 
-.goalName {
+.goalName,
+.billName {
   min-width: 0;
   font-size: 0.875rem;
   font-weight: 600;
   overflow-wrap: anywhere;
 }
 
-.goalNote {
+.goalNote,
+.billNote {
   font-size: 0.8125rem;
   line-height: 1.5;
   color: var(--fgColor-muted);
@@ -208,12 +302,16 @@
   }
 
   .hero {
-    gap: var(--mc-space-5);
+    gap: var(--mc-space-4);
   }
 
   .breakdown {
-    padding: var(--mc-space-5) 0 0;
+    padding: var(--mc-space-4) 0 0;
     border-top: 1px solid var(--borderColor-muted);
     border-left: none;
+  }
+
+  .action {
+    min-height: 2.75rem;
   }
 }

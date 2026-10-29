@@ -19,6 +19,29 @@ function counts(transaction: TransactionRecord): boolean {
 }
 
 /**
+ * How one posted row affects a month. Card payments, debt payments, and
+ * anything not listed here are `ignored`, so they cannot be counted twice
+ * as spending.
+ */
+export function cashFlowRole(
+  transaction: TransactionRecord,
+): "income" | "spending" | "offset" | "transfer" | "ignored" {
+  if (!counts(transaction)) return "ignored";
+  const type = transaction.transactionType;
+  if (INCOME_TYPES.has(type)) return "income";
+  if (
+    SPENDING_TYPES.has(type) ||
+    (type === "cash_withdrawal" &&
+      transaction.status !== "pending_categorization")
+  ) {
+    return "spending";
+  }
+  if (OFFSET_TYPES.has(type)) return "offset";
+  if (TRANSFER_TYPES.has(type)) return "transfer";
+  return "ignored";
+}
+
+/**
  * One month of ledger rows, with the same definition of spending the plan
  * suggestions use (statement-onboarding.md §6.5): purchases and fees, plus
  * cash withdrawals once categorized (rules.md Transactions #6), minus
@@ -34,21 +57,12 @@ export function summarizeMonthlyCashFlow(
   let transferVolumeCents = 0n;
 
   for (const transaction of transactions) {
-    if (!counts(transaction)) continue;
-    const type = transaction.transactionType;
-    if (INCOME_TYPES.has(type)) {
-      incomeCents += transaction.amountCents;
-    } else if (
-      SPENDING_TYPES.has(type) ||
-      (type === "cash_withdrawal" &&
-        transaction.status !== "pending_categorization")
-    ) {
-      grossSpendingCents += transaction.amountCents;
-    } else if (OFFSET_TYPES.has(type)) {
-      offsetCents += transaction.amountCents;
-    } else if (TRANSFER_TYPES.has(type)) {
+    const role = cashFlowRole(transaction);
+    if (role === "income") incomeCents += transaction.amountCents;
+    else if (role === "spending") grossSpendingCents += transaction.amountCents;
+    else if (role === "offset") offsetCents += transaction.amountCents;
+    else if (role === "transfer")
       transferVolumeCents += transaction.amountCents;
-    }
   }
 
   const net = grossSpendingCents - offsetCents;

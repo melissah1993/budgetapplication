@@ -229,7 +229,10 @@ Statement-first onboarding (`statement-onboarding.md`).
 17. Logs, telemetry, and error reports carry opaque ids, event names, and counts only. An unhandled error is reported as a route label, an error name, and sometimes a digest. The route label is one of the app's own routes, or `other`. The message, the stack, and the page contents are not included. The browser can send a report only from a signed-in session.
 18. Connecting a bank or importing data requires a plain-language consent that says what is kept and for how long.
 19. Users can disconnect a bank (revoking the provider token), export their data, and delete their account.
-20. Every response sends a content security policy whose script nonce changes per request, `frame-ancestors 'none'`, and `Referrer-Policy: no-referrer`. Styles allow inline rules because Primer injects them. Workers load only from the app's own origin; the PDF reader (Transactions #15) runs in one.
-21. A signed-in user can make 60 changes and send 10 error reports a minute. The count is kept in the database, so every server instance shares it. A change over the limit saves nothing and returns "Too many changes. Wait a minute and try again." If the count cannot be read, the change goes ahead.
+20. Every response sends a content security policy whose script nonce changes per request, `frame-ancestors 'none'`, and `Referrer-Policy: no-referrer`. Styles allow inline rules because Primer injects them. Workers load only from the app's own origin; the PDF reader (Transactions #15) runs in one. Responses also send `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, a `Permissions-Policy` that turns off the camera, microphone, location, payment, and USB, and `Cross-Origin-Opener-Policy: same-origin`.
+21. A signed-in user can make 60 changes and send 10 error reports a minute. The count is kept in the database, so every server instance shares it. A change over the limit saves nothing and returns "Too many changes. Wait a minute and try again." If the count cannot be read, the change goes ahead. Downloading the export counts as one change.
+22. Session cookies are http-only and `SameSite=Lax`, and Secure wherever the site is served over HTTPS. No browser code reads the session.
+23. A password has at least 8 characters, checked by the server and by the Auth settings. Every array in a request is refused by its length before any entry is checked.
+24. CI fails on a critical advisory in a production dependency.
 
 Design and retention schedule: `privacy-architecture.md`.
