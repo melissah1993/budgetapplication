@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { z } from "@/lib/validation/zod";
+import { boundedArray, z } from "@/lib/validation/zod";
 import { accountFormSchema } from "@/lib/validation/account";
 import { setupFieldErrors, setupPlanSchema } from "@/lib/validation/setup-plan";
 
@@ -85,5 +85,35 @@ describe("value-free validation messages", () => {
         "Bucket “Food”: type is not one of the allowed values.",
       ]);
     }
+  });
+});
+
+describe("boundedArray", () => {
+  const ids = boundedArray(z.string().uuid(), { min: 1, max: 3 });
+
+  it("refuses an over-long array without checking any entry", () => {
+    const result = ids.safeParse(Array.from({ length: 100_000 }, () => 7));
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues).toHaveLength(1);
+      expect(result.error.issues[0]!.message).toBe(
+        "must have at most 3 entries",
+      );
+    }
+  });
+
+  it("checks each entry of an array within the bounds", () => {
+    const id = "6f1c2d3e-4a5b-4c6d-8e7f-a1b2c3d4e5f6";
+    expect(ids.safeParse([id]).success).toBe(true);
+    expect(messages(ids, [id, SECRET])).toEqual([
+      "is not in the expected format",
+    ]);
+    expect(messages(ids, [])).toEqual(["must have at least 1 entries"]);
+    expect(messages(ids, SECRET)).toEqual(["has the wrong type"]);
+  });
+
+  it("keeps a schema's own message for the maximum", () => {
+    const capped = boundedArray(z.string(), { max: 1, maxMessage: "too many" });
+    expect(messages(capped, ["a", "b"])).toEqual(["too many"]);
   });
 });

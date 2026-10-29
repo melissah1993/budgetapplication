@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   REFERRER_POLICY,
+  STRICT_TRANSPORT_SECURITY,
   applySecurityHeaders,
   contentSecurityPolicy,
   randomNonce,
@@ -43,7 +44,7 @@ describe("contentSecurityPolicy", () => {
     expect(policy).toContain("wss://example.supabase.co");
   });
 
-  it("sets the referrer and frame headers", () => {
+  it("sets the security headers", () => {
     const headers = new Map<string, string>();
     applySecurityHeaders(
       { headers: { set: (name, value) => headers.set(name, value) } },
@@ -52,5 +53,11 @@ describe("contentSecurityPolicy", () => {
     expect(headers.get("Referrer-Policy")).toBe(REFERRER_POLICY);
     expect(headers.get("X-Frame-Options")).toBe("DENY");
     expect(headers.get("Content-Security-Policy")).toBe("default-src 'self'");
+    expect(headers.get("X-Content-Type-Options")).toBe("nosniff");
+    expect(headers.get("Strict-Transport-Security")).toBe(
+      STRICT_TRANSPORT_SECURITY,
+    );
+    expect(headers.get("Permissions-Policy")).toContain("camera=()");
+    expect(headers.get("Cross-Origin-Opener-Policy")).toBe("same-origin");
   });
 });

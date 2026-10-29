@@ -1,4 +1,4 @@
-import { z } from "@/lib/validation/zod";
+import { boundedArray, z } from "@/lib/validation/zod";
 import { CATEGORY_KEYS } from "@/domain/categorization/categories";
 import { DEDUP_HASH_PATTERN } from "@/domain/ingestion/dedup";
 import { isoDateSchema } from "./finance";
@@ -13,9 +13,10 @@ export const IMPORT_MAX_ROWS = 10_000;
  */
 export const existingHashesSchema = z.object({
   accountId: z.string().uuid(),
-  hashes: z
-    .array(z.string().regex(DEDUP_HASH_PATTERN, "must be a dedup hash"))
-    .max(IMPORT_MAX_ROWS),
+  hashes: boundedArray(
+    z.string().regex(DEDUP_HASH_PATTERN, "must be a dedup hash"),
+    { max: IMPORT_MAX_ROWS },
+  ),
 });
 
 export type ExistingHashesInput = z.input<typeof existingHashesSchema>;
@@ -73,26 +74,23 @@ export const importRowSchema = z.object({
 });
 
 export const importBatchSchema = z.object({
-  coverage: z
-    .array(
-      z.object({
-        accountId: z.string().uuid(),
-        start: isoDateSchema,
-        end: isoDateSchema,
-      }),
-    )
-    .min(1)
-    .max(50),
-  transactions: z.array(importRowSchema).max(IMPORT_MAX_ROWS),
+  coverage: boundedArray(
+    z.object({
+      accountId: z.string().uuid(),
+      start: isoDateSchema,
+      end: isoDateSchema,
+    }),
+    { min: 1, max: 50 },
+  ),
+  transactions: boundedArray(importRowSchema, { max: IMPORT_MAX_ROWS }),
   /** Corrections to remember, by merchant key and category. */
-  remember: z
-    .array(
-      z.object({
-        matchPattern: z.string().trim().min(3).max(200),
-        categoryKey: z.enum(CATEGORY_KEYS),
-      }),
-    )
-    .max(500),
+  remember: boundedArray(
+    z.object({
+      matchPattern: z.string().trim().min(3).max(200),
+      categoryKey: z.enum(CATEGORY_KEYS),
+    }),
+    { max: 500 },
+  ),
 });
 
 export type ImportRowInput = z.infer<typeof importRowSchema>;

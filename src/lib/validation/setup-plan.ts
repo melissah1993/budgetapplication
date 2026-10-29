@@ -1,4 +1,4 @@
-import { z } from "@/lib/validation/zod";
+import { boundedArray, z } from "@/lib/validation/zod";
 import { CATEGORY_KEYS } from "@/domain/categorization/categories";
 import { isoDateSchema } from "./finance";
 
@@ -55,10 +55,9 @@ export const setupBucketSchema = z.object({
    * Statement-first onboarding only: the suggestion categories this bucket
    * covers, so imported rows land in it. A category belongs to one bucket.
    */
-  categoryKeys: z
-    .array(z.enum(CATEGORY_KEYS))
-    .max(CATEGORY_KEYS.length)
-    .optional(),
+  categoryKeys: boundedArray(z.enum(CATEGORY_KEYS), {
+    max: CATEGORY_KEYS.length,
+  }).optional(),
 });
 
 export const setupGoalSchema = z.object({
@@ -87,12 +86,14 @@ export const setupGoalSchema = z.object({
 
 export const setupPlanSchema = z
   .object({
-    buckets: z
-      .array(setupBucketSchema)
-      .max(SETUP_MAX_BUCKETS, `can have at most ${SETUP_MAX_BUCKETS} entries`),
-    goals: z
-      .array(setupGoalSchema)
-      .max(SETUP_MAX_GOALS, `can have at most ${SETUP_MAX_GOALS} entries`),
+    buckets: boundedArray(setupBucketSchema, {
+      max: SETUP_MAX_BUCKETS,
+      maxMessage: `can have at most ${SETUP_MAX_BUCKETS} entries`,
+    }),
+    goals: boundedArray(setupGoalSchema, {
+      max: SETUP_MAX_GOALS,
+      maxMessage: `can have at most ${SETUP_MAX_GOALS} entries`,
+    }),
   })
   .superRefine((plan, ctx) => {
     const bucketIds = new Set<string>();

@@ -64,4 +64,44 @@ export const safeErrorMap: z.ZodErrorMap = (issue) => {
 
 z.setErrorMap(safeErrorMap);
 
+/**
+ * An array refused by its length before any entry is checked. Zod checks
+ * every entry of an over-long array anyway and keeps an issue for each one
+ * that fails, so a crafted request with a few million bad entries can run
+ * the server out of memory (GHSA-mrhx-c7xc-m3w5). Use this for every array
+ * that arrives in a request.
+ */
+export function boundedArray<T extends z.ZodTypeAny>(
+  item: T,
+  bounds: { max: number; min?: number; maxMessage?: string },
+): z.ZodType<z.output<T>[], z.ZodTypeDef, z.input<T>[]> {
+  const array = z
+    .array(item)
+    .min(bounds.min ?? 0)
+    .max(bounds.max, bounds.maxMessage);
+  const guarded = z
+    .unknown()
+    .superRefine((value, ctx) => {
+      if (Array.isArray(value) && value.length > bounds.max) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.too_big,
+          type: "array",
+          maximum: bounds.max,
+          inclusive: true,
+          ...(bounds.maxMessage ? { message: bounds.maxMessage } : {}),
+        });
+      }
+    })
+    // A refused length stops here: a pipe does not run its second schema
+    // after the first one reports an issue.
+    .pipe(array);
+  // The pipe accepts anything and hands it to the array schema, so callers
+  // still send, and get back, the array's own types.
+  return guarded as unknown as z.ZodType<
+    z.output<T>[],
+    z.ZodTypeDef,
+    z.input<T>[]
+  >;
+}
+
 export { z };

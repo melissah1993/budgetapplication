@@ -9,6 +9,17 @@ const NONCE_PATTERN = /^[A-Za-z0-9+/]+={0,2}$/;
 
 export const REFERRER_POLICY = "no-referrer";
 export const FRAME_OPTIONS = "DENY";
+/** Two years, as Vercel sends by default. Browsers ignore it over plain HTTP. */
+export const STRICT_TRANSPORT_SECURITY = "max-age=63072000";
+/** The app uses none of these, so no page or embedded script may ask. */
+export const PERMISSIONS_POLICY = [
+  "camera=()",
+  "microphone=()",
+  "geolocation=()",
+  "payment=()",
+  "usb=()",
+  "browsing-topics=()",
+].join(", ");
 
 /** 16 random bytes, base64, which is the nonce shape Next accepts. */
 export function randomNonce(): string {
@@ -63,6 +74,10 @@ export function applySecurityHeaders(
   response.headers.set("Referrer-Policy", REFERRER_POLICY);
   response.headers.set("X-Frame-Options", FRAME_OPTIONS);
   response.headers.set("X-Content-Type-Options", "nosniff");
+  response.headers.set("Strict-Transport-Security", STRICT_TRANSPORT_SECURITY);
+  response.headers.set("Permissions-Policy", PERMISSIONS_POLICY);
+  // A page this app opens, or that opens it, gets no handle to the window.
+  response.headers.set("Cross-Origin-Opener-Policy", "same-origin");
 }
 
 function connectOrigin(
